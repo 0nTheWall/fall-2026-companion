@@ -1,0 +1,929 @@
+{
+ "id": "ds-ch5b",
+ "week": 5,
+ "order": 5.5,
+ "mark": "Ch 5b",
+ "title": "Mutual exclusion, elections & gossip",
+ "navTitle": "Coordination II: mutex, elections, gossip",
+ "subtitle": "Centralized, distributed (Ricart–Agrawala), token-ring and decentralized mutual exclusion; ZooKeeper locks; bully, ring, ZooKeeper, Raft, proof-of-work and proof-of-stake elections; gossip-based aggregation, peer sampling and overlays",
+ "dates": "Lecture Wed 10/28 (Chapter 5, Part 2)",
+ "book": "Book 5.3–5.5 (the slides' sections 3, 4 and 5 of 7)",
+ "exams": [
+  "Final"
+ ],
+ "status": "Checked against the Chapter 5 Part 2 slides posted 10/28",
+ "sheet": "<p><strong>Mutual exclusion:</strong> safety, no starvation, fairness. Permission-based vs token-based.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Msgs per entry/exit</th>\n<th>Delay</th>\n<th>Problem</th>\n</tr>\n</thead><tbody><tr>\n<td>Centralized</td>\n<td>3</td>\n<td>2</td>\n<td>coordinator crash; silent &quot;deny&quot; ≈ dead</td>\n</tr>\n<tr>\n<td>Distributed (R&amp;A)</td>\n<td><span class=\"tex\">2(N-1)</span></td>\n<td><span class=\"tex\">2(N-1)</span></td>\n<td>any crash blocks</td>\n</tr>\n<tr>\n<td>Token ring</td>\n<td>1..∞</td>\n<td>0..<span class=\"tex\">N-1</span></td>\n<td>lost token, crash</td>\n</tr>\n<tr>\n<td>Decentralized (majority <span class=\"tex\">m&gt;N/2</span> of <span class=\"tex\">N</span>)</td>\n<td><span class=\"tex\">2kN+(k-1)N/2+N</span></td>\n<td><span class=\"tex\">2kN+(k-1)N/2</span></td>\n<td>starvation; forgetful coordinators</td>\n</tr>\n</tbody></table></div>\n<p><strong>Ricart–Agrawala:</strong> Lamport&#39;s algorithm without <abbr title=\"acknowledgments\">ACKs</abbr>. REQUEST(ts, id) to all. Receiver: not interested → OK; in <abbr title=\"critical section\">CS</abbr> → defer; also wants → lower (ts, id) wins (reply OK if theirs is lower, else defer). Enter after <span class=\"tex\">N-1</span> OKs; on exit send the deferred OKs. <span class=\"tex\">2(N-1)</span> vs Lamport&#39;s <span class=\"tex\">3(N-1)</span>. Needs a causality-respecting total order: Lamport + pid works; physical clocks don&#39;t.</p>\n<p><strong>Decentralized:</strong> coordinator answers yes/no at once; restart forgets votes. Violation if <span class=\"tex\">f \\ge 2m - N</span> coordinators reset: <span class=\"tex\">\\sum_{k=2m-N}^{m}\\binom{m}{k}p^k(1-p)^{m-k}</span>, <span class=\"tex\">p = \\Delta t/T</span>. Split vote → release, random backoff.</p>\n<p><strong>ZooKeeper lock:</strong> create <code>/lock</code> = acquire; atomic exists+subscribe (else race: deleted before you subscribe → wait forever); delete = release, subscribers notified. Lock-free: conditional write <span class=\"tex\">W(n,k)a</span> fails if version ≠ <span class=\"tex\">k</span>.</p>\n<p><strong>Token ring:</strong> logical ring; the token circulates; enter once per hold.</p>\n<p><strong>Bully:</strong> send ELECTION to all higher; no answer → win and broadcast COORDINATOR; answer OK → drop out, the higher one takes over. Highest live <abbr title=\"identifier\">ID</abbr> wins; worst case <span class=\"tex\">O(N^2)</span> messages.</p>\n<p><strong>Ring election:</strong> ELECTION list travels the ring (skip dead nodes), each appends its <abbr title=\"identifier\">ID</abbr>; back at the initiator → COORDINATOR(max <abbr title=\"identifier\">ID</abbr>) circulates once. Concurrent elections (P6, P3) agree.</p>\n<p><strong>ZooKeeper election:</strong> vote <span class=\"tex\">(id, tx)</span>; adopt a vote with newer <span class=\"tex\">tx</span>; equal <span class=\"tex\">tx</span> → higher id. Bullying by freshness. <strong>Raft:</strong> follower → candidate (term + 1) after timeout; one vote per server per term; majority → leader; random timeouts avoid split elections.</p>\n<p><strong>PoW:</strong> find <span class=\"tex\">\\tilde h</span> so the hash has <span class=\"tex\">K</span> leading zeros; <span class=\"tex\">p = (1/2)^K</span>, ~<span class=\"tex\">2^K</span> tries; <span class=\"tex\">K=64</span> ≈ 10 min supercomputer, 100 years laptop. <strong>PoS:</strong> random token index <span class=\"tex\">k</span>; its owner leads; more tokens → likelier.</p>\n<p><strong>Wireless:</strong> flood → spanning tree → each node reports only the best (highest capacity) in its subtree. <strong>Super peers:</strong> even spread, bounded load, fixed fraction.</p>\n<p><strong>Gossip:</strong> aggregation <span class=\"tex\">v_i,v_j \\leftarrow (v_i+v_j)/2</span> → everyone gets the average (one 1, rest 0 → <span class=\"tex\">1/N</span> → estimate <span class=\"tex\">N</span>). Peer sampling: <span class=\"tex\">c</span> refs, swap <span class=\"tex\">c/2</span> ≈ uniform random peer. Overlay: lower list = sampling, upper = closest; torus <span class=\"tex\">d_i = \\min(N-|a_i-b_i|, |a_i-b_i|)</span>. Hub attack (30 of 100,000, &lt; 300 rounds); defense = use some exchanges for indegree statistics.</p>\n",
+ "overview": "<p>Three coordination problems every distributed system hits:</p>\n<ul>\n<li><strong>Mutual exclusion:</strong> only one process at a time may use a shared resource (a file, a key, a printer). With no shared memory there are no semaphores, so processes must agree by messages. You can ask a <strong>coordinator</strong>, ask <strong>everyone</strong>, ask a <strong>majority</strong> of replicated coordinators, or pass a <strong>token</strong> around.</li>\n<li><strong>Election:</strong> many algorithms need one process to be the coordinator. When it dies, the survivors must agree on a new one, usually the live process with the highest <abbr title=\"identifier\">ID</abbr> (identifier). The <strong>bully</strong> algorithm lets the biggest bully win; the <strong>ring</strong> algorithm passes a ballot around. ZooKeeper and Raft are the real-world versions, and blockchains elect by lottery (<strong>proof of work</strong>, <strong>proof of stake</strong>).</li>\n<li><strong>Gossip-based coordination:</strong> with thousands of nodes, nobody can talk to everyone. Nodes repeatedly swap information with a random partner, and the whole group still computes averages, picks random peers and builds neat overlay networks.</li>\n</ul>\n<p>The module&#39;s goals: compare mutual exclusion schemes on <strong>messages needed</strong> and on <strong>what happens when a node dies</strong>, and explain what an election does when the coordinator disappears. Lab 2&#39;s <abbr title=\"lab checkpoint 4\">CP4</abbr> (lab checkpoint 4: a distributed per-key lock where two racing clients produce exactly one winner) is mutual exclusion in practice.</p>\n",
+ "pitfalls": "<ul>\n<li>Ricart–Agrawala: <strong>lower</strong> timestamp wins, not higher. On a tie, the lower process <abbr title=\"identifier\">ID</abbr> (identifier) wins.</li>\n<li>The centralized algorithm&#39;s weakness isn&#39;t only the crash. It&#39;s that a silent &quot;no&quot; looks exactly like a dead coordinator.</li>\n<li>Saying token ring messages per entry are &quot;1&quot;. It&#39;s 1 to ∞, because the token circulates even when nobody wants it.</li>\n<li>Bully: a process sends ELECTION to <em>higher</em> <abbr title=\"identifiers\">IDs</abbr> only, and the <em>highest live</em> one wins.</li>\n<li>Ring election: forgetting that crashed successors are skipped, and that the list returns to the initiator before COORDINATOR is sent.</li>\n<li>Ricart–Agrawala vs Lamport: R&amp;A has <strong>no <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments) and no RELEASE broadcast</strong>. It&#39;s <span class=\"tex\">2(N-1)</span> messages, not <span class=\"tex\">3(N-1)</span>.</li>\n<li>Decentralized voting: safety breaks at <span class=\"tex\">f \\ge 2m - N</span> forgetful coordinators, not at <span class=\"tex\">f &gt; N/2</span>. A bare majority breaks with just 2 resets.</li>\n<li>Proof of work: a <strong>larger</strong> <span class=\"tex\">K</span> (more leading zeros) means a <strong>harder</strong> puzzle, <span class=\"tex\">p = (1/2)^K</span>.</li>\n<li>ZooKeeper election picks the most <strong>up-to-date</strong> server first (<span class=\"tex\">tx</span>), and only then the highest <abbr title=\"identifier\">ID</abbr>.</li>\n<li>Raft: a server votes at most <strong>once per term</strong>. A candidate needs a <strong>majority</strong>, not just more votes than the others.</li>\n<li>Gossip aggregation preserves the <strong>sum</strong>, so everyone ends at the <strong>average</strong>, not the maximum.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong><abbr title=\"operating system\">OS</abbr> (operating system):</strong> same safety and liveness goals as mutexes and semaphores, but with messages instead of shared memory and test-and-set.</li>\n<li><strong>Chapter 5 Part 1:</strong> Ricart–Agrawala is Lamport&#39;s mutual exclusion minus the <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments), and needs Lamport timestamps for its total order. Why physical clocks won&#39;t do is Part 1&#39;s &quot;clocks can&#39;t be trusted for correctness&quot; point.</li>\n<li><strong>Chapter 4:</strong> gossip spreads updates (anti-entropy, rumors); here the same exchanges compute averages and build overlays. Death certificates were the deletion problem; the hub attack is the security problem.</li>\n<li><strong>Chapter 1:</strong> ZooKeeper&#39;s versioned writes are the version check that fixes the lost update on the last seat (concurrency transparency).</li>\n<li><strong>Chapter 2:</strong> blockchain validators were Quiz 2&#39;s &quot;super peers&quot;; proof of work and proof of stake are how permissionless chains pick them.</li>\n<li><strong>Chapter 8:</strong> leader election underlies consensus (Raft elects a leader per term). Failure detection by timeout is why elections start.</li>\n<li><strong>Lab 2:</strong> <abbr title=\"lab checkpoint 4\">CP4</abbr> (lab checkpoint 4) is mutual exclusion; the 2PC coordinator in <abbr title=\"lab checkpoint 5\">CP5</abbr> (lab checkpoint 5) is a centrally chosen role. What happens when it dies is Chapter 8&#39;s blocking problem.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-mutual-exclusion",
+   "l": 2,
+   "h": "Mutual exclusion",
+   "t": "Mutual exclusion"
+  },
+  {
+   "id": "t-centralized-algorithm",
+   "l": 3,
+   "h": "Centralized algorithm",
+   "t": "Centralized algorithm"
+  },
+  {
+   "id": "t-distributed-algorithm-ricart-agrawala",
+   "l": 3,
+   "h": "Distributed algorithm (Ricart &amp; Agrawala)",
+   "t": "Distributed algorithm (Ricart & Agrawala)"
+  },
+  {
+   "id": "t-token-ring-algorithm",
+   "l": 3,
+   "h": "Token-ring algorithm",
+   "t": "Token-ring algorithm"
+  },
+  {
+   "id": "t-decentralized-algorithm-voting",
+   "l": 3,
+   "h": "Decentralized algorithm (voting)",
+   "t": "Decentralized algorithm (voting)"
+  },
+  {
+   "id": "t-comparison",
+   "l": 3,
+   "h": "Comparison",
+   "t": "Comparison"
+  },
+  {
+   "id": "t-zookeeper-locks-in-practice",
+   "l": 3,
+   "h": "ZooKeeper: locks in practice",
+   "t": "ZooKeeper: locks in practice"
+  },
+  {
+   "id": "t-election-algorithms",
+   "l": 2,
+   "h": "Election algorithms",
+   "t": "Election algorithms"
+  },
+  {
+   "id": "t-the-bully-algorithm-garcia-molina",
+   "l": 3,
+   "h": "The bully algorithm (Garcia-Molina)",
+   "t": "The bully algorithm (Garcia-Molina)"
+  },
+  {
+   "id": "t-the-ring-algorithm",
+   "l": 3,
+   "h": "The ring algorithm",
+   "t": "The ring algorithm"
+  },
+  {
+   "id": "t-leader-election-in-a-zookeeper-server-group",
+   "l": 3,
+   "h": "Leader election in a ZooKeeper server group",
+   "t": "Leader election in a ZooKeeper server group"
+  },
+  {
+   "id": "t-leader-election-in-raft",
+   "l": 3,
+   "h": "Leader election in Raft",
+   "t": "Leader election in Raft"
+  },
+  {
+   "id": "t-elections-by-lottery-proof-of-work-and-proof-of-stake",
+   "l": 3,
+   "h": "Elections by lottery: proof of work and proof of stake",
+   "t": "Elections by lottery: proof of work and proof of stake"
+  },
+  {
+   "id": "t-elections-in-wireless-and-large-scale-systems",
+   "l": 3,
+   "h": "Elections in wireless and large-scale systems",
+   "t": "Elections in wireless and large-scale systems"
+  },
+  {
+   "id": "t-gossip-based-coordination",
+   "l": 2,
+   "h": "Gossip-based coordination",
+   "t": "Gossip-based coordination"
+  },
+  {
+   "id": "t-aggregation",
+   "l": 3,
+   "h": "Aggregation",
+   "t": "Aggregation"
+  },
+  {
+   "id": "t-peer-sampling",
+   "l": 3,
+   "h": "Peer sampling",
+   "t": "Peer sampling"
+  },
+  {
+   "id": "t-overlay-construction",
+   "l": 3,
+   "h": "Overlay construction",
+   "t": "Overlay construction"
+  },
+  {
+   "id": "t-malicious-nodes-the-hub-attack",
+   "l": 3,
+   "h": "Malicious nodes: the hub attack",
+   "t": "Malicious nodes: the hub attack"
+  }
+ ],
+ "body": "<h2 id=\"t-mutual-exclusion\">Mutual exclusion</h2>\n<p>The requirements carry over from your <abbr title=\"operating system\">OS</abbr> (operating system) course: <strong>safety</strong> (at most one process in the critical section), <strong>liveness/no starvation</strong> (every request is eventually granted), and ideally <strong>fairness</strong> (in request order). There are two families:</p>\n<ul>\n<li><strong>Permission-based:</strong> a process asks others for permission.</li>\n<li><strong>Token-based:</strong> whoever holds the unique token may enter. That makes deadlock and starvation easy to avoid, but the token can be <strong>lost</strong>.</li>\n</ul>\n<h3 id=\"t-centralized-algorithm\">Centralized algorithm</h3>\n<p>One process is the <strong>coordinator</strong>. To enter: send REQUEST. If the resource is free the coordinator replies GRANT; otherwise it <strong>queues</strong> the request (and either replies &quot;denied&quot; or stays silent). On exit, send RELEASE; the coordinator grants the next queued request.</p>\n<ul>\n<li><strong>Messages per entry and exit:</strong> 3 (request, grant, release). <strong>Delay before entry:</strong> 2 message times.</li>\n<li>It&#39;s fair (<abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) queue), has no starvation, and is simple.</li>\n<li>But the coordinator is a <strong>single point of failure</strong> and a <strong>bottleneck</strong>. And if it stays silent to mean &quot;denied,&quot; a requester can&#39;t tell a queued request from a <strong>dead coordinator</strong>.</li>\n</ul>\n<h3 id=\"t-distributed-algorithm-ricart-agrawala\">Distributed algorithm (Ricart &amp; Agrawala)</h3>\n<p>The slides introduce it as &quot;almost the same as Lamport&#39;s mutual exclusion&quot; from Part 1, <strong>except that acknowledgments aren&#39;t sent</strong>. A process answers a request only when it has no interest in the resource, or when it&#39;s waiting too but has <strong>lower priority</strong> (a later timestamp). In every other case it <strong>defers</strong> the reply, which means some extra local bookkeeping.</p>\n<p>It needs a <strong>total order</strong> of events: Lamport timestamps with process <abbr title=\"identifiers\">IDs</abbr> (identifiers) as tie-breakers. To enter, a process sends REQUEST(its timestamp, id) to <strong>all</strong> other processes. A receiver:</p>\n<ol>\n<li>If it&#39;s <strong>not in</strong> the critical section and <strong>doesn&#39;t want</strong> it: reply <strong>OK</strong>.</li>\n<li>If it&#39;s <strong>in</strong> the critical section: don&#39;t reply, and <strong>queue</strong> the request.</li>\n<li>If it <strong>also wants</strong> to enter but hasn&#39;t yet: compare timestamps. <strong>Lowest timestamp wins.</strong> If the incoming request has the lower timestamp, reply OK. Otherwise queue it.</li>\n</ol>\n<p>A process enters once it has <strong>OK from all <span class=\"tex\">N-1</span> others</strong>. On exit it sends OK to everyone in its queue.</p>\n<ul>\n<li><strong>Messages:</strong> <span class=\"tex\">2(N-1)</span> per entry (<span class=\"tex\">N-1</span> requests, <span class=\"tex\">N-1</span> OKs). <strong>Delay:</strong> <span class=\"tex\">2(N-1)</span> message times in the book&#39;s accounting.</li>\n<li>No single point of failure, but now there are <strong><span class=\"tex\">N</span> points of failure</strong>: any silent process blocks everyone. The fix is to always reply (&quot;OK&quot; or &quot;permission denied&quot;) and use timeouts. Every process is involved in every decision, so it&#39;s slower and busier than the centralized version. It&#39;s mainly of theoretical interest.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Ricart–Agrawala tie</span></div><div class=\"ex-q\"><p>P0 and P2 both want the resource at about the same time. P0&#39;s request carries timestamp 8 and P2&#39;s carries 12. P1 doesn&#39;t want it. Who enters first, and what does each process send?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><ul>\n<li><strong>P1</strong> doesn&#39;t want it, so it replies OK to both.</li>\n<li><strong>P0</strong> receives P2&#39;s request (12). P0 wants it too, and its own 8 is lower, so it <strong>queues</strong> P2&#39;s request and sends nothing.</li>\n<li><strong>P2</strong> receives P0&#39;s request (8). P2 wants it, but 8 &lt; 12, so P2 <strong>replies OK</strong> to P0.</li>\n<li>P0 now has OKs from P1 and P2 and <strong>enters</strong>. On exit it sends OK to P2 (from its queue). P2 now has both OKs and enters.</li>\n</ul>\n<p>This is the slides&#39; three-process example: P0 has the lowest timestamp so it wins, and when it&#39;s done it sends the deferred OK so P2 can go ahead.</p>\n</div></details></div>\n<p>The slides ask three questions about this example. Answers:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Lamport (Part 1)</th>\n<th>Ricart &amp; Agrawala</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>On a request</strong></td>\n<td>queue it, <strong><abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) immediately</strong></td>\n<td>reply OK now, or <strong>defer</strong> the reply</td>\n</tr>\n<tr>\n<td><strong>Who keeps a queue</strong></td>\n<td>everyone keeps the full request queue</td>\n<td>each process keeps only its own <strong>deferred replies</strong></td>\n</tr>\n<tr>\n<td><strong>On exit</strong></td>\n<td>multicast RELEASE</td>\n<td>send the deferred OKs</td>\n</tr>\n<tr>\n<td><strong>Messages per entry</strong></td>\n<td><span class=\"tex\">3(N-1)</span></td>\n<td><span class=\"tex\">2(N-1)</span> (the deferred OK doubles as the release)</td>\n</tr>\n</tbody></table></div>\n<ul>\n<li><strong>Bookkeeping:</strong> each process tracks its state (RELEASED, WANTED or HELD), the timestamp of its own pending request, how many OKs it has received, and the list of requests it deferred.</li>\n<li><strong>Pros:</strong> fewer messages than Lamport&#39;s algorithm, and no central coordinator.</li>\n<li><strong>Cons:</strong> still <span class=\"tex\">N</span> points of failure (one silent process blocks everyone), every process takes part in every entry, and it&#39;s slower than simply asking a coordinator.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Slide reflection: which clocks can Ricart &amp; Agrawala compare?</span></div><div class=\"ex-q\"><p>The slide asks: what clocks could you use for the &quot;comparison of timestamps,&quot; which work, which don&#39;t, and why?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>What the algorithm needs: all processes rank any two requests <strong>the same way</strong> (a total order), and that order must <strong>respect causality</strong>. If Pi has already received Pj&#39;s request before asking for itself, Pi&#39;s request must rank <em>after</em> Pj&#39;s.</p>\n<p>Why causality matters: suppose Pi said OK to Pj while Pi wasn&#39;t interested, and then Pi asks for the resource itself. If Pi&#39;s new request could carry a <em>smaller</em> timestamp than Pj&#39;s, Pj would answer OK too, and both would be in the critical section.</p>\n<ul>\n<li><strong>Lamport clocks plus process <abbr title=\"identifier\">ID</abbr> as a tie-breaker: work.</strong> They give a total order, and <span class=\"tex\">a \\to b \\Rightarrow C(a) &lt; C(b)</span> guarantees the causality condition.</li>\n<li><strong>Vector clocks: work only if turned into a total order.</strong> Concurrent requests can&#39;t be compared on their own, so add a deterministic rule that still respects causality, for example compare the sum of the entries, then the process <abbr title=\"identifier\">ID</abbr>. That just adds cost over a plain Lamport clock.</li>\n<li><strong>Physical clocks (even <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol)-synchronized): don&#39;t work for safety.</strong> Clocks drift and are only within some precision of each other, so a request made <em>after</em> seeing another one can carry an earlier time, which breaks the causality condition above. This is the module&#39;s &quot;synchronized clocks can&#39;t be trusted for correctness&quot; point. Spanner gets away with physical time only by <em>waiting out</em> the known clock uncertainty.</li>\n</ul>\n</div></details></div>\n<h3 id=\"t-token-ring-algorithm\">Token-ring algorithm</h3>\n<p>Arrange the processes in a <strong>logical ring</strong> (by address or <abbr title=\"identifier\">ID</abbr>; it doesn&#39;t matter). A single <strong>token</strong> circulates. A process holding it may enter the critical section once, then passes it on. If it doesn&#39;t want to enter, it just passes the token along.</p>\n<ul>\n<li><strong>Messages per entry/exit:</strong> 1 to ∞. The token keeps circulating even when nobody wants it. <strong>Delay:</strong> 0 to <span class=\"tex\">N-1</span> message times.</li>\n<li>No starvation: every process gets the token in turn.</li>\n<li><strong>Lost token:</strong> hard to detect, since the time between sightings is unbounded. It needs regeneration, which is itself an election.</li>\n<li><strong>Crashed process:</strong> the ring breaks. Require acknowledgments so a neighbor can skip a dead successor.</li>\n</ul>\n<h3 id=\"t-decentralized-algorithm-voting\">Decentralized algorithm (voting)</h3>\n<p>Replicate the resource <span class=\"tex\">N</span> times, each replica with its <strong>own coordinator</strong> (for example with a <abbr title=\"distributed hash table\">DHT</abbr> (distributed hash table): the resource name hashes to <span class=\"tex\">N</span> replicas). A process needs a <strong>majority</strong> of votes, <span class=\"tex\">m &gt; N/2</span>, to enter. The slides&#39; rules:</p>\n<ul>\n<li>A coordinator <strong>always answers immediately</strong>, yes or no.</li>\n<li>A coordinator tells a requester when the resource is already taken by someone else.</li>\n<li>When a process is done, it tells the coordinators that voted for it (<strong>release</strong>).</li>\n<li><strong>Assumption:</strong> a crashed coordinator recovers quickly, but <strong>forgets</strong> the permissions it had granted.</li>\n</ul>\n<p>That forgetting is the danger: after a restart a coordinator may vote yes again, so there&#39;s a small, calculable chance two processes both collect a majority. When a process fails to get a majority it backs off and retries, and under heavy contention utilization drops and starvation is possible. It tolerates crashes, at the price of probabilistic correctness.</p>\n<p><strong>How robust is it?</strong> Let <span class=\"tex\">p = \\Delta t / T</span> be the chance a coordinator resets during an interval <span class=\"tex\">\\Delta t</span>, given a lifetime <span class=\"tex\">T</span>. Out of the <span class=\"tex\">m</span> coordinators that voted for you, the chance that exactly <span class=\"tex\">k</span> reset is binomial:</p>\n<div class=\"tex-d\">P[k] = \\binom{m}{k} p^k (1-p)^{m-k}</div>\n<p>If <span class=\"tex\">f</span> of them reset and forget, only <span class=\"tex\">m - f</span> still remember voting for you, and the other <span class=\"tex\">N - (m - f)</span> coordinators are free to vote for someone else. Safety breaks when that&#39;s a majority too: <span class=\"tex\">N - (m-f) \\ge m</span>, that is <strong><span class=\"tex\">f \\ge 2m - N</span></strong>. So</p>\n<div class=\"tex-d\">P[\\text{violation}] = \\sum_{k = 2m-N}^{m} \\binom{m}{k} p^k (1-p)^{m-k}</div>\n<p>The slides&#39; table (<span class=\"tex\">p</span> given as seconds of reset per hour):</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th><span class=\"tex\">N</span></th>\n<th><span class=\"tex\">m</span></th>\n<th><span class=\"tex\">p</span> = 3 s/hour</th>\n<th><span class=\"tex\">p</span> = 30 s/hour</th>\n</tr>\n</thead><tbody><tr>\n<td>8</td>\n<td>5</td>\n<td><span class=\"tex\">&lt; 10^{-5}</span></td>\n<td><span class=\"tex\">&lt; 10^{-3}</span></td>\n</tr>\n<tr>\n<td>8</td>\n<td>6</td>\n<td><span class=\"tex\">&lt; 10^{-11}</span></td>\n<td><span class=\"tex\">&lt; 10^{-7}</span></td>\n</tr>\n<tr>\n<td>16</td>\n<td>9</td>\n<td><span class=\"tex\">&lt; 10^{-4}</span></td>\n<td><span class=\"tex\">&lt; 10^{-2}</span></td>\n</tr>\n<tr>\n<td>16</td>\n<td>12</td>\n<td><span class=\"tex\">&lt; 10^{-21}</span></td>\n<td><span class=\"tex\">&lt; 10^{-13}</span></td>\n</tr>\n<tr>\n<td>32</td>\n<td>17</td>\n<td><span class=\"tex\">&lt; 10^{-4}</span></td>\n<td><span class=\"tex\">&lt; 10^{-2}</span></td>\n</tr>\n<tr>\n<td>32</td>\n<td>24</td>\n<td><span class=\"tex\">&lt; 10^{-43}</span></td>\n<td><span class=\"tex\">&lt; 10^{-27}</span></td>\n</tr>\n</tbody></table></div>\n<p><strong>&quot;So what can we conclude?&quot;</strong> (the slide&#39;s question): the risk is tiny, and it&#39;s driven by the <strong>size of the majority</strong>, not by <span class=\"tex\">N</span> itself. What counts is <span class=\"tex\">2m - N</span>, the number of resets it takes to break safety. For the three bare majorities (<span class=\"tex\">m</span> just over <span class=\"tex\">N/2</span>) it&#39;s only <strong>2</strong> each time, which is why <span class=\"tex\">N = 32, m = 17</span> is no safer than <span class=\"tex\">N = 8, m = 5</span>. For the three-quarter majorities (<span class=\"tex\">m = 3N/4</span>) it&#39;s 4, 8 and 16 resets, which makes a violation astronomically unlikely. The price is that each entry needs more yes votes, so contention hurts more.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Slide reflection: crashed coordinators and split votes</span></div><div class=\"ex-q\"><p>The slide asks: how do you deal with crashed coordinators? What about concurrent requests where the votes split so that nobody gets a majority? How could you &quot;augment&quot; the protocol for that?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><ul>\n<li><strong>Crashed coordinators:</strong> the danger is a coordinator that restarts and forgets its votes. Options: write votes to stable storage before answering; have a restarted coordinator refuse to vote for longer than any lock could be held; grant votes as <strong>leases</strong> that expire; or use a larger <span class=\"tex\">m</span> so a few resets can&#39;t create a second majority (the table above).</li>\n<li><strong>Split votes:</strong> with <span class=\"tex\">N = 7</span> and three requesters getting 3, 2 and 2 votes, nobody reaches <span class=\"tex\">m = 4</span> and nobody gets in. Every loser must <strong>release the votes it did get</strong> and retry after a <strong>random backoff</strong>, so the retries don&#39;t collide again.</li>\n<li><strong>Augmenting:</strong> let coordinators order competing requests by <strong>timestamp</strong> (Lamport clocks again) instead of first-come yes/no. A coordinator that voted for a later request can ask for that vote back when an earlier one arrives. Requests then queue in one agreed order, which ends the split-vote livelock at the cost of more messages.</li>\n</ul>\n</div></details></div>\n<h3 id=\"t-comparison\">Comparison</h3>\n<p>The slides&#39; table. <span class=\"tex\">N</span> is the number of nodes (or coordinators), <span class=\"tex\">k</span> is the number of attempts needed in the decentralized case, and the time spent using the resource isn&#39;t counted in the delay.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Algorithm</th>\n<th>Messages per entry/exit</th>\n<th>Delay before entry (message times)</th>\n<th>Main problem</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Centralized</strong></td>\n<td>3</td>\n<td>2</td>\n<td>Coordinator crash</td>\n</tr>\n<tr>\n<td><strong>Distributed</strong> (Ricart–Agrawala)</td>\n<td><span class=\"tex\">2(N-1)</span></td>\n<td><span class=\"tex\">2(N-1)</span></td>\n<td>Crash of <em>any</em> process</td>\n</tr>\n<tr>\n<td><strong>Token ring</strong></td>\n<td>1 to ∞</td>\n<td>0 to <span class=\"tex\">N-1</span></td>\n<td>Lost token, process crash</td>\n</tr>\n<tr>\n<td><strong>Decentralized</strong> (voting)</td>\n<td><span class=\"tex\">2kN + (k-1)N/2 + N</span></td>\n<td><span class=\"tex\">2kN + (k-1)N/2</span></td>\n<td>Starvation, low efficiency</td>\n</tr>\n</tbody></table></div>\n<h3 id=\"t-zookeeper-locks-in-practice\">ZooKeeper: locks in practice</h3>\n<p>ZooKeeper is the real system people use for locks and leader election. The slides keep it simple:</p>\n<ul>\n<li>One (logically) <strong>centralized server</strong>. All client calls are <strong>nonblocking</strong>: the client gets an answer right away.</li>\n<li>ZooKeeper keeps a <strong>tree of named nodes</strong>, like a file system (<code>/lock</code>, <code>/app/config</code>). Clients can <strong>create</strong>, <strong>delete</strong> or <strong>update</strong> a node, and check whether it <strong>exists</strong>.</li>\n<li>A client can ask to be <strong>notified</strong> when a node or a branch of the tree changes.</li>\n</ul>\n<p>The slide&#39;s reflection asks how to represent resources and locks with those operations. A resource is a node such as <code>/resources/x</code>. A lock is the <strong>existence</strong> of a node such as <code>/lock</code>: whoever manages to create it holds the lock, and deleting it releases the lock.</p>\n<p><strong>The race the notifications create.</strong> A naive lock:</p>\n<ol>\n<li>Client C1 creates <code>/lock</code>.</li>\n<li>C2 wants the lock and is told <code>/lock</code> already exists.</li>\n<li>Before C2 subscribes to changes on <code>/lock</code>, C1 releases the lock by deleting it.</li>\n<li>C2 now subscribes and blocks, waiting for a change that <strong>already happened</strong>. It may wait forever.</li>\n</ol>\n<p><strong>The fix:</strong> make &quot;check whether it exists&quot; and &quot;subscribe to changes&quot; <strong>one atomic operation</strong>:</p>\n<ul>\n<li><strong>lock:</strong> C1 creates <code>/lock</code>.</li>\n<li><strong>lock + subscribe:</strong> C2 checks that <code>/lock</code> exists <em>and</em> subscribes, in one step.</li>\n<li><strong>unlock:</strong> C1 deletes <code>/lock</code>, and every subscriber is notified.</li>\n</ul>\n<p><strong>Versioning, a lock-free alternative.</strong> Every node has a <strong>version number</strong>, and writes are <strong>conditional</strong> on it. In the slides&#39; notation, <span class=\"tex\">W(n, k)a</span> means &quot;write value <span class=\"tex\">a</span> to node <span class=\"tex\">n</span>, assuming its current version is <span class=\"tex\">k</span>.&quot; Two clients both read <span class=\"tex\">n</span> at version <span class=\"tex\">k</span> and both send <span class=\"tex\">W(n,k)</span>. The first write succeeds and the version becomes <span class=\"tex\">k+1</span>. The second fails because its version number is out of date, so that client must read again and retry. Nobody ever holds a lock. This is the same version check that fixes the &quot;last seat&quot; lost update from Chapter 1.</p>\n<aside class=\"call call-lab\"><div class=\"call-label\">CP4: distributed per-key lock</div><p>&quot;A distributed per-key lock: acquire, release, refuse when held. Two clients racing one key produce exactly one winner.&quot; The simplest correct design is <strong>centralized per key</strong> (a coordinator node, or the node responsible for that key, grants the lock), which is 3 messages per use. The race is resolved at the coordinator: whichever request it processes first wins, and the other is <strong>refused</strong> (the lab says refuse, not queue). Make the check-and-set atomic on that node (<code>putIfAbsent</code>, or one lock around test-and-set), or both clients can win.</p>\n</aside>\n<h2 id=\"t-election-algorithms\">Election algorithms</h2>\n<p>Many algorithms need one special process: a coordinator, a sequencer, a primary. In many systems that coordinator is picked <strong>by hand</strong> (a fixed file server, say), which makes it a single point of failure. Electing it <strong>dynamically</strong> fixes that. The slides&#39; assumptions:</p>\n<ul>\n<li>Every process has a <strong>unique <abbr title=\"identifier\">ID</abbr> (identifier)</strong>.</li>\n<li>Every process knows the <abbr title=\"identifiers\">IDs</abbr> of <strong>all</strong> processes, but not which ones are up.</li>\n<li>An election means finding the <strong>live process with the highest <abbr title=\"identifier\">ID</abbr></strong>, and making sure everyone agrees.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Slide reflection: is an elected coordinator centralized or distributed?</span></div><div class=\"ex-q\"><p>The slide asks: if a coordinator is chosen dynamically, to what extent is the solution centralized or distributed? And is a fully distributed solution, one with no coordinator at all, always more robust than a coordinated one?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><ul>\n<li><strong>Both, at different moments.</strong> While a coordinator is in charge, the system runs <strong>centrally</strong>: one process makes the decisions, with all the simplicity and the bottleneck that brings. But the <em>role</em> isn&#39;t tied to one machine. Any process can take it over through an election, so there&#39;s no <em>permanent</em> single point of failure. Centralized operation, distributed control.</li>\n<li><strong>No, fully distributed isn&#39;t automatically more robust.</strong> Ricart–Agrawala has no coordinator, yet it has <span class=\"tex\">N</span> points of failure: any one silent process blocks everyone. More participants per decision also means more messages and more chances for something to go wrong. A single coordinator that is quickly <strong>re-elected</strong> when it fails is often more robust in practice, which is why ZooKeeper and Raft work that way.</li>\n</ul>\n</div></details></div>\n<h3 id=\"t-the-bully-algorithm-garcia-molina\">The bully algorithm (Garcia-Molina)</h3>\n<p>When process <span class=\"tex\">P</span> notices the coordinator isn&#39;t responding, it holds an election:</p>\n<ol>\n<li><span class=\"tex\">P</span> sends ELECTION to all processes with <strong>higher</strong> <abbr title=\"identifiers\">IDs</abbr>.</li>\n<li>If <strong>nobody responds</strong>, <span class=\"tex\">P</span> wins and sends COORDINATOR to everyone.</li>\n<li>If a higher process answers (OK: &quot;I&#39;ll take over&quot;), <span class=\"tex\">P</span>&#39;s job is done. Each higher process that answered holds its own election in turn.</li>\n</ol>\n<p>Eventually every process but one gives up, and the highest live process announces itself. If a crashed process with a high <abbr title=\"identifier\">ID</abbr> comes back, it holds an election and &quot;bullies&quot; its way back into being coordinator. In the worst case, with the lowest process starting, it takes <span class=\"tex\">O(N^2)</span> messages.</p>\n<h3 id=\"t-the-ring-algorithm\">The ring algorithm</h3>\n<p>Processes are ordered in a logical ring, and each knows its successors.</p>\n<ol>\n<li>The initiator sends ELECTION containing its own <abbr title=\"identifier\">ID</abbr> to its successor, <strong>skipping crashed ones</strong>.</li>\n<li>Each receiver <strong>appends its own <abbr title=\"identifier\">ID</abbr></strong> and forwards the message.</li>\n<li>When the message comes back to the initiator (it sees its own <abbr title=\"identifier\">ID</abbr>), it picks the <strong>highest <abbr title=\"identifier\">ID</abbr></strong> in the list and circulates a COORDINATOR message with the result and the member list.</li>\n</ol>\n<p>If two processes start elections at once, both messages go around and both reach the <strong>same</strong> conclusion. It costs extra messages but does no harm. The slides&#39; example has <strong>P6 and P3</strong> starting at the same moment: both lists end up holding the same live <abbr title=\"identifiers\">IDs</abbr>, so both pick the same coordinator.</p>\n<div class=\"tool-slot\" data-tool=\"election\"></div>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Count the bully messages</span></div><div class=\"ex-q\"><p>Nodes 0–7, node 7 (the old coordinator) has crashed, and node 4 notices. Count the messages the bully algorithm sends, including the final COORDINATOR broadcast.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><ul>\n<li>4 → 5, 6, 7: <strong>3</strong> ELECTION messages. 5 and 6 answer OK: <strong>2</strong>.</li>\n<li>5 → 6, 7 and 6 → 7: <strong>3</strong> ELECTION messages. 6 answers 5: <strong>1</strong> OK. Nobody answers 6.</li>\n<li>6 sends COORDINATOR to 0, 1, 2, 3, 4, 5: <strong>6</strong>.</li>\n</ul>\n<p>Total <span class=\"tex\">3 + 2 + 3 + 1 + 6 = 15</span>. Step through it in the tool above to check.</p>\n</div></details></div>\n<h3 id=\"t-leader-election-in-a-zookeeper-server-group\">Leader election in a ZooKeeper server group</h3>\n<p>ZooKeeper itself runs as a <strong>group of servers</strong>, mainly for availability, and they elect a leader among themselves.</p>\n<ul>\n<li>Each server <span class=\"tex\">s</span> has an <abbr title=\"identifier\">ID</abbr>, <span class=\"tex\">id(s)</span>, and a counter <span class=\"tex\">tx(s)</span>: the number of the latest transaction it has handled. It only ever goes up.</li>\n<li>Each server keeps two variables: <span class=\"tex\">leader(s)</span>, the server it currently believes should be leader (initially itself), and <span class=\"tex\">lastTX(s)</span>, the newest transaction it knows of (initially <span class=\"tex\">tx(s)</span>).</li>\n<li>A follower that suspects the leader has crashed broadcasts ELECTION with the pair <span class=\"tex\">(voteID, voteTX)</span>, initially its own <abbr title=\"identifier\">ID</abbr> and <span class=\"tex\">tx</span>.</li>\n<li>When server <span class=\"tex\">s^*</span> receives <span class=\"tex\">(voteID, voteTX)</span>:<ul>\n<li>If <span class=\"tex\">lastTX(s^*) &lt; voteTX</span>: the sender knows about <strong>newer</strong> transactions, so <span class=\"tex\">s^*</span> adopts its vote: <span class=\"tex\">leader(s^*) \\leftarrow voteID</span> and <span class=\"tex\">lastTX(s^*) \\leftarrow voteTX</span>.</li>\n<li>If <span class=\"tex\">lastTX(s^*) = voteTX</span> and <span class=\"tex\">leader(s^*) &lt; voteID</span>: equally up to date, so the <strong>higher <abbr title=\"identifier\">ID</abbr></strong> wins: <span class=\"tex\">leader(s^*) \\leftarrow voteID</span>.</li>\n</ul>\n</li>\n<li>A server that believes it should be the leader broadcasts <span class=\"tex\">\\langle id(s^*), tx(s^*) \\rangle</span>.</li>\n</ul>\n<p>The slide&#39;s verdict: &quot;Essentially, we&#39;re bullying.&quot; It&#39;s the bully algorithm, except the most <strong>up-to-date</strong> server wins first, and <abbr title=\"identifier\">ID</abbr> only breaks ties. A leader that has missed transactions would lose data.</p>\n<h3 id=\"t-leader-election-in-raft\">Leader election in Raft</h3>\n<p>Raft (more in Chapter 8) runs a fairly small group of servers.</p>\n<ul>\n<li>Each server is in one of three states: <strong>follower</strong>, <strong>candidate</strong> or <strong>leader</strong>. Everyone starts as a follower.</li>\n<li>Time is divided into numbered <strong>terms</strong>, starting at 0.</li>\n<li>The leader regularly broadcasts messages, perhaps just a <strong>heartbeat</strong>.</li>\n</ul>\n<p><strong>Electing a new leader.</strong> When follower <span class=\"tex\">s^*</span> hears nothing from the leader <span class=\"tex\">s</span> for a while, it <strong>increases the term by 1</strong>, becomes a <strong>candidate</strong>, and broadcasts that it volunteers to lead.</p>\n<ul>\n<li>If the old leader <span class=\"tex\">s</span> is in fact alive, it answers that it&#39;s still the leader, and <span class=\"tex\">s^*</span> goes back to being a follower.</li>\n<li>Another follower votes for <span class=\"tex\">s^*</span> only if this is the <strong>first</strong> election message it has seen in the current term; otherwise it ignores it. One vote per server per term.</li>\n<li>When <span class=\"tex\">s^*</span> collects a <strong>majority</strong> of votes, a new term starts with <span class=\"tex\">s^*</span> as leader.</li>\n</ul>\n<p>The trick that makes it fast: give each follower a <strong>slightly different timeout</strong>. One of them times out first and usually wins before anyone else becomes a candidate, so concurrent elections are rare and the election converges quickly.</p>\n<h3 id=\"t-elections-by-lottery-proof-of-work-and-proof-of-stake\">Elections by lottery: proof of work and proof of stake</h3>\n<p>Blockchains with potentially huge, open groups elect the next leader (the next block proposer) by lottery.</p>\n<p><strong>Proof of work (PoW).</strong> Every process tries to solve a computational puzzle; the first to solve it broadcasts its victory, and some conflict-resolution rule handles two simultaneous winners. The puzzle uses a <strong>secure hash function</strong> <span class=\"tex\">H(m)</span>: computing <span class=\"tex\">H(m)</span> is fast, but going backwards from a hash to an input is so hard that it amounts to trial and error.</p>\n<ul>\n<li>The task: given <span class=\"tex\">h = H_i(m)</span>, find a bit string <span class=\"tex\">\\tilde h</span> such that <span class=\"tex\">H^*(H_i(\\tilde h \\odot h))</span> starts with <strong><span class=\"tex\">K</span> leading zeros</strong> (<span class=\"tex\">\\odot</span> is some agreed bitwise operation).</li>\n<li>A random guess works with probability <span class=\"tex\">p = (1/2)^K</span>, so it takes about <span class=\"tex\">2^K</span> guesses on average. <strong>Raising <span class=\"tex\">K</span> makes it harder</strong>, and that&#39;s how difficulty is controlled.</li>\n<li>The slides&#39; numbers: many blockchains use <span class=\"tex\">K = 64</span>, which takes about <strong>10 minutes on a supercomputer</strong> and about <strong>100 years on a laptop</strong>.</li>\n</ul>\n<p><strong>Proof of stake (PoS).</strong> There are <span class=\"tex\">N</span> secure tokens, each with a unique owner and an index <span class=\"tex\">1 \\le k \\le N</span>, and a token can&#39;t be modified or copied without it being noticed. Draw a random <span class=\"tex\">k</span> between 1 and <span class=\"tex\">N</span>; whoever owns token <span class=\"tex\">k</span> is the next leader. <strong>The more tokens you own, the likelier you are to be picked.</strong></p>\n<p>The slide&#39;s reflection asks what makes the tokens &quot;secure&quot; and what makes tampering noticeable. Ownership is proven with <strong>digital signatures</strong> (only the owner&#39;s private key can sign a transfer), and the token&#39;s history lives in the <strong>hash-chained ledger</strong> that every node keeps a copy of. Changing an old entry changes its hash and breaks every later link, and spending the same token twice shows up as two conflicting entries that the other nodes reject.</p>\n<h3 id=\"t-elections-in-wireless-and-large-scale-systems\">Elections in wireless and large-scale systems</h3>\n<ul>\n<li><strong>Wireless ad hoc networks</strong> (no fixed topology, unreliable links): the slides&#39; example network has nodes with different <strong>capacities</strong>, and the goal is to elect the node with the highest capacity. The initiator floods an ELECTION message, building a <strong>spanning tree</strong> (each node&#39;s parent is whoever it first heard it from). Each node reports back to its parent <strong>only the best node it has found</strong> in its subtree. The initiator picks the overall best and broadcasts it.</li>\n<li><strong>Large peer-to-peer systems</strong> need many coordinators (<strong>super peers</strong>), not one. Requirements: normal nodes have low latency to their super peer; super peers are evenly spread; a predefined fraction of nodes are super peers; each serves a bounded number of nodes. One trick in a <abbr title=\"distributed hash table\">DHT</abbr> (distributed hash table): reserve part of the <abbr title=\"identifier\">ID</abbr> space, e.g., nodes whose <abbr title=\"identifiers\">IDs</abbr> match a pattern in their top <span class=\"tex\">k</span> bits become super peers. Another: place nodes in a geometric space and let &quot;repelling&quot; tokens spread out to choose positions. (This one is from the book, not the slides.)</li>\n</ul>\n<h2 id=\"t-gossip-based-coordination\">Gossip-based coordination</h2>\n<p>Chapter 4 used gossip to <strong>spread</strong> updates. The slides&#39; section 5 uses the same random pairwise exchanges to <strong>coordinate</strong>: the group computes something together without anyone knowing everyone.</p>\n<h3 id=\"t-aggregation\">Aggregation</h3>\n<p>Each node <span class=\"tex\">P_i</span> keeps a value <span class=\"tex\">v_i</span>. Whenever two nodes gossip, both replace their values with the average:</p>\n<div class=\"tex-d\">v_i, v_j \\leftarrow \\frac{v_i + v_j}{2}</div>\n<p>Each exchange keeps the total the same and pulls the two values together. In the end <strong>every node holds the overall average</strong> <span class=\"tex\">\\frac{1}{N}\\sum_i v_i</span>.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Slide reflection: one node starts at 1, everyone else at 0</span></div><div class=\"ex-q\"><p>What happens if initially <span class=\"tex\">v_i = 1</span> and <span class=\"tex\">v_j = 0</span> for every <span class=\"tex\">j \\ne i</span>?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>The total is 1, so the average is <span class=\"tex\">1/N</span>, and every node converges to <span class=\"tex\">v = 1/N</span>. That&#39;s useful: <strong>each node can now estimate the size of the whole network</strong> as <span class=\"tex\">N \\approx 1/v</span>, with no node ever having counted everyone. With 8 nodes, all converge to <span class=\"tex\">0.125</span>, and <span class=\"tex\">1/0.125 = 8</span>.</p>\n</div></details></div>\n<h3 id=\"t-peer-sampling\">Peer sampling</h3>\n<p>Many gossip protocols need to pick a peer <strong>uniformly at random from the whole network</strong>, which seems to require knowing every peer. The fix:</p>\n<ul>\n<li>Each node keeps a list of <span class=\"tex\">c</span> references to other nodes.</li>\n<li>Regularly, it picks a node at random from that list and the two <strong>swap about <span class=\"tex\">c/2</span> references</strong>.</li>\n<li>When the application needs a random peer, the node picks one from its own local list.</li>\n</ul>\n<p>Statistically, picking from the local list turns out to be <strong>indistinguishable from picking uniformly from the entire network</strong>.</p>\n<h3 id=\"t-overlay-construction\">Overlay construction</h3>\n<p>Keep <strong>two lists</strong> of neighbors. The <strong>lower</strong> one is the peer-sampling service above. The <strong>upper</strong> one holds carefully chosen, application-specific neighbors: each round, a node looks at candidates from the lower list and keeps only the ones that are &quot;closer&quot; by the application&#39;s measure.</p>\n<p><strong>The slides&#39; example, a 2D torus.</strong> Put nodes on an <span class=\"tex\">N \\times N</span> grid that wraps around at the edges (a torus). The distance between <span class=\"tex\">(a_1, a_2)</span> and <span class=\"tex\">(b_1, b_2)</span> is <span class=\"tex\">d_1 + d_2</span>, where</p>\n<div class=\"tex-d\">d_i = \\min(N - |a_i - b_i|,\\ |a_i - b_i|)</div>\n<p>because going around the wrap may be shorter. Every node must keep a list of its <span class=\"tex\">c</span> nearest neighbors. Each round, every node picks a random node from its lower list and keeps only the closest candidates in its top list; once every node has done that, the next round starts. The slides show snapshots for <span class=\"tex\">N = 50</span> at the start (random links), after 5 rounds and after 20 rounds, with the grid structure emerging round by round. A further slide outlines the same thing in Python.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Torus distance</span></div><div class=\"ex-q\"><p>On a <span class=\"tex\">50 \\times 50</span> torus, how far apart are nodes <span class=\"tex\">(2, 3)</span> and <span class=\"tex\">(48, 10)</span>?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><ul>\n<li>First coordinate: <span class=\"tex\">|2 - 48| = 46</span>, and going the other way around is <span class=\"tex\">50 - 46 = 4</span>. So <span class=\"tex\">d_1 = 4</span>.</li>\n<li>Second coordinate: <span class=\"tex\">|3 - 10| = 7</span>, and <span class=\"tex\">50 - 7 = 43</span>. So <span class=\"tex\">d_2 = 7</span>.</li>\n<li>Distance <span class=\"tex\">= 4 + 7 = 11</span>.</li>\n</ul>\n</div></details></div>\n<h3 id=\"t-malicious-nodes-the-hub-attack\">Malicious nodes: the hub attack</h3>\n<p>When nodes swap references, a set of <strong>colluding</strong> nodes can systematically return links <strong>only to each other</strong>. Honest nodes&#39; lists fill up with attackers, and the attackers end up controlling the overlay. This is a <strong>hub attack</strong>. In the slides&#39; example (100,000 nodes, list size <span class=\"tex\">c = 30</span>, only <strong>30 attackers</strong>), the attackers have <strong>full control in under 300 rounds</strong>.</p>\n<p><strong>A defense: gather statistics.</strong> When an honest node starts an exchange, it may use the result either to <strong>gather statistics</strong> or to <strong>update its list</strong>, and the other side can&#39;t tell which. Honest nodes measure <strong>indegree</strong>: how many nodes point to each node. Colluders stand out because far too many nodes point to them. Since any response might be used for statistics, an attacker that misbehaves risks being caught, so it&#39;s forced to follow the protocol.</p>\n",
+ "vocab": [
+  {
+   "term": "2PC (two-phase commit)",
+   "def": "A way to make one change happen on several nodes all-or-nothing. A coordinator first asks every node &quot;can you do this?&quot;, and only if every one says yes does it tell them all to go ahead; otherwise everyone cancels.",
+   "eg": "Lab 2&#39;s <abbr title=\"lab checkpoint 5\">CP5</abbr> (checkpoint 5) runs this across your three kvnode containers. The details are in Chapter 8."
+  },
+  {
+   "term": "ACK (acknowledgment)",
+   "def": "A short reply that means &quot;got it.&quot; In the token ring, a process waits for an <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) after passing the token on, so a dead neighbor gets noticed and skipped.",
+   "eg": "Like a cook calling back &quot;heard!&quot; after a waiter shouts an order."
+  },
+  {
+   "term": "Aggregation (gossip)",
+   "def": "Computing one number for the whole group, such as the average, purely by gossip. Each time two nodes talk, both replace their values with the average of the two; the total never changes, so eventually every node holds the overall average.",
+   "eg": "If one node starts at 1 and the other seven at 0, all end at 1/8, and each can guess there are 8 nodes."
+  },
+  {
+   "term": "Atomic",
+   "def": "Done as one indivisible step. Others see it either not started or fully finished, never halfway, so nobody can slip in between the check and the update.",
+   "eg": "In <abbr title=\"lab checkpoint 4\">CP4</abbr> (checkpoint 4), Java&#39;s putIfAbsent checks whether key x is locked and locks it in one atomic step, so two racing clients can&#39;t both win."
+  },
+  {
+   "term": "Blockchain",
+   "def": "A shared record book kept by many computers that don&#39;t trust each other, where new entries are added in batches called blocks. In a permissionless blockchain anyone may join, so the system keeps having to elect who adds the next block.",
+   "eg": ""
+  },
+  {
+   "term": "Bottleneck",
+   "def": "The one part that everything has to pass through, so its speed caps the speed of the whole system.",
+   "eg": "One cook for a packed restaurant. In the centralized algorithm the coordinator is the bottleneck, since every request goes through it."
+  },
+  {
+   "term": "Bully algorithm",
+   "def": "An election method (by Garcia-Molina) where the live process with the highest <abbr title=\"identifier\">ID</abbr> (identifier) always wins. A process that notices the coordinator is gone sends ELECTION to every higher <abbr title=\"identifier\">ID</abbr>; if nobody answers, it wins and tells everyone with a COORDINATOR message, and if a higher one answers OK, it steps aside and lets that one carry on.",
+   "eg": "Nodes 0 to 7, node 7 has crashed, node 4 notices. Node 4 asks 5, 6 and 7; 5 and 6 answer OK and run their own elections; nobody answers 6, so 6 announces itself. If node 7 reboots, it bullies its way back to coordinator."
+  },
+  {
+   "term": "Candidate",
+   "def": "In Raft, a server that has stopped hearing from the leader, moved on to a new term and is asking the others to vote for it. It becomes leader with a majority, or goes back to being a follower if the old leader turns out to be alive.",
+   "eg": ""
+  },
+  {
+   "term": "Centralized algorithm",
+   "def": "Mutual exclusion with one boss process, the coordinator: you send REQUEST, it replies GRANT when the resource is free (otherwise it queues you), and you send RELEASE when done. That&#39;s 3 messages per use, simple and fair, but nobody can enter if the coordinator crashes.",
+   "eg": "Like a manager who keeps the only key to the wine cellar. You ask, you get the key, you hand it back."
+  },
+  {
+   "term": "Conditional write (versioned write)",
+   "def": "A write that only succeeds if the data is still at the version number the writer last saw. If someone else changed it in the meantime, the write fails and the writer must read again and retry. ZooKeeper writes it as W(n, k)a, meaning write a to node n if it&#39;s at version k.",
+   "eg": "Two clients both read key x at version 4 and both try to update it; the first wins and makes it version 5, so the second one&#39;s write is refused."
+  },
+  {
+   "term": "Consensus",
+   "def": "Getting a group of processes to agree on one decision, such as who the leader is, even when some of them crash. It&#39;s Chapter 8&#39;s topic, and electing a leader is often its first step.",
+   "eg": ""
+  },
+  {
+   "term": "Contention",
+   "def": "Many processes wanting the same resource at the same moment. Heavy contention makes the voting (decentralized) algorithm keep failing and retrying.",
+   "eg": "Five waiters all reaching for the one free order printer at once."
+  },
+  {
+   "term": "Coordinator",
+   "def": "The one process given the job of deciding for the group, such as who may enter the critical section. Similar special roles on this page are a sequencer (hands out order numbers) and a primary (the main copy the others follow). The winner of an election announces itself with a COORDINATOR message.",
+   "eg": "In <abbr title=\"lab checkpoint 4\">CP4</abbr> (checkpoint 4), the node responsible for key x can act as coordinator for that key&#39;s lock."
+  },
+  {
+   "term": "CP (checkpoint)",
+   "def": "A small, pass/fail lab deliverable in this course, numbered <abbr title=\"lab checkpoint 0\">CP0</abbr> to <abbr title=\"lab checkpoint 5\">CP5</abbr>. On this page, <abbr title=\"lab checkpoint 4\">CP4</abbr> is the distributed per-key lock (two racing clients, exactly one winner) and <abbr title=\"lab checkpoint 5\">CP5</abbr> is two-phase commit.",
+   "eg": ""
+  },
+  {
+   "term": "CS (critical section)",
+   "def": "The part of a program that touches a shared resource and must never be run by two processes at the same time. Mutual exclusion algorithms decide who may enter it.",
+   "eg": "The code in a kvnode that reads a key&#39;s value and then writes a new one. If two clients ran it at once, one update could be lost."
+  },
+  {
+   "term": "Decentralized algorithm (voting)",
+   "def": "The coordinator is copied N times, and a process needs yes-votes from more than half of the copies to enter. It survives crashes, but a copy that restarts may forget a vote and give it again, so there&#39;s a small chance two processes get in at once; under heavy contention processes keep backing off and retrying, and some may starve.",
+   "eg": "Like needing approval from at least 3 of 5 managers before taking the cellar key. A manager who forgets he already said yes to someone might say yes again."
+  },
+  {
+   "term": "Deferred reply",
+   "def": "In Ricart–Agrawala, holding back your OK to a request instead of answering, because you&#39;re using the resource or have an earlier request yourself. You send all the deferred OKs when you leave the critical section.",
+   "eg": ""
+  },
+  {
+   "term": "DHT (distributed hash table)",
+   "def": "A key-value table split across many nodes, where hashing a key tells you which node (or nodes) store it. In the voting algorithm, hashing the resource&#39;s name picks the N coordinator copies.",
+   "eg": "Your lab could hash key x to decide which of the three kvnode containers owns it."
+  },
+  {
+   "term": "Election",
+   "def": "Choosing one process to be the coordinator so that every process agrees on the same winner, usually the live process with the highest <abbr title=\"identifier\">ID</abbr> (identifier). It starts when someone notices the old coordinator stopped answering; the ELECTION message is the one that starts or carries the vote. Also called leader election.",
+   "eg": ""
+  },
+  {
+   "term": "Fairness",
+   "def": "Requests are granted in the order they were made, so nobody gets cut in line. The centralized algorithm is fair because its coordinator keeps a <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) queue.",
+   "eg": ""
+  },
+  {
+   "term": "FIFO (first in, first out)",
+   "def": "Serving things in the order they arrived. A <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) queue always hands out the oldest waiting item next.",
+   "eg": "Order tickets on the kitchen rail, cooked in the order they came in."
+  },
+  {
+   "term": "Flooding",
+   "def": "Spreading a message by having every node pass it to all its neighbors the first time it hears it, until it has reached everyone.",
+   "eg": "Like a rumor where each person tells everyone nearby, but only the first time they hear it."
+  },
+  {
+   "term": "Follower",
+   "def": "In Raft, the normal state of a server: it listens to the leader and votes in elections. Every server starts as a follower.",
+   "eg": ""
+  },
+  {
+   "term": "Gossip-based coordination",
+   "def": "Getting a large group to work something out together (an average, a random peer, a good set of neighbors) using only repeated exchanges between random pairs of nodes, so nobody needs to know everyone.",
+   "eg": ""
+  },
+  {
+   "term": "Hash (hashing)",
+   "def": "Running a value, such as a key or a name, through a fixed formula that turns it into a number. The same input always gives the same number, so it can be used to pick which node is responsible for that key.",
+   "eg": "Hash key x, take the remainder after dividing by 3, and you get which of the three kvnode containers stores x."
+  },
+  {
+   "term": "Heartbeat",
+   "def": "A small message sent regularly just to say &quot;I&#39;m still alive.&quot; Missing several in a row is how followers decide the leader may have died.",
+   "eg": "A Raft leader broadcasts heartbeats; a follower that hears nothing for its timeout starts an election."
+  },
+  {
+   "term": "Hub attack",
+   "def": "An attack on gossip peer sampling where a group of colluding nodes only ever hand out links to each other, until honest nodes&#39; neighbor lists are full of attackers and the attackers control the network.",
+   "eg": "The slides show 30 attackers taking over a 100,000-node network in under 300 rounds."
+  },
+  {
+   "term": "ID (identifier)",
+   "def": "A unique number for each process. Elections compare <abbr title=\"identifiers\">IDs</abbr> (identifiers) and the highest live one wins; Ricart–Agrawala uses them to break timestamp ties, where the lower <abbr title=\"identifier\">ID</abbr> wins.",
+   "eg": ""
+  },
+  {
+   "term": "Indegree",
+   "def": "How many nodes have a link pointing to a given node. Honest nodes can count it secretly during some gossip exchanges; colluding attackers show up because far too many nodes point to them.",
+   "eg": ""
+  },
+  {
+   "term": "Lamport timestamp",
+   "def": "A counter each process keeps, adding 1 at every event and attaching it to every message it sends. On receiving a message, a process sets its counter to one more than the larger of its own value and the message&#39;s, so a cause always has a smaller number than its effect.",
+   "eg": ""
+  },
+  {
+   "term": "Latency",
+   "def": "The delay between sending something and it arriving, or getting the reply back. Lower latency means snappier responses.",
+   "eg": "How long a PUT command takes to go from the client container through the nginx proxy to a kvnode and back."
+  },
+  {
+   "term": "Leader",
+   "def": "The process currently acting as coordinator for a group, chosen by an election. In Raft, the server that makes decisions for the current term and sends heartbeats.",
+   "eg": ""
+  },
+  {
+   "term": "Lease",
+   "def": "A lock that expires on its own after a set time unless the holder renews it. If the holder crashes, the lock frees itself instead of staying stuck forever.",
+   "eg": "A hotel key card that stops working at checkout time unless you extend your stay."
+  },
+  {
+   "term": "Liveness",
+   "def": "The promise that something good eventually happens. For mutual exclusion it means every request is eventually granted, so there&#39;s no starvation.",
+   "eg": ""
+  },
+  {
+   "term": "Logical ring",
+   "def": "An agreed circular order of processes in which each knows who comes next (its successor). It&#39;s an arrangement in software, not how the machines are wired, and the order (by address or <abbr title=\"identifier\">ID</abbr>, meaning identifier) doesn&#39;t matter.",
+   "eg": "Waiters agreeing to always hand the order pad to a fixed next person, with the last one handing it back to the first."
+  },
+  {
+   "term": "Message time",
+   "def": "The time for one message to travel from sender to receiver. The chapter counts &quot;delay before entry&quot; in these units.",
+   "eg": "The centralized algorithm waits 2 message times before you can enter, one for REQUEST to go out and one for GRANT to come back."
+  },
+  {
+   "term": "Mutex",
+   "def": "Short for mutual exclusion. In your <abbr title=\"operating system\">OS</abbr> (operating system) course it was a lock only one thread can hold at a time; this chapter gets the same effect between machines using messages.",
+   "eg": ""
+  },
+  {
+   "term": "Mutual exclusion",
+   "def": "Making sure at most one process at a time uses a shared resource. With no shared memory between machines there&#39;s no lock variable to share, so processes must coordinate by sending messages.",
+   "eg": "Only one client at a time may hold the lock on key x in <abbr title=\"lab checkpoint 4\">CP4</abbr> (checkpoint 4)."
+  },
+  {
+   "term": "Node",
+   "def": "A single computer, or a single running program, that is part of a distributed system. It keeps its own memory and can only talk to the others by sending messages.",
+   "eg": "Each of the three kvnode containers in your lab is a node."
+  },
+  {
+   "term": "O(N²) (big-O notation)",
+   "def": "Describes how cost grows as the number of processes N grows. O(N²) means it grows like N times N, so doubling the processes roughly quadruples the messages; that&#39;s the bully algorithm&#39;s worst case, when the lowest <abbr title=\"identifier\">ID</abbr> (identifier) starts the election.",
+   "eg": ""
+  },
+  {
+   "term": "OS (operating system)",
+   "def": "The software that runs one computer and shares its processor and memory among programs. Your <abbr title=\"operating system\">OS</abbr> (operating system) course&#39;s mutexes and test-and-set solve this chapter&#39;s problem, but with shared memory instead of messages.",
+   "eg": ""
+  },
+  {
+   "term": "Peer sampling",
+   "def": "A gossip service that hands an application a random peer. Each node keeps a short list of other nodes and regularly swaps about half of it with a random node from the list; picking from that local list then behaves like picking uniformly from the whole network.",
+   "eg": ""
+  },
+  {
+   "term": "Peer-to-peer system",
+   "def": "A system where every computer is an equal participant that both asks for and provides service, with no central server in charge. Very large ones need many local coordinators, called super peers.",
+   "eg": "Friends swapping files directly between their laptops instead of all using one shared drive."
+  },
+  {
+   "term": "Permission-based mutual exclusion",
+   "def": "The family of algorithms where a process asks for permission before entering the critical section, either from one coordinator or from the other processes. The centralized, Ricart–Agrawala and voting algorithms are all in this family.",
+   "eg": ""
+  },
+  {
+   "term": "PoS (proof of stake)",
+   "def": "A blockchain lottery for choosing who adds the next block. The system has N numbered tokens, each with one owner; it draws a random number from 1 to N, and the owner of that token leads. Owning more tokens (a bigger stake) means a better chance.",
+   "eg": "Like a raffle where every dollar you own counts as one ticket."
+  },
+  {
+   "term": "PoW (proof of work)",
+   "def": "A blockchain lottery where computers race to solve a hard guessing puzzle and the first to solve it adds the next block. The puzzle is to find an input whose hash starts with K zero bits; each guess works with probability (1/2) to the power K, so the work doubles with every extra zero. It costs real computing effort on purpose, so cheating cheaply isn&#39;t possible.",
+   "eg": "The slides say K = 64 takes about 10 minutes on a supercomputer and about 100 years on a laptop."
+  },
+  {
+   "term": "Process",
+   "def": "A running program. In this chapter, processes are what compete for the resource and vote in elections; each has a unique <abbr title=\"identifier\">ID</abbr> (identifier) and reaches the others only by messages.",
+   "eg": ""
+  },
+  {
+   "term": "R&amp;A (Ricart &amp; Agrawala)",
+   "def": "Short for the Ricart–Agrawala distributed mutual exclusion algorithm; see that entry.",
+   "eg": ""
+  },
+  {
+   "term": "Raft",
+   "def": "A well-known consensus algorithm (more in Chapter 8) that elects one leader for each numbered period, called a term. A follower that stops hearing the leader&#39;s heartbeat becomes a candidate, moves to the next term and asks for votes; each server votes once per term, and a majority makes it leader.",
+   "eg": "Slightly different timeouts per follower mean one of them usually asks first and wins before anyone else starts competing."
+  },
+  {
+   "term": "Replica",
+   "def": "One copy of the same data or service, kept on a different node so the system survives losing a copy. To replicate means to make such copies.",
+   "eg": "<abbr title=\"lab checkpoint 0\">CP0</abbr> (checkpoint 0) scales kvnode to 3 replicas. In the voting algorithm, the coordinator itself is replicated N times."
+  },
+  {
+   "term": "Ricart–Agrawala algorithm",
+   "def": "The distributed mutual exclusion algorithm. To enter, a process sends REQUEST with its timestamp to everyone and waits for OK from all N−1 others; a receiver says OK if it isn&#39;t in and doesn&#39;t want the critical section, queues the request if it&#39;s inside, and if it also wants in, the lower timestamp goes first (lower <abbr title=\"identifier\">ID</abbr>, meaning identifier, on a tie).",
+   "eg": "P0 (timestamp 8) and P2 (timestamp 12) both ask. P1 says OK to both, P2 says OK to P0 because 8 is lower, and P0 holds P2&#39;s request until it exits."
+  },
+  {
+   "term": "Ring election algorithm",
+   "def": "An election where an ELECTION message travels around the logical ring, skipping crashed processes, and each process adds its <abbr title=\"identifier\">ID</abbr> (identifier) to a list inside it. When the list gets back to the starter, the highest <abbr title=\"identifier\">ID</abbr> in it wins, and a COORDINATOR message goes around once to tell everyone.",
+   "eg": "Like passing a sign-up sheet around a table where everyone writes their number; when it comes back to you, the biggest number is the leader. If two people start sheets at once, both end up with the same names and the same winner."
+  },
+  {
+   "term": "Safety",
+   "def": "The promise that something bad never happens. For mutual exclusion it means never more than one process in the critical section at once.",
+   "eg": ""
+  },
+  {
+   "term": "Single point of failure",
+   "def": "One part whose crash brings the whole system down, because everything depends on it.",
+   "eg": "Your lab has one nginx proxy, so if that container dies the client can&#39;t reach any kvnode."
+  },
+  {
+   "term": "Spanning tree",
+   "def": "A tree that connects every node in a network with no loops, so each node except the root has exactly one parent. In a wireless election it forms as the ELECTION message floods out, with each node&#39;s parent being whoever it first heard the message from.",
+   "eg": ""
+  },
+  {
+   "term": "Starvation",
+   "def": "A process waits forever because others keep getting served ahead of it.",
+   "eg": "A table whose order ticket keeps getting pushed back, so their food never comes."
+  },
+  {
+   "term": "Super peer",
+   "def": "In a large peer-to-peer system, an ordinary node picked to act as a local coordinator for a group of other nodes. Good super peers are close to (low latency from) the nodes they serve, spread out evenly, make up a fixed fraction of all nodes, and each serve a limited number of nodes.",
+   "eg": "Like a section lead in a big restaurant who looks after a few tables&#39; worth of waiters."
+  },
+  {
+   "term": "Term (Raft)",
+   "def": "A numbered period in Raft with at most one leader. Starting an election moves to the next term, and each server votes at most once per term.",
+   "eg": ""
+  },
+  {
+   "term": "Test-and-set",
+   "def": "An operation that checks a value and sets it in one atomic step, so two processes can&#39;t both see &quot;free&quot; and both take it. Across machines there&#39;s no shared memory, so in <abbr title=\"lab checkpoint 4\">CP4</abbr> (checkpoint 4) the coordinator node does the check-and-set for everyone.",
+   "eg": ""
+  },
+  {
+   "term": "Timeout",
+   "def": "Deciding a process has probably failed because it didn&#39;t reply within a set time. It&#39;s how failures get noticed, and so how elections get started, but a slow process and a dead one look the same.",
+   "eg": "The client waits 2 seconds for a reply on port 9090, then gives up and reports an error."
+  },
+  {
+   "term": "Token",
+   "def": "A special message of which exactly one exists; whoever holds it may enter the critical section. If it gets lost (its holder crashes, or it&#39;s dropped on the way), that&#39;s hard to notice because nobody knows how long a lap should take, and making a new one needs an election.",
+   "eg": "Like a talking stick passed around a circle, where only the person holding it may speak."
+  },
+  {
+   "term": "Token-based mutual exclusion",
+   "def": "The family where only the process holding the token may enter. With a single token it&#39;s easy to avoid processes waiting on each other forever (deadlock) or being skipped forever (starvation), but the token can be lost.",
+   "eg": ""
+  },
+  {
+   "term": "Token-ring algorithm",
+   "def": "Processes form a logical ring and pass one token around it; holding the token lets a process enter the critical section once before passing it on. Nobody starves, but the token keeps circulating even when no one wants it (1 to infinity messages per entry), and a crash breaks the ring unless <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments) let neighbors skip the dead one.",
+   "eg": ""
+  },
+  {
+   "term": "Torus",
+   "def": "A grid whose edges wrap around, so walking off the right side brings you back on the left (like the screen in Pac-Man). Distance along each coordinate is the shorter of the two ways around.",
+   "eg": "On a 50-wide torus, columns 2 and 48 are only 4 apart, by wrapping around."
+  },
+  {
+   "term": "Total order",
+   "def": "One single order of all events that every process agrees on, with no ties. Lamport timestamps with process <abbr title=\"identifiers\">IDs</abbr> (identifiers) as tie-breakers provide one, and Ricart–Agrawala relies on it to decide whose request goes first.",
+   "eg": ""
+  },
+  {
+   "term": "Transaction counter (tx)",
+   "def": "In a ZooKeeper server group, a number that goes up with every update a server has applied. During an election, a server with a higher count has seen newer data, so it&#39;s preferred as leader before <abbr title=\"identifiers\">IDs</abbr> (identifiers) are even compared.",
+   "eg": ""
+  },
+  {
+   "term": "ts (timestamp)",
+   "def": "A number attached to an event or message saying when it happened; on this page it&#39;s a Lamport timestamp. The study sheet writes REQUEST(ts, id) for a request that carries the sender&#39;s timestamp and identifier.",
+   "eg": ""
+  },
+  {
+   "term": "Version number",
+   "def": "A counter attached to a piece of data that goes up by one every time it&#39;s changed. Comparing version numbers tells you whether the data changed since you last read it.",
+   "eg": ""
+  },
+  {
+   "term": "Wireless ad hoc network",
+   "def": "Devices that talk to each other directly by radio, with no fixed routers or central base station. Links are unreliable and who can reach whom keeps changing, so elections use flooding and pick the best node by battery or capacity.",
+   "eg": "Phones at a campsite with no cell signal passing messages phone to phone."
+  },
+  {
+   "term": "ZooKeeper",
+   "def": "A widely used coordination service that stores a small tree of named nodes, like a file system, which clients can create, delete, update, check and watch for changes. People build locks and leader election on top of it; it runs as a group of servers that elect their own leader.",
+   "eg": "A lock is just the node /lock: whoever creates it holds the lock, and deleting it releases the lock and notifies everyone waiting."
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch5b:GfVqq2T4",
+   "q": "<p>Permission-based vs token-based mutual exclusion?</p>\n",
+   "a": "<p>Permission-based: a process asks others (a coordinator or everyone) for permission. Token-based: only the process holding the unique token may enter.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch5b:wN7y6Ud3",
+   "q": "<p>Centralized mutex messages per entry/exit, and delay?</p>\n",
+   "a": "<p>3 messages (request, grant, release); delay 2 message times.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:K4T9-Xck",
+   "q": "<p>Two weaknesses of centralized mutual exclusion?</p>\n",
+   "a": "<p>A single point of failure (and bottleneck); and if the coordinator doesn&#39;t reply when denying, requesters can&#39;t tell &quot;queued&quot; from &quot;coordinator dead.&quot;</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:Zt82TErQ",
+   "q": "<p>Ricart–Agrawala receiver rules?</p>\n",
+   "a": "<p>Not in the <abbr title=\"critical section\">CS</abbr> (critical section) and not wanting it → reply OK. In the <abbr title=\"critical section\">CS</abbr> → queue. Also wanting it → compare timestamps: lower wins; reply OK if the requester&#39;s is lower, else queue.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5b:pgQi9jhz",
+   "q": "<p>Ricart–Agrawala messages per entry?</p>\n",
+   "a": "<p><span class=\"tex\">2(N-1)</span>: <span class=\"tex\">N-1</span> requests plus <span class=\"tex\">N-1</span> OKs.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:ZuHcNNBU",
+   "q": "<p>Main weakness of the distributed (R&amp;A) algorithm?</p>\n",
+   "a": "<p><span class=\"tex\">N</span> points of failure: any process that doesn&#39;t answer blocks everyone. And every process is involved in every entry.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:bRqGkAEY",
+   "q": "<p>Token ring messages per entry and delay?</p>\n",
+   "a": "<p>Messages: 1 to ∞ (the token circulates even if unused). Delay: 0 to <span class=\"tex\">N-1</span> message times.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:2j5e52es",
+   "q": "<p>Two problems with token ring mutex?</p>\n",
+   "a": "<p>A lost token is hard to detect (unbounded time between sightings), and a crashed process breaks the ring (needs <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments) so neighbors can skip it).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:qmFJN_D2",
+   "q": "<p>Decentralized (voting) mutual exclusion idea?</p>\n",
+   "a": "<p>Replicate the coordinator <span class=\"tex\">N</span> times; a process needs a majority <span class=\"tex\">m &gt; N/2</span> of votes to enter. It tolerates crashes, but a restarted coordinator may forget its vote (small chance of violating safety), and contention causes starvation.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:FR9V2xNz",
+   "q": "<p>Bully algorithm steps?</p>\n",
+   "a": "<p>Send ELECTION to all higher <abbr title=\"identifiers\">IDs</abbr> (identifiers). No answer → you win and send COORDINATOR to all. Answer (OK) → stop; the higher process holds its own election.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5b:O3NJLsaG",
+   "q": "<p>Who wins a bully election?</p>\n",
+   "a": "<p>The live process with the highest <abbr title=\"identifier\">ID</abbr> (identifier).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:VrimJVYz",
+   "q": "<p>Ring election steps?</p>\n",
+   "a": "<p>Pass ELECTION around the ring (skipping dead nodes), each appending its <abbr title=\"identifier\">ID</abbr> (identifier). When it returns to the initiator, the highest <abbr title=\"identifier\">ID</abbr> in the list is coordinator. Circulate COORDINATOR once.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5b:CfUlezom",
+   "q": "<p>What happens if two processes start a ring election at once?</p>\n",
+   "a": "<p>Both messages circulate and both produce the same list and the same winner. Extra messages, same result.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:mUbATgSg",
+   "q": "<p>Worst-case message complexity of bully?</p>\n",
+   "a": "<p><span class=\"tex\">O(N^2)</span>, when the lowest-ID process starts the election.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:JWSC00S6",
+   "q": "<p>How are elections done in wireless ad hoc networks?</p>\n",
+   "a": "<p>Flood ELECTION to build a spanning tree; each node reports the best candidate in its subtree (e.g., most battery) to its parent; the initiator chooses and broadcasts the winner.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:SErt1oAI",
+   "q": "<p>Requirements for super-peer selection?</p>\n",
+   "a": "<p>Low latency from normal nodes to their super peer; super peers evenly distributed; a predefined fraction of nodes are super peers; each serves a bounded number of nodes.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch5b:mM62YV7c",
+   "q": "<p>Proof of work vs proof of stake as leader election?</p>\n",
+   "a": "<p>PoW: the first to solve a costly puzzle proposes the next block. PoS: a random token index is drawn and that token&#39;s owner leads, so the chance is proportional to the tokens (stake) held.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch5b:10dimR9c",
+   "q": "<p>How does Ricart–Agrawala differ from Lamport&#39;s mutual exclusion?</p>\n",
+   "a": "<p>No <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments): a request is answered only if the receiver isn&#39;t interested or has lower priority; otherwise the reply is deferred until exit. So no RELEASE broadcast and no full queue everywhere: <span class=\"tex\">2(N-1)</span> messages instead of <span class=\"tex\">3(N-1)</span>.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch5b:l7i6qC5I",
+   "q": "<p>Which clocks work for Ricart–Agrawala&#39;s timestamp comparison?</p>\n",
+   "a": "<p>Lamport clocks with process-ID tie-breaks (a total order that respects causality). Vector clocks only if extended to a total order. Physical clocks don&#39;t: skew can give a later request an earlier time, letting two processes in.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "ds-ch5b:Ev0YkNf4",
+   "q": "<p>Decentralized mutex — when is safety violated?</p>\n",
+   "a": "<p>When <span class=\"tex\">f \\ge 2m - N</span> of the <span class=\"tex\">m</span> coordinators that voted for you reset and forget, so the rest can form a second majority. <span class=\"tex\">P = \\sum_{k=2m-N}^{m}\\binom{m}{k}p^k(1-p)^{m-k}</span> with <span class=\"tex\">p = \\Delta t/T</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:pTUA8cHt",
+   "q": "<p>Decentralized mutex messages per entry/exit (slides)?</p>\n",
+   "a": "<p><span class=\"tex\">2kN + (k-1)N/2 + N</span> messages and <span class=\"tex\">2kN + (k-1)N/2</span> delay, where <span class=\"tex\">k</span> is the number of attempts.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:eLLZnZt0",
+   "q": "<p>What race does a naive ZooKeeper lock have, and the fix?</p>\n",
+   "a": "<p>C2 sees /lock exists, but C1 deletes it before C2 subscribes; C2 then waits forever for a change that already happened. Fix: check existence and subscribe in one atomic operation (or use versioned conditional writes).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:ZnAclNlb",
+   "q": "<p>ZooKeeper versioned write <span class=\"tex\">W(n,k)a</span>?</p>\n",
+   "a": "<p>Write <span class=\"tex\">a</span> to node <span class=\"tex\">n</span> only if its current version is <span class=\"tex\">k</span>. Two clients racing with the same <span class=\"tex\">k</span>: the first succeeds (version becomes <span class=\"tex\">k+1</span>), the second fails and must re-read. Lock-free.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch5b:ZcuK2i8Q",
+   "q": "<p>How does ZooKeeper&#39;s server group elect a leader?</p>\n",
+   "a": "<p>Servers broadcast votes <span class=\"tex\">(voteID, voteTX)</span>. A server adopts a vote with a newer transaction count; on equal counts the higher <abbr title=\"identifier\">ID</abbr> (identifier) wins. Freshest server first, then highest <abbr title=\"identifier\">ID</abbr>: &quot;essentially bullying.&quot;</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5b:86vBgou7",
+   "q": "<p>Raft leader election in four points?</p>\n",
+   "a": "<p>States follower/candidate/leader; terms start at 0. A follower that misses the leader&#39;s heartbeats bumps the term and becomes a candidate. Each server votes for the first candidate it hears in a term. A majority makes a new leader; randomized timeouts avoid concurrent elections.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5b:Wbz1rLH1",
+   "q": "<p>Proof of work difficulty?</p>\n",
+   "a": "<p>Find <span class=\"tex\">\\tilde h</span> so the hash has <span class=\"tex\">K</span> leading zeros. A guess works with <span class=\"tex\">p = (1/2)^K</span>, about <span class=\"tex\">2^K</span> tries. <span class=\"tex\">K = 64</span>: ~10 minutes on a supercomputer, ~100 years on a laptop.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5b:qcgCs5O2",
+   "q": "<p>Gossip aggregation rule and result?</p>\n",
+   "a": "<p>On each exchange both nodes set <span class=\"tex\">v \\leftarrow (v_i + v_j)/2</span>. The sum is preserved, so all converge to the average. Start with one 1 and the rest 0 → everyone gets <span class=\"tex\">1/N</span> → each can estimate <span class=\"tex\">N</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:Nd6vZUSV",
+   "q": "<p>Gossip peer sampling?</p>\n",
+   "a": "<p>Keep <span class=\"tex\">c</span> references; periodically swap about <span class=\"tex\">c/2</span> with a random node from the list. Picking from your local list is then statistically like picking uniformly from the whole network.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5b:Er87l3bk",
+   "q": "<p>Hub attack and the defense?</p>\n",
+   "a": "<p>Colluders return links only to each other until they control the overlay (30 attackers, 100,000 nodes, under 300 rounds). Defense: honest nodes secretly use some exchanges to gather indegree statistics, so misbehaving risks exposure.</p>\n",
+   "tag": "concept"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch5b:kjbcKTxg",
+   "type": "num",
+   "q": "<p>With <span class=\"tex\">N = 10</span> processes, how many messages does Ricart–Agrawala need for one process to enter and exit its critical section?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">2(N-1) = 2 \\times 9 = 18</span> (<span class=\"tex\">9</span> requests, <span class=\"tex\">9</span> OKs). The centralized algorithm would need only 3.</p>\n",
+   "answer": "18",
+   "value": 18,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "18",
+   "qText": "With N = 10 processes, how many messages does Ricart–Agrawala need for one process to enter and exit its critical section?"
+  },
+  {
+   "id": "ds-ch5b:-swSTkXG",
+   "type": "mc",
+   "q": "<p>Ricart–Agrawala: P1 (timestamp 15) and P3 (timestamp 11) both request the resource. When P1 receives P3&#39;s request, P1 is still waiting. What does P1 do?</p>\n",
+   "level": 2,
+   "solution": "<p>P3&#39;s timestamp (11) is lower than P1&#39;s own (15), so P3 has priority and P1 replies OK.</p>\n",
+   "choices": [
+    "Queues P3&#39;s request",
+    "Replies OK to P3",
+    "Enters the critical section immediately",
+    "Sends a denial and restarts its own request"
+   ],
+   "answer": 1,
+   "qText": "Ricart–Agrawala: P1 (timestamp 15) and P3 (timestamp 11) both request the resource. When P1 receives P3's request, P1 is still waiting. What does P1 do?"
+  },
+  {
+   "id": "ds-ch5b:cySTDCse",
+   "type": "num",
+   "q": "<p>Bully algorithm, nodes 0–7. Node 7 has crashed and node 4 starts the election. How many messages in total (ELECTION + OK + COORDINATOR), assuming each process that answered OK holds its own election?</p>\n",
+   "level": 2,
+   "solution": "<ul>\n<li>4 → 5, 6, 7: 3 ELECTION; OK from 5, 6: 2.</li>\n<li>5 → 6, 7 and 6 → 7: 3 ELECTION; OK from 6 to 5: 1.</li>\n<li>6 wins and sends COORDINATOR to 0–5: 6.</li>\n</ul>\n<p><span class=\"tex\">3 + 2 + 3 + 1 + 6 = 15</span>.</p>\n",
+   "answer": "15",
+   "value": 15,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "15",
+   "qText": "Bully algorithm, nodes 0–7. Node 7 has crashed and node 4 starts the election. How many messages in total (ELECTION + OK + COORDINATOR), assuming each process that answered OK holds its own election?"
+  },
+  {
+   "id": "ds-ch5b:bjl7ybrH",
+   "type": "num",
+   "q": "<p>Ring election, nodes 0–7 in a ring. Node 7 has crashed and node 4 starts. How many messages in total: ELECTION messages until the list returns to 4, plus one full circulation of COORDINATOR among the 7 live nodes?</p>\n",
+   "level": 2,
+   "solution": "<p>ELECTION: 4→5, 5→6, 6→0 (skipping 7), 0→1, 1→2, 2→3, 3→4 = 7. COORDINATOR around the 7 live nodes = 7. Total 14. The winner is 6.</p>\n",
+   "answer": "14",
+   "value": 14,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "14",
+   "qText": "Ring election, nodes 0–7 in a ring. Node 7 has crashed and node 4 starts. How many messages in total: ELECTION messages until the list returns to 4, plus one full circulation of COORDINATOR among the 7 live nodes?"
+  },
+  {
+   "id": "ds-ch5b:OKahntBH",
+   "type": "mc",
+   "q": "<p>Which mutual-exclusion algorithm keeps sending messages even when no process wants the resource?</p>\n",
+   "level": 1,
+   "solution": "<p>The token circulates continuously, which is why its messages per entry range from 1 to ∞.</p>\n",
+   "choices": [
+    "Centralized",
+    "Ricart–Agrawala",
+    "Token ring",
+    "Decentralized voting"
+   ],
+   "answer": 2,
+   "qText": "Which mutual-exclusion algorithm keeps sending messages even when no process wants the resource?"
+  },
+  {
+   "id": "ds-ch5b:VFdrVp3J",
+   "type": "free",
+   "q": "<p>In the centralized algorithm, why is it better for the coordinator to send an explicit &quot;permission denied&quot; than to stay silent?</p>\n",
+   "level": 2,
+   "solution": "<p>The same slow-vs-dead problem from Chapter 1, now in a protocol.</p>\n",
+   "answer": "<p>If denial is silence, a waiting requester can&#39;t tell &quot;my request is queued&quot; from &quot;the coordinator crashed&quot;. Both look like no reply. An explicit denial (&quot;queued, wait&quot;) means that continued silence after a timeout genuinely suggests failure, so the requester can start an election or recovery instead of waiting forever.</p>\n",
+   "qText": "In the centralized algorithm, why is it better for the coordinator to send an explicit \"permission denied\" than to stay silent?"
+  },
+  {
+   "id": "ds-ch5b:-pnGto6v",
+   "type": "free",
+   "q": "<p>Design sketch for Lab 2 <abbr title=\"lab checkpoint 4\">CP4</abbr> (lab checkpoint 4): two clients race to acquire the lock on key <code>x</code> across a 3-node cluster, and exactly one must win. Which algorithm from this chapter would you use, where does the race get decided, and what&#39;s the failure weakness?</p>\n",
+   "level": 3,
+   "solution": "<p>Graders look for: the atomic decision point, owner-checked release, and an honest failure analysis.</p>\n",
+   "answer": "<p>Use the <strong>centralized</strong> algorithm per key. Pick one node as lock manager for <code>x</code> (a fixed coordinator, or the node responsible for <code>x</code> by hashing). Both clients send ACQUIRE(x) to that node. The race is decided <strong>there</strong>, by an atomic test-and-set on the lock table (<code>putIfAbsent(x, owner)</code> in a <code>ConcurrentHashMap</code>, or one <code>synchronized</code> block). The first request processed wins; the second gets REFUSED (per the lab spec). RELEASE(x) removes the entry, and only the owner may release.</p>\n<p><strong>Weakness:</strong> the lock manager is a single point of failure. If it crashes, the lock state is lost or unreachable, and a holder that crashes leaves the lock stuck. Mitigations: leases (the lock expires unless renewed), replicating the lock table, or a majority vote as in the decentralized algorithm.</p>\n",
+   "qText": "Design sketch for Lab 2 CP4: two clients race to acquire the lock on key x across a 3-node cluster, and exactly one must win. Which algorithm from this chapter would you use, where does the race get decided, and what's the failure weakness?"
+  },
+  {
+   "id": "ds-ch5b:_hD4oeXK",
+   "type": "mc",
+   "q": "<p>Two processes simultaneously start ring elections. What happens?</p>\n",
+   "level": 2,
+   "solution": "<p>Each ELECTION message collects the same set of live <abbr title=\"identifiers\">IDs</abbr> (identifiers), so both pick the same maximum. It&#39;s wasteful but harmless.</p>\n",
+   "choices": [
+    "Deadlock",
+    "Two different coordinators are elected",
+    "Both elections produce the same coordinator; there are just extra messages",
+    "The ring must be rebuilt"
+   ],
+   "answer": 2,
+   "qText": "Two processes simultaneously start ring elections. What happens?"
+  },
+  {
+   "id": "ds-ch5b:e_0NDYkD",
+   "type": "mc",
+   "q": "<p>A previously crashed process with the highest <abbr title=\"identifier\">ID</abbr> (identifier) recovers. Under the bully algorithm…</p>\n",
+   "level": 2,
+   "solution": "<p>It holds an election. Nobody higher answers, so it announces itself coordinator and bullies the current one out. Hence the name.</p>\n",
+   "choices": [
+    "It waits for the current coordinator to fail",
+    "It holds an election and becomes coordinator",
+    "It joins as a normal process forever",
+    "It must ask the current coordinator for permission"
+   ],
+   "answer": 1,
+   "qText": "A previously crashed process with the highest ID recovers. Under the bully algorithm…"
+  },
+  {
+   "id": "ds-ch5b:lamvsra",
+   "type": "num",
+   "q": "<p>With <span class=\"tex\">N = 10</span> processes, how many <strong>more</strong> messages per critical-section entry does Lamport&#39;s mutual exclusion (Part 1) need than Ricart–Agrawala?</p>\n",
+   "level": 1,
+   "solution": "<p>Lamport: <span class=\"tex\">3(N-1) = 27</span> (requests, <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments), releases). Ricart–Agrawala: <span class=\"tex\">2(N-1) = 18</span>, because the deferred OK replaces both the <abbr title=\"acknowledgment\">ACK</abbr> and the RELEASE. Difference: <span class=\"tex\">9</span>.</p>\n",
+   "answer": "9",
+   "value": 9,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "9",
+   "qText": "With N = 10 processes, how many more messages per critical-section entry does Lamport's mutual exclusion (Part 1) need than Ricart–Agrawala?"
+  },
+  {
+   "id": "ds-ch5b:decf",
+   "type": "num",
+   "q": "<p>Decentralized mutual exclusion with <span class=\"tex\">N = 16</span> coordinators and a majority of <span class=\"tex\">m = 12</span>. At least how many of the 12 coordinators that voted for you must reset (and forget) before a second process could also collect a majority?</p>\n",
+   "level": 2,
+   "solution": "<p>Safety breaks when <span class=\"tex\">f \\ge 2m - N = 24 - 16 = 8</span>. With only <span class=\"tex\">m = 9</span> it would take just <span class=\"tex\">2 \\cdot 9 - 16 = 2</span> resets, which is why the table shows <span class=\"tex\">&lt; 10^{-21}</span> for <span class=\"tex\">m = 12</span> but only <span class=\"tex\">&lt; 10^{-4}</span> for <span class=\"tex\">m = 9</span>.</p>\n",
+   "answer": "8",
+   "value": 8,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "8",
+   "qText": "Decentralized mutual exclusion with N = 16 coordinators and a majority of m = 12 . At least how many of the 12 coordinators that voted for you must reset (and forget) before a second process could also collect a majority?"
+  },
+  {
+   "id": "ds-ch5b:CpzX8weo",
+   "type": "mc",
+   "q": "<p>In the slides&#39; decentralized-mutex table, why is <span class=\"tex\">N = 32, m = 17</span> about as risky as <span class=\"tex\">N = 8, m = 5</span>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">2m - N = 34 - 32 = 2</span> and <span class=\"tex\">10 - 8 = 2</span>. The risk is set by how many resets it takes, and a bare majority always leaves that at about 2.</p>\n",
+   "choices": [
+    "Both need exactly 2 forgetful coordinators to break safety",
+    "Larger systems have more failures",
+    "The reset probability <span class=\"tex\">p</span> grows with <span class=\"tex\">N</span>",
+    "Both use the same number of messages"
+   ],
+   "answer": 0,
+   "qText": "In the slides' decentralized-mutex table, why is N = 32, m = 17 about as risky as N = 8, m = 5 ?"
+  },
+  {
+   "id": "ds-ch5b:ZLolbFmS",
+   "type": "mc",
+   "q": "<p>Ricart–Agrawala is run with each process&#39;s <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol)-synchronized wall-clock time as the request timestamp (ties broken by process <abbr title=\"identifier\">ID</abbr> (identifier)). What can go wrong?</p>\n",
+   "level": 2,
+   "solution": "<p>A process that already said OK to <span class=\"tex\">P_j</span> and then requests for itself can, through clock skew, stamp its request <em>earlier</em> than <span class=\"tex\">P_j</span>&#39;s. <span class=\"tex\">P_j</span> then replies OK too, and both enter. Lamport clocks rule this out because receiving <span class=\"tex\">P_j</span>&#39;s request pushes the receiver&#39;s clock past <span class=\"tex\">P_j</span>&#39;s timestamp.</p>\n",
+   "choices": [
+    "Nothing; <abbr title=\"Network Time Protocol\">NTP</abbr> keeps clocks within a few milliseconds",
+    "Two processes can end up in the critical section at the same time",
+    "The algorithm needs 3(N−1) messages instead",
+    "Requests can no longer be compared"
+   ],
+   "answer": 1,
+   "qText": "Ricart–Agrawala is run with each process's NTP-synchronized wall-clock time as the request timestamp (ties broken by process ID). What can go wrong?"
+  },
+  {
+   "id": "ds-ch5b:5xUB47jq",
+   "type": "free",
+   "q": "<p>Two ZooKeeper clients use a naive lock: C1 creates <code>/lock</code>; C2 checks, finds <code>/lock</code> exists, then subscribes for changes. Describe the interleaving that leaves C2 stuck, and two ways to fix it.</p>\n",
+   "level": 2,
+   "solution": "<p>It&#39;s a classic check-then-act race: the state changed between the check and the action that depended on it.</p>\n",
+   "answer": "<p>C2&#39;s existence check returns &quot;exists.&quot; Before C2&#39;s subscribe call arrives, C1 finishes and deletes <code>/lock</code>. C2 then subscribes to <code>/lock</code> and blocks, but the delete it was waiting for has already happened, so no notification ever comes, even though the lock is free.</p>\n<p><strong>Fix 1:</strong> an atomic <strong>check-and-subscribe</strong> operation, so no change can slip in between the two steps; unlock (delete) then notifies every subscriber.\n<strong>Fix 2:</strong> skip locking and use <strong>versioned conditional writes</strong>, <span class=\"tex\">W(n, k)a</span>: a write succeeds only if the node is still at version <span class=\"tex\">k</span>, so a loser simply re-reads and retries.</p>\n",
+   "qText": "Two ZooKeeper clients use a naive lock: C1 creates /lock ; C2 checks, finds /lock exists, then subscribes for changes. Describe the interleaving that leaves C2 stuck, and two ways to fix it."
+  },
+  {
+   "id": "ds-ch5b:Rl3fNYOo",
+   "type": "mc",
+   "q": "<p>In a ZooKeeper server-group election, server S (lastTX = 40, leader(S) = 5) receives the vote (voteID = 3, voteTX = 42). What does S do?</p>\n",
+   "level": 2,
+   "solution": "<p>The vote carries newer transactions (42 &gt; 40), so S adopts it regardless of <abbr title=\"identifiers\">IDs</abbr> (identifiers): leader(S) ← 3, lastTX(S) ← 42. <abbr title=\"identifiers\">IDs</abbr> only break ties between equally up-to-date servers.</p>\n",
+   "choices": [
+    "Keeps leader 5 because 5 &gt; 3",
+    "Sets leader(S) = 3 and lastTX(S) = 42",
+    "Starts a new election",
+    "Ignores the vote because 3 &lt; 5"
+   ],
+   "answer": 1,
+   "qText": "In a ZooKeeper server-group election, server S (lastTX = 40, leader(S) = 5) receives the vote (voteID = 3, voteTX = 42). What does S do?"
+  },
+  {
+   "id": "ds-ch5b:pzhrArZp",
+   "type": "mc",
+   "q": "<p>Raft: why does each follower use a slightly different election timeout?</p>\n",
+   "level": 1,
+   "solution": "<p>With identical timeouts, several followers would become candidates at once and split the vote. Staggered timeouts make concurrent elections rare, so the election converges quickly.</p>\n",
+   "choices": [
+    "To balance load across servers",
+    "So one follower usually becomes candidate first and wins before others start competing elections",
+    "To give the leader time to finish its term",
+    "Because terms have different lengths"
+   ],
+   "answer": 1,
+   "qText": "Raft: why does each follower use a slightly different election timeout?"
+  },
+  {
+   "id": "ds-ch5b:pow10",
+   "type": "num",
+   "q": "<p>Proof of work with <span class=\"tex\">K = 10</span> leading zeros: about how many random guesses does a process need on average?</p>\n",
+   "level": 1,
+   "solution": "<p>Each guess succeeds with <span class=\"tex\">p = (1/2)^{10} = 1/1024</span>, so about <span class=\"tex\">2^{10} = 1024</span> guesses on average. Each extra zero doubles the work.</p>\n",
+   "answer": "1024",
+   "value": 1024,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1024",
+   "qText": "Proof of work with K = 10 leading zeros: about how many random guesses does a process need on average?"
+  },
+  {
+   "id": "ds-ch5b:aggr",
+   "type": "num",
+   "q": "<p>Gossip aggregation with 8 nodes: one node starts with <span class=\"tex\">v = 1</span>, the other seven with <span class=\"tex\">v = 0</span>. Every exchange sets both values to their average. What value do all nodes converge to?</p>\n",
+   "level": 1,
+   "solution": "<p>Averaging preserves the sum, which is 1, so everyone ends at <span class=\"tex\">1/8 = 0.125</span>. Each node can then estimate the network size as <span class=\"tex\">1/0.125 = 8</span>.</p>\n",
+   "answer": "0.125",
+   "value": 0.125,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.125",
+   "qText": "Gossip aggregation with 8 nodes: one node starts with v = 1 , the other seven with v = 0 . Every exchange sets both values to their average. What value do all nodes converge to?"
+  },
+  {
+   "id": "ds-ch5b:torus",
+   "type": "num",
+   "q": "<p>Gossip-based torus overlay on a <span class=\"tex\">50 \\times 50</span> grid that wraps around. What is the distance between nodes <span class=\"tex\">(2, 3)</span> and <span class=\"tex\">(48, 10)</span>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">d_1 = \\min(50 - 46, 46) = 4</span> and <span class=\"tex\">d_2 = \\min(50 - 7, 7) = 7</span>, so the distance is <span class=\"tex\">4 + 7 = 11</span>.</p>\n",
+   "answer": "11",
+   "value": 11,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "11",
+   "qText": "Gossip-based torus overlay on a 50 \\times 50 grid that wraps around. What is the distance between nodes (2, 3) and (48, 10) ?"
+  },
+  {
+   "id": "ds-ch5b:O5BK9B9w",
+   "type": "free",
+   "q": "<p>Slide reflection: is a fully distributed solution (no coordinator at all) always more robust than a solution with an elected coordinator? Argue with an example from this chapter.</p>\n",
+   "level": 2,
+   "solution": "<p>Look for: the N-points-of-failure argument, centralized operation with distributed control, and the cost of re-election (timeouts, possible split votes).</p>\n",
+   "answer": "<p>No. Ricart–Agrawala has no coordinator, yet any one silent process blocks every entry, so it has N points of failure instead of one, and every process takes part in every decision. An elected coordinator is logically centralized while in charge, but the role can move: if it dies, an election (bully, ring, Raft) installs a new one. With fast failure detection and re-election, the coordinated design is often more robust and cheaper.</p>\n",
+   "qText": "Slide reflection: is a fully distributed solution (no coordinator at all) always more robust than a solution with an elected coordinator? Argue with an example from this chapter."
+  }
+ ],
+ "text": "Three coordination problems every distributed system hits: Mutual exclusion: only one process at a time may use a shared resource (a file, a key, a printer). With no shared memory there are no semaphores, so processes must agree by messages. You can ask a coordinator , ask everyone , ask a majority of replicated coordinators, or pass a token around. Election: many algorithms need one process to be the coordinator. When it dies, the survivors must agree on a new one, usually the live process with the highest ID. The bully algorithm lets the biggest bully win; the ring algorithm passes a ballot around. ZooKeeper and Raft are the real-world versions, and blockchains elect by lottery ( proof of work , proof of stake ). Gossip-based coordination: with thousands of nodes, nobody can talk to everyone. Nodes repeatedly swap information with a random partner, and the whole group still computes averages, picks random peers and builds neat overlay networks. The module's goals: compare mutual exclusion schemes on messages needed and on what happens when a node dies , and explain what an election does when the coordinator disappears. Lab 2's CP4 (a distributed per-key lock where two racing clients produce exactly one winner) is mutual exclusion in practice. Mutual exclusion The requirements carry over from your OS course: safety (at most one process in the critical section), liveness/no starvation (every request is eventually granted), and ideally fairness (in request order). There are two families: Permission-based: a process asks others for permission. Token-based: whoever holds the unique token may enter. That makes deadlock and starvation easy to avoid, but the token can be lost . Centralized algorithm One process is the coordinator . To enter: send REQUEST. If the resource is free the coordinator replies GRANT; otherwise it queues the request (and either replies \"denied\" or stays silent). On exit, send RELEASE; the coordinator grants the next queued request. Messages per entry and exit: 3 (request, grant, release). Delay before entry: 2 message times. It's fair (FIFO queue), has no starvation, and is simple. But the coordinator is a single point of failure and a bottleneck . And if it stays silent to mean \"denied,\" a requester can't tell a queued request from a dead coordinator . Distributed algorithm (Ricart & Agrawala) The slides introduce it as \"almost the same as Lamport's mutual exclusion\" from Part 1, except that acknowledgments aren't sent . A process answers a request only when it has no interest in the resource, or when it's waiting too but has lower priority (a later timestamp). In every other case it defers the reply, which means some extra local bookkeeping. It needs a total order of events: Lamport timestamps with process IDs as tie-breakers. To enter, a process sends REQUEST(its timestamp, id) to all other processes. A receiver: If it's not in the critical section and doesn't want it: reply OK . If it's in the critical section: don't reply, and queue the request. If it also wants to enter but hasn't yet: compare timestamps. Lowest timestamp wins. If the incoming request has the lower timestamp, reply OK. Otherwise queue it. A process enters once it has OK from all N-1 others . On exit it sends OK to everyone in its queue. Messages: 2(N-1) per entry ( N-1 requests, N-1 OKs). Delay: 2(N-1) message times in the book's accounting. No single point of failure, but now there are N points of failure : any silent process blocks everyone. The fix is to always reply (\"OK\" or \"permission denied\") and use timeouts. Every process is involved in every decision, so it's slower and busier than the centralized version. It's mainly of theoretical interest. Worked example Ricart–Agrawala tie P0 and P2 both want the resource at about the same time. P0's request carries timestamp 8 and P2's carries 12. P1 doesn't want it. Who enters first, and what does each process send? Show solution P1 doesn't want it, so it replies OK to both. P0 receives P2's request (12). P0 wants it too, and its own 8 is lower, so it queues P2's request and sends nothing. P2 receives P0's request (8). P2 wants it, but 8 < 12, so P2 replies OK to P0. P0 now has OKs from P1 and P2 and enters . On exit it sends OK to P2 (from its queue). P2 now has both OKs and enters. This is the slides' three-process example: P0 has the lowest timestamp so it wins, and when it's done it sends the deferred OK so P2 can go ahead. The slides ask three questions about this example. Answers: Lamport (Part 1) Ricart & Agrawala On a request queue it, ACK immediately reply OK now, or defer the reply Who keeps a queue everyone keeps the full request queue each process keeps only its own deferred replies On exit multicast RELEASE send the deferred OKs Messages per entry 3(N-1) 2(N-1) (the deferred OK doubles as the release) Bookkeeping: each process tracks its state (RELEASED, WANTED or HELD), the timestamp of its own pending request, how many OKs it has received, and the list of requests it deferred. Pros: fewer messages than Lamport's algorithm, and no central coordinator. Cons: still N points of failure (one silent process blocks everyone), every process takes part in every entry, and it's slower than simply asking a coordinator. Worked example Slide reflection: which clocks can Ricart & Agrawala compare? The slide asks: what clocks could you use for the \"comparison of timestamps,\" which work, which don't, and why? Show solution What the algorithm needs: all processes rank any two requests the same way (a total order), and that order must respect causality . If Pi has already received Pj's request before asking for itself, Pi's request must rank after Pj's. Why causality matters: suppose Pi said OK to Pj while Pi wasn't interested, and then Pi asks for the resource itself. If Pi's new request could carry a smaller timestamp than Pj's, Pj would answer OK too, and both would be in the critical section. Lamport clocks plus process ID as a tie-breaker: work. They give a total order, and a \\to b \\Rightarrow C(a) < C(b) guarantees the causality condition. Vector clocks: work only if turned into a total order. Concurrent requests can't be compared on their own, so add a deterministic rule that still respects causality, for example compare the sum of the entries, then the process ID. That just adds cost over a plain Lamport clock. Physical clocks (even NTP-synchronized): don't work for safety. Clocks drift and are only within some precision of each other, so a request made after seeing another one can carry an earlier time, which breaks the causality condition above. This is the module's \"synchronized clocks can't be trusted for correctness\" point. Spanner gets away with physical time only by waiting out the known clock uncertainty. Token-ring algorithm Arrange the processes in a logical ring (by address or ID; it doesn't matter). A single token circulates. A process holding it may enter the critical section once, then passes it on. If it doesn't want to enter, it just passes the token along. Messages per entry/exit: 1 to ∞. The token keeps circulating even when nobody wants it. Delay: 0 to N-1 message times. No starvation: every process gets the token in turn. Lost token: hard to detect, since the time between sightings is unbounded. It needs regeneration, which is itself an election. Crashed process: the ring breaks. Require acknowledgments so a neighbor can skip a dead successor. Decentralized algorithm (voting) Replicate the resource N times, each replica with its own coordinator (for example with a DHT: the resource name hashes to N replicas). A process needs a majority of votes, m > N/2 , to enter. The slides' rules: A coordinator always answers immediately , yes or no. A coordinator tells a requester when the resource is already taken by someone else. When a process is done, it tells the coordinators that voted for it ( release ). Assumption: a crashed coordinator recovers quickly, but forgets the permissions it had granted. That forgetting is the danger: after a restart a coordinator may vote yes again, so there's a small, calculable chance two processes both collect a majority. When a process fails to get a majority it backs off and retries, and under heavy contention utilization drops and starvation is possible. It tolerates crashes, at the price of probabilistic correctness. How robust is it? Let p = \\Delta t / T be the chance a coordinator resets during an interval \\Delta t , given a lifetime T . Out of the m coordinators that voted for you, the chance that exactly k reset is binomial: P[k] = \\binom{m}{k} p^k (1-p)^{m-k} If f of them reset and forget, only m - f still remember voting for you, and the other N - (m - f) coordinators are free to vote for someone else. Safety breaks when that's a majority too: N - (m-f) \\ge m , that is f \\ge 2m - N . So P[\\text{violation}] = \\sum_{k = 2m-N}^{m} \\binom{m}{k} p^k (1-p)^{m-k} The slides' table ( p given as seconds of reset per hour): N m p = 3 s/hour p = 30 s/hour 8 5 < 10^{-5} < 10^{-3} 8 6 < 10^{-11} < 10^{-7} 16 9 < 10^{-4} < 10^{-2} 16 12 < 10^{-21} < 10^{-13} 32 17 < 10^{-4} < 10^{-2} 32 24 < 10^{-43} < 10^{-27} \"So what can we conclude?\" (the slide's question): the risk is tiny, and it's driven by the size of the majority , not by N itself. What counts is 2m - N , the number of resets it takes to break safety. For the three bare majorities ( m just over N/2 ) it's only 2 each time, which is why N = 32, m = 17 is no safer than N = 8, m = 5 . For the three-quarter majorities ( m = 3N/4 ) it's 4, 8 and 16 resets, which makes a violation astronomically unlikely. The price is that each entry needs more yes votes, so contention hurts more. Worked example Slide reflection: crashed coordinators and split votes The slide asks: how do you deal with crashed coordinators? What about concurrent requests where the votes split so that nobody gets a majority? How could you \"augment\" the protocol for that? Show solution Crashed coordinators: the danger is a coordinator that restarts and forgets its votes. Options: write votes to stable storage before answering; have a restarted coordinator refuse to vote for longer than any lock could be held; grant votes as leases that expire; or use a larger m so a few resets can't create a second majority (the table above). Split votes: with N = 7 and three requesters getting 3, 2 and 2 votes, nobody reaches m = 4 and nobody gets in. Every loser must release the votes it did get and retry after a random backoff , so the retries don't collide again. Augmenting: let coordinators order competing requests by timestamp (Lamport clocks again) instead of first-come yes/no. A coordinator that voted for a later request can ask for that vote back when an earlier one arrives. Requests then queue in one agreed order, which ends the split-vote livelock at the cost of more messages. Comparison The slides' table. N is the number of nodes (or coordinators), k is the number of attempts needed in the decentralized case, and the time spent using the resource isn't counted in the delay. Algorithm Messages per entry/exit Delay before entry (message times) Main problem Centralized 3 2 Coordinator crash Distributed (Ricart–Agrawala) 2(N-1) 2(N-1) Crash of any process Token ring 1 to ∞ 0 to N-1 Lost token, process crash Decentralized (voting) 2kN + (k-1)N/2 + N 2kN + (k-1)N/2 Starvation, low efficiency ZooKeeper: locks in practice ZooKeeper is the real system people use for locks and leader election. The slides keep it simple: One (logically) centralized server . All client calls are nonblocking : the client gets an answer right away. ZooKeeper keeps a tree of named nodes , like a file system ( /lock , /app/config ). Clients can create , delete or update a node, and check whether it exists . A client can ask to be notified when a node or a branch of the tree changes. The slide's reflection asks how to represent resources and locks with those operations. A resource is a node such as /resources/x . A lock is the existence of a node such as /lock : whoever manages to create it holds the lock, and deleting it releases the lock. The race the notifications create. A naive lock: Client C1 creates /lock . C2 wants the lock and is told /lock already exists. Before C2 subscribes to changes on /lock , C1 releases the lock by deleting it. C2 now subscribes and blocks, waiting for a change that already happened . It may wait forever. The fix: make \"check whether it exists\" and \"subscribe to changes\" one atomic operation : lock: C1 creates /lock . lock + subscribe: C2 checks that /lock exists and subscribes, in one step. unlock: C1 deletes /lock , and every subscriber is notified. Versioning, a lock-free alternative. Every node has a version number , and writes are conditional on it. In the slides' notation, W(n, k)a means \"write value a to node n , assuming its current version is k .\" Two clients both read n at version k and both send W(n,k) . The first write succeeds and the version becomes k+1 . The second fails because its version number is out of date, so that client must read again and retry. Nobody ever holds a lock. This is the same version check that fixes the \"last seat\" lost update from Chapter 1. CP4: distributed per-key lock \"A distributed per-key lock: acquire, release, refuse when held. Two clients racing one key produce exactly one winner.\" The simplest correct design is centralized per key (a coordinator node, or the node responsible for that key, grants the lock), which is 3 messages per use. The race is resolved at the coordinator: whichever request it processes first wins, and the other is refused (the lab says refuse, not queue). Make the check-and-set atomic on that node ( putIfAbsent , or one lock around test-and-set), or both clients can win. Election algorithms Many algorithms need one special process: a coordinator, a sequencer, a primary. In many systems that coordinator is picked by hand (a fixed file server, say), which makes it a single point of failure. Electing it dynamically fixes that. The slides' assumptions: Every process has a unique ID . Every process knows the IDs of all processes, but not which ones are up. An election means finding the live process with the highest ID , and making sure everyone agrees. Worked example Slide reflection: is an elected coordinator centralized or distributed? The slide asks: if a coordinator is chosen dynamically, to what extent is the solution centralized or distributed? And is a fully distributed solution, one with no coordinator at all, always more robust than a coordinated one? Show solution Both, at different moments. While a coordinator is in charge, the system runs centrally : one process makes the decisions, with all the simplicity and the bottleneck that brings. But the role isn't tied to one machine. Any process can take it over through an election, so there's no permanent single point of failure. Centralized operation, distributed control. No, fully distributed isn't automatically more robust. Ricart–Agrawala has no coordinator, yet it has N points of failure: any one silent process blocks everyone. More participants per decision also means more messages and more chances for something to go wrong. A single coordinator that is quickly re-elected when it fails is often more robust in practice, which is why ZooKeeper and Raft work that way. The bully algorithm (Garcia-Molina) When process P notices the coordinator isn't responding, it holds an election: P sends ELECTION to all processes with higher IDs. If nobody responds , P wins and sends COORDINATOR to everyone. If a higher process answers (OK: \"I'll take over\"), P 's job is done. Each higher process that answered holds its own election in turn. Eventually every process but one gives up, and the highest live process announces itself. If a crashed process with a high ID comes back, it holds an election and \"bullies\" its way back into being coordinator. In the worst case, with the lowest process starting, it takes O(N^2) messages. The ring algorithm Processes are ordered in a logical ring, and each knows its successors. The initiator sends ELECTION containing its own ID to its successor, skipping crashed ones . Each receiver appends its own ID and forwards the message. When the message comes back to the initiator (it sees its own ID), it picks the highest ID in the list and circulates a COORDINATOR message with the result and the member list. If two processes start elections at once, both messages go around and both reach the same conclusion. It costs extra messages but does no harm. The slides' example has P6 and P3 starting at the same moment: both lists end up holding the same live IDs, so both pick the same coordinator. Worked example Count the bully messages Nodes 0–7, node 7 (the old coordinator) has crashed, and node 4 notices. Count the messages the bully algorithm sends, including the final COORDINATOR broadcast. Show solution 4 → 5, 6, 7: 3 ELECTION messages. 5 and 6 answer OK: 2 . 5 → 6, 7 and 6 → 7: 3 ELECTION messages. 6 answers 5: 1 OK. Nobody answers 6. 6 sends COORDINATOR to 0, 1, 2, 3, 4, 5: 6 . Total 3 + 2 + 3 + 1 + 6 = 15 . Step through it in the tool above to check. Leader election in a ZooKeeper server group ZooKeeper itself runs as a group of servers , mainly for availability, and they elect a leader among themselves. Each server s has an ID, id(s) , and a counter tx(s) : the number of the latest transaction it has handled. It only ever goes up. Each server keeps two variables: leader(s) , the server it currently believes should be leader (initially itself), and lastTX(s) , the newest transaction it knows of (initially tx(s) ). A follower that suspects the leader has crashed broadcasts ELECTION with the pair (voteID, voteTX) , initially its own ID and tx . When server s^* receives (voteID, voteTX) : If lastTX(s^*) < voteTX : the sender knows about newer transactions, so s^* adopts its vote: leader(s^*) \\leftarrow voteID and lastTX(s^*) \\leftarrow voteTX . If lastTX(s^*) = voteTX and leader(s^*) < voteID : equally up to date, so the higher ID wins: leader(s^*) \\leftarrow voteID . A server that believes it should be the leader broadcasts \\langle id(s^*), tx(s^*) \\rangle . The slide's verdict: \"Essentially, we're bullying.\" It's the bully algorithm, except the most up-to-date server wins first, and ID only breaks ties. A leader that has missed transactions would lose data. Leader election in Raft Raft (more in Chapter 8) runs a fairly small group of servers. Each server is in one of three states: follower , candidate or leader . Everyone starts as a follower. Time is divided into numbered terms , starting at 0. The leader regularly broadcasts messages, perhaps just a heartbeat . Electing a new leader. When follower s^* hears nothing from the leader s for a while, it increases the term by 1 , becomes a candidate , and broadcasts that it volunteers to lead. If the old leader s is in fact alive, it answers that it's still the leader, and s^* goes back to being a follower. Another follower votes for s^* only if this is the first election message it has seen in the current term; otherwise it ignores it. One vote per server per term. When s^* collects a majority of votes, a new term starts with s^* as leader. The trick that makes it fast: give each follower a slightly different timeout . One of them times out first and usually wins before anyone else becomes a candidate, so concurrent elections are rare and the election converges quickly. Elections by lottery: proof of work and proof of stake Blockchains with potentially huge, open groups elect the next leader (the next block proposer) by lottery. Proof of work (PoW). Every process tries to solve a computational puzzle; the first to solve it broadcasts its victory, and some conflict-resolution rule handles two simultaneous winners. The puzzle uses a secure hash function H(m) : computing H(m) is fast, but going backwards from a hash to an input is so hard that it amounts to trial and error. The task: given h = H_i(m) , find a bit string \\tilde h such that H^*(H_i(\\tilde h \\odot h)) starts with K leading zeros ( \\odot is some agreed bitwise operation). A random guess works with probability p = (1/2)^K , so it takes about 2^K guesses on average. Raising K makes it harder , and that's how difficulty is controlled. The slides' numbers: many blockchains use K = 64 , which takes about 10 minutes on a supercomputer and about 100 years on a laptop . Proof of stake (PoS). There are N secure tokens, each with a unique owner and an index 1 \\le k \\le N , and a token can't be modified or copied without it being noticed. Draw a random k between 1 and N ; whoever owns token k is the next leader. The more tokens you own, the likelier you are to be picked. The slide's reflection asks what makes the tokens \"secure\" and what makes tampering noticeable. Ownership is proven with digital signatures (only the owner's private key can sign a transfer), and the token's history lives in the hash-chained ledger that every node keeps a copy of. Changing an old entry changes its hash and breaks every later link, and spending the same token twice shows up as two conflicting entries that the other nodes reject. Elections in wireless and large-scale systems Wireless ad hoc networks (no fixed topology, unreliable links): the slides' example network has nodes with different capacities , and the goal is to elect the node with the highest capacity. The initiator floods an ELECTION message, building a spanning tree (each node's parent is whoever it first heard it from). Each node reports back to its parent only the best node it has found in its subtree. The initiator picks the overall best and broadcasts it. Large peer-to-peer systems need many coordinators ( super peers ), not one. Requirements: normal nodes have low latency to their super peer; super peers are evenly spread; a predefined fraction of nodes are super peers; each serves a bounded number of nodes. One trick in a DHT: reserve part of the ID space, e.g., nodes whose IDs match a pattern in their top k bits become super peers. Another: place nodes in a geometric space and let \"repelling\" tokens spread out to choose positions. (This one is from the book, not the slides.) Gossip-based coordination Chapter 4 used gossip to spread updates. The slides' section 5 uses the same random pairwise exchanges to coordinate : the group computes something together without anyone knowing everyone. Aggregation Each node P_i keeps a value v_i . Whenever two nodes gossip, both replace their values with the average: v_i, v_j \\leftarrow \\frac{v_i + v_j}{2} Each exchange keeps the total the same and pulls the two values together. In the end every node holds the overall average \\frac{1}{N}\\sum_i v_i . Worked example Slide reflection: one node starts at 1, everyone else at 0 What happens if initially v_i = 1 and v_j = 0 for every j \\ne i ? Show solution The total is 1, so the average is 1/N , and every node converges to v = 1/N . That's useful: each node can now estimate the size of the whole network as N \\approx 1/v , with no node ever having counted everyone. With 8 nodes, all converge to 0.125 , and 1/0.125 = 8 . Peer sampling Many gossip protocols need to pick a peer uniformly at random from the whole network , which seems to require knowing every peer. The fix: Each node keeps a list of c references to other nodes. Regularly, it picks a node at random from that list and the two swap about c/2 references . When the application needs a random peer, the node picks one from its own local list. Statistically, picking from the local list turns out to be indistinguishable from picking uniformly from the entire network . Overlay construction Keep two lists of neighbors. The lower one is the peer-sampling service above. The upper one holds carefully chosen, application-specific neighbors: each round, a node looks at candidates from the lower list and keeps only the ones that are \"closer\" by the application's measure. The slides' example, a 2D torus. Put nodes on an N \\times N grid that wraps around at the edges (a torus). The distance between (a_1, a_2) and (b_1, b_2) is d_1 + d_2 , where d_i = \\min(N - |a_i - b_i|,\\ |a_i - b_i|) because going around the wrap may be shorter. Every node must keep a list of its c nearest neighbors. Each round, every node picks a random node from its lower list and keeps only the closest candidates in its top list; once every node has done that, the next round starts. The slides show snapshots for N = 50 at the start (random links), after 5 rounds and after 20 rounds, with the grid structure emerging round by round. A further slide outlines the same thing in Python. Worked example Torus distance On a 50 \\times 50 torus, how far apart are nodes (2, 3) and (48, 10) ? Show solution First coordinate: |2 - 48| = 46 , and going the other way around is 50 - 46 = 4 . So d_1 = 4 . Second coordinate: |3 - 10| = 7 , and 50 - 7 = 43 . So d_2 = 7 . Distance = 4 + 7 = 11 . Malicious nodes: the hub attack When nodes swap references, a set of colluding nodes can systematically return links only to each other . Honest nodes' lists fill up with attackers, and the attackers end up controlling the overlay. This is a hub attack . In the slides' example (100,000 nodes, list size c = 30 , only 30 attackers ), the attackers have full control in under 300 rounds . A defense: gather statistics. When an honest node starts an exchange, it may use the result either to gather statistics or to update its list , and the other side can't tell which. Honest nodes measure indegree : how many nodes point to each node. Colluders stand out because far too many nodes point to them. Since any response might be used for statistics, an attacker that misbehaves risks being caught, so it's forced to follow the protocol. 2PC (two-phase commit) A way to make one change happen on several nodes all-or-nothing. A coordinator first asks every node \"can you do this?\", and only if every one says yes does it tell them all to go ahead; otherwise everyone cancels. ACK (acknowledgment) A short reply that means \"got it.\" In the token ring, a process waits for an ACK (acknowledgment) after passing the token on, so a dead neighbor gets noticed and skipped. Aggregation (gossip) Computing one number for the whole group, such as the average, purely by gossip. Each time two nodes talk, both replace their values with the average of the two; the total never changes, so eventually every node holds the overall average. Atomic Done as one indivisible step. Others see it either not started or fully finished, never halfway, so nobody can slip in between the check and the update. Blockchain A shared record book kept by many computers that don't trust each other, where new entries are added in batches called blocks. In a permissionless blockchain anyone may join, so the system keeps having to elect who adds the next block. Bottleneck The one part that everything has to pass through, so its speed caps the speed of the whole system. Bully algorithm An election method (by Garcia-Molina) where the live process with the highest ID (identifier) always wins. A process that notices the coordinator is gone sends ELECTION to every higher ID ; if nobody answers, it wins and tells everyone with a COORDINATOR message, and if a higher one answers OK, it steps aside and lets that one carry on. Candidate In Raft, a server that has stopped hearing from the leader, moved on to a new term and is asking the others to vote for it. It becomes leader with a majority, or goes back to being a follower if the old leader turns out to be alive. Centralized algorithm Mutual exclusion with one boss process, the coordinator: you send REQUEST, it replies GRANT when the resource is free (otherwise it queues you), and you send RELEASE when done. That's 3 messages per use, simple and fair, but nobody can enter if the coordinator crashes. Conditional write (versioned write) A write that only succeeds if the data is still at the version number the writer last saw. If someone else changed it in the meantime, the write fails and the writer must read again and retry. ZooKeeper writes it as W(n, k)a, meaning write a to node n if it's at version k. Consensus Getting a group of processes to agree on one decision, such as who the leader is, even when some of them crash. It's Chapter 8's topic, and electing a leader is often its first step. Contention Many processes wanting the same resource at the same moment. Heavy contention makes the voting (decentralized) algorithm keep failing and retrying. Coordinator The one process given the job of deciding for the group, such as who may enter the critical section. Similar special roles on this page are a sequencer (hands out order numbers) and a primary (the main copy the others follow). The winner of an election announces itself with a COORDINATOR message. CP (checkpoint) A small, pass/fail lab deliverable in this course, numbered CP0 to CP5 . On this page, CP4 is the distributed per-key lock (two racing clients, exactly one winner) and CP5 is two-phase commit. CS (critical section) The part of a program that touches a shared resource and must never be run by two processes at the same time. Mutual exclusion algorithms decide who may enter it. Decentralized algorithm (voting) The coordinator is copied N times, and a process needs yes-votes from more than half of the copies to enter. It survives crashes, but a copy that restarts may forget a vote and give it again, so there's a small chance two processes get in at once; under heavy contention processes keep backing off and retrying, and some may starve. Deferred reply In Ricart–Agrawala, holding back your OK to a request instead of answering, because you're using the resource or have an earlier request yourself. You send all the deferred OKs when you leave the critical section. DHT (distributed hash table) A key-value table split across many nodes, where hashing a key tells you which node (or nodes) store it. In the voting algorithm, hashing the resource's name picks the N coordinator copies. Election Choosing one process to be the coordinator so that every process agrees on the same winner, usually the live process with the highest ID (identifier). It starts when someone notices the old coordinator stopped answering; the ELECTION message is the one that starts or carries the vote. Also called leader election. Fairness Requests are granted in the order they were made, so nobody gets cut in line. The centralized algorithm is fair because its coordinator keeps a FIFO (first in, first out) queue. FIFO (first in, first out) Serving things in the order they arrived. A FIFO (first in, first out) queue always hands out the oldest waiting item next. Flooding Spreading a message by having every node pass it to all its neighbors the first time it hears it, until it has reached everyone. Follower In Raft, the normal state of a server: it listens to the leader and votes in elections. Every server starts as a follower. Gossip-based coordination Getting a large group to work something out together (an average, a random peer, a good set of neighbors) using only repeated exchanges between random pairs of nodes, so nobody needs to know everyone. Hash (hashing) Running a value, such as a key or a name, through a fixed formula that turns it into a number. The same input always gives the same number, so it can be used to pick which node is responsible for that key. Heartbeat A small message sent regularly just to say \"I'm still alive.\" Missing several in a row is how followers decide the leader may have died. Hub attack An attack on gossip peer sampling where a group of colluding nodes only ever hand out links to each other, until honest nodes' neighbor lists are full of attackers and the attackers control the network. ID (identifier) A unique number for each process. Elections compare IDs (identifiers) and the highest live one wins; Ricart–Agrawala uses them to break timestamp ties, where the lower ID wins. Indegree How many nodes have a link pointing to a given node. Honest nodes can count it secretly during some gossip exchanges; colluding attackers show up because far too many nodes point to them. Lamport timestamp A counter each process keeps, adding 1 at every event and attaching it to every message it sends. On receiving a message, a process sets its counter to one more than the larger of its own value and the message's, so a cause always has a smaller number than its effect. Latency The delay between sending something and it arriving, or getting the reply back. Lower latency means snappier responses. Leader The process currently acting as coordinator for a group, chosen by an election. In Raft, the server that makes decisions for the current term and sends heartbeats. Lease A lock that expires on its own after a set time unless the holder renews it. If the holder crashes, the lock frees itself instead of staying stuck forever. Liveness The promise that something good eventually happens. For mutual exclusion it means every request is eventually granted, so there's no starvation. Logical ring An agreed circular order of processes in which each knows who comes next (its successor). It's an arrangement in software, not how the machines are wired, and the order (by address or ID , meaning identifier) doesn't matter. Message time The time for one message to travel from sender to receiver. The chapter counts \"delay before entry\" in these units. Mutex Short for mutual exclusion. In your OS (operating system) course it was a lock only one thread can hold at a time; this chapter gets the same effect between machines using messages. Mutual exclusion Making sure at most one process at a time uses a shared resource. With no shared memory between machines there's no lock variable to share, so processes must coordinate by sending messages. Node A single computer, or a single running program, that is part of a distributed system. It keeps its own memory and can only talk to the others by sending messages. O(N²) (big-O notation) Describes how cost grows as the number of processes N grows. O(N²) means it grows like N times N, so doubling the processes roughly quadruples the messages; that's the bully algorithm's worst case, when the lowest ID (identifier) starts the election. OS (operating system) The software that runs one computer and shares its processor and memory among programs. Your OS (operating system) course's mutexes and test-and-set solve this chapter's problem, but with shared memory instead of messages. Peer sampling A gossip service that hands an application a random peer. Each node keeps a short list of other nodes and regularly swaps about half of it with a random node from the list; picking from that local list then behaves like picking uniformly from the whole network. Peer-to-peer system A system where every computer is an equal participant that both asks for and provides service, with no central server in charge. Very large ones need many local coordinators, called super peers. Permission-based mutual exclusion The family of algorithms where a process asks for permission before entering the critical section, either from one coordinator or from the other processes. The centralized, Ricart–Agrawala and voting algorithms are all in this family. PoS (proof of stake) A blockchain lottery for choosing who adds the next block. The system has N numbered tokens, each with one owner; it draws a random number from 1 to N, and the owner of that token leads. Owning more tokens (a bigger stake) means a better chance. PoW (proof of work) A blockchain lottery where computers race to solve a hard guessing puzzle and the first to solve it adds the next block. The puzzle is to find an input whose hash starts with K zero bits; each guess works with probability (1/2) to the power K, so the work doubles with every extra zero. It costs real computing effort on purpose, so cheating cheaply isn't possible. Process A running program. In this chapter, processes are what compete for the resource and vote in elections; each has a unique ID (identifier) and reaches the others only by messages. R&A (Ricart & Agrawala) Short for the Ricart–Agrawala distributed mutual exclusion algorithm; see that entry. Raft A well-known consensus algorithm (more in Chapter 8) that elects one leader for each numbered period, called a term. A follower that stops hearing the leader's heartbeat becomes a candidate, moves to the next term and asks for votes; each server votes once per term, and a majority makes it leader. Replica One copy of the same data or service, kept on a different node so the system survives losing a copy. To replicate means to make such copies. Ricart–Agrawala algorithm The distributed mutual exclusion algorithm. To enter, a process sends REQUEST with its timestamp to everyone and waits for OK from all N−1 others; a receiver says OK if it isn't in and doesn't want the critical section, queues the request if it's inside, and if it also wants in, the lower timestamp goes first (lower ID , meaning identifier, on a tie). Ring election algorithm An election where an ELECTION message travels around the logical ring, skipping crashed processes, and each process adds its ID (identifier) to a list inside it. When the list gets back to the starter, the highest ID in it wins, and a COORDINATOR message goes around once to tell everyone. Safety The promise that something bad never happens. For mutual exclusion it means never more than one process in the critical section at once. Single point of failure One part whose crash brings the whole system down, because everything depends on it. Spanning tree A tree that connects every node in a network with no loops, so each node except the root has exactly one parent. In a wireless election it forms as the ELECTION message floods out, with each node's parent being whoever it first heard the message from. Starvation A process waits forever because others keep getting served ahead of it. Super peer In a large peer-to-peer system, an ordinary node picked to act as a local coordinator for a group of other nodes. Good super peers are close to (low latency from) the nodes they serve, spread out evenly, make up a fixed fraction of all nodes, and each serve a limited number of nodes. Term (Raft) A numbered period in Raft with at most one leader. Starting an election moves to the next term, and each server votes at most once per term. Test-and-set An operation that checks a value and sets it in one atomic step, so two processes can't both see \"free\" and both take it. Across machines there's no shared memory, so in CP4 (checkpoint 4) the coordinator node does the check-and-set for everyone. Timeout Deciding a process has probably failed because it didn't reply within a set time. It's how failures get noticed, and so how elections get started, but a slow process and a dead one look the same. Token A special message of which exactly one exists; whoever holds it may enter the critical section. If it gets lost (its holder crashes, or it's dropped on the way), that's hard to notice because nobody knows how long a lap should take, and making a new one needs an election. Token-based mutual exclusion The family where only the process holding the token may enter. With a single token it's easy to avoid processes waiting on each other forever (deadlock) or being skipped forever (starvation), but the token can be lost. Token-ring algorithm Processes form a logical ring and pass one token around it; holding the token lets a process enter the critical section once before passing it on. Nobody starves, but the token keeps circulating even when no one wants it (1 to infinity messages per entry), and a crash breaks the ring unless ACKs (acknowledgments) let neighbors skip the dead one. Torus A grid whose edges wrap around, so walking off the right side brings you back on the left (like the screen in Pac-Man). Distance along each coordinate is the shorter of the two ways around. Total order One single order of all events that every process agrees on, with no ties. Lamport timestamps with process IDs (identifiers) as tie-breakers provide one, and Ricart–Agrawala relies on it to decide whose request goes first. Transaction counter (tx) In a ZooKeeper server group, a number that goes up with every update a server has applied. During an election, a server with a higher count has seen newer data, so it's preferred as leader before IDs (identifiers) are even compared. ts (timestamp) A number attached to an event or message saying when it happened; on this page it's a Lamport timestamp. The study sheet writes REQUEST(ts, id) for a request that carries the sender's timestamp and identifier. Version number A counter attached to a piece of data that goes up by one every time it's changed. Comparing version numbers tells you whether the data changed since you last read it. Wireless ad hoc network Devices that talk to each other directly by radio, with no fixed routers or central base station. Links are unreliable and who can reach whom keeps changing, so elections use flooding and pick the best node by battery or capacity. ZooKeeper A widely used coordination service that stores a small tree of named nodes, like a file system, which clients can create, delete, update, check and watch for changes. People build locks and leader election on top of it; it runs as a group of servers that elect their own leader.",
+ "sheetText": "Mutual exclusion: safety, no starvation, fairness. Permission-based vs token-based. Msgs per entry/exit Delay Problem Centralized 3 2 coordinator crash; silent \"deny\" ≈ dead Distributed (R&A) 2(N-1) 2(N-1) any crash blocks Token ring 1..∞ 0.. N-1 lost token, crash Decentralized (majority m>N/2 of N ) 2kN+(k-1)N/2+N 2kN+(k-1)N/2 starvation; forgetful coordinators Ricart–Agrawala: Lamport's algorithm without ACKs . REQUEST(ts, id) to all. Receiver: not interested → OK; in CS → defer; also wants → lower (ts, id) wins (reply OK if theirs is lower, else defer). Enter after N-1 OKs; on exit send the deferred OKs. 2(N-1) vs Lamport's 3(N-1) . Needs a causality-respecting total order: Lamport + pid works; physical clocks don't. Decentralized: coordinator answers yes/no at once; restart forgets votes. Violation if f \\ge 2m - N coordinators reset: \\sum_{k=2m-N}^{m}\\binom{m}{k}p^k(1-p)^{m-k} , p = \\Delta t/T . Split vote → release, random backoff. ZooKeeper lock: create /lock = acquire; atomic exists+subscribe (else race: deleted before you subscribe → wait forever); delete = release, subscribers notified. Lock-free: conditional write W(n,k)a fails if version ≠ k . Token ring: logical ring; the token circulates; enter once per hold. Bully: send ELECTION to all higher; no answer → win and broadcast COORDINATOR; answer OK → drop out, the higher one takes over. Highest live ID wins; worst case O(N^2) messages. Ring election: ELECTION list travels the ring (skip dead nodes), each appends its ID ; back at the initiator → COORDINATOR(max ID ) circulates once. Concurrent elections (P6, P3) agree. ZooKeeper election: vote (id, tx) ; adopt a vote with newer tx ; equal tx → higher id. Bullying by freshness. Raft: follower → candidate (term + 1) after timeout; one vote per server per term; majority → leader; random timeouts avoid split elections. PoW: find \\tilde h so the hash has K leading zeros; p = (1/2)^K , ~ 2^K tries; K=64 ≈ 10 min supercomputer, 100 years laptop. PoS: random token index k ; its owner leads; more tokens → likelier. Wireless: flood → spanning tree → each node reports only the best (highest capacity) in its subtree. Super peers: even spread, bounded load, fixed fraction. Gossip: aggregation v_i,v_j \\leftarrow (v_i+v_j)/2 → everyone gets the average (one 1, rest 0 → 1/N → estimate N ). Peer sampling: c refs, swap c/2 ≈ uniform random peer. Overlay: lower list = sampling, upper = closest; torus d_i = \\min(N-|a_i-b_i|, |a_i-b_i|) . Hub attack (30 of 100,000, < 300 rounds); defense = use some exchanges for indegree statistics.",
+ "course": "ds"
+}

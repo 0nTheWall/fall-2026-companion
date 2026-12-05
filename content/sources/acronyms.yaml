@@ -1,0 +1,164 @@
+# Recovered copy of the site's acronym dictionary (from the 10/29 session).
+ds:
+  ID: identifier
+  RPC: remote procedure call
+  TCP: Transmission Control Protocol
+  OS: [operating system, operating systems]
+  DNS: Domain Name System
+  REST: Representational State Transfer
+  VM: [virtual machine, virtual machines]
+  ACK: [acknowledgment, acknowledgments]
+  NACK: [negative acknowledgment, negative acknowledgments]
+  IP: Internet Protocol
+  CPU: [central processing unit, central processing units]
+  NTP: Network Time Protocol
+  DHT: [distributed hash table, distributed hash tables]
+  RMI: Remote Method Invocation
+  FIFO: first in, first out
+  TTL: time to live
+  UDP: User Datagram Protocol
+  UI: user interface
+  CP0: lab checkpoint 0
+  CP1: lab checkpoint 1
+  CP2: lab checkpoint 2
+  CP3: lab checkpoint 3
+  CP4: lab checkpoint 4
+  CP5: lab checkpoint 5
+  API: [application programming interface, application programming interfaces]
+  MTTF: mean time to failure
+  MTTR: mean time to repair
+  MTBF: mean time between failures
+  CAP: consistency, availability, partition tolerance
+  UTC: Coordinated Universal Time
+  TAI: International Atomic Time
+  URL: [uniform resource locator, uniform resource locators]
+  URI: [uniform resource identifier, uniform resource identifiers]
+  GPS: Global Positioning System
+  KDC: key distribution center
+  ACL: [access control list, access control lists]
+  S3: Amazon Simple Storage Service
+  EC2: Amazon Elastic Compute Cloud
+  HTTP: Hypertext Transfer Protocol
+  HTTPS: Hypertext Transfer Protocol Secure
+  AMQP: Advanced Message Queuing Protocol
+  MX: mail exchange record
+  NS: name server record
+  CNAME: canonical name record
+  RDN: relative distinguished name
+  DN: distinguished name
+  TMR: triple modular redundancy
+  LAN: [local area network, local area networks]
+  WAN: [wide area network, wide area networks]
+  NFS: Network File System
+  VMM: [virtual machine monitor, virtual machine monitors]
+  FLP: Fischer–Lynch–Paterson impossibility result
+  CRDT: [conflict-free replicated data type, conflict-free replicated data types]
+  DR: disaster recovery
+  LDAP: Lightweight Directory Access Protocol
+  PTR: pointer record
+  DNSSEC: Domain Name System Security Extensions
+  DH: Diffie–Hellman key exchange
+  PACELC: "if Partition: Availability or Consistency; Else: Latency or Consistency"
+  AES: Advanced Encryption Standard
+  RBS: reference broadcast synchronization
+  SOA: start of authority record
+  DIB: directory information base
+  DIT: directory information tree
+  ROWA: read-one, write-all
+  TLS: Transport Layer Security
+  CA: certification authority
+  ABAC: attribute-based access control
+  RBAC: role-based access control
+  ACID: atomicity, consistency, isolation, durability
+  MOM: message-oriented middleware
+  MB: megabytes
+  GB: gigabytes
+  KB: kilobytes
+  VFS: virtual file system
+  TLP: thread-level parallelism
+  ARM: a family of processor designs used in most phones
+  OSI: Open Systems Interconnection
+  JMS: Java Message Service
+  AI: artificial intelligence
+  ANOVA: analysis of variance
+  ARP: Address Resolution Protocol
+  AAAA: IPv6 address record
+  SRM: scalable reliable multicasting
+  TCB: trusted computing base
+  IDS: [intrusion detection system, intrusion detection systems]
+  HPC: high-performance computing
+  TP: transaction processing
+  HTML: Hypertext Markup Language
+  SOAP: Simple Object Access Protocol
+  FTP: File Transfer Protocol
+  AMD: Advanced Micro Devices
+  JVM: Java Virtual Machine
+  JIT: just-in-time compilation
+  IDL: interface definition language
+  MPI: Message Passing Interface
+  CDN: [content delivery network, content delivery networks]
+  CORBA: Common Object Request Broker Architecture
+  EE: Enterprise Edition
+  MAC: media access control
+  SSP: stub–scion pair
+  SRV: service record
+  TXT: text record
+  RSA: Rivest–Shamir–Adleman encryption
+  PN: positive–negative
+  AP: availability and partition tolerance
+  PDF: Portable Document Format
+  P2P: peer-to-peer
+  BFT: Byzantine fault tolerance
+  IPC: interprocess communication
+  CLR: Common Language Runtime
+  IMAP: Internet Message Access Protocol
+  VNC: Virtual Network Computing
+  SSH: Secure Shell
+  OSTEP: "Operating Systems: Three Easy Pieces, the OS textbook"
+  FS: file system
+  TLB: translation lookaside buffer
+  DCE: Distributed Computing Environment
+  RDP: Remote Desktop Protocol
+  TBD: to be determined
+  GDPR: General Data Protection Regulation, the European privacy law
+  JDK: Java Development Kit
+  GC: garbage collection
+  TA: [teaching assistant, teaching assistants]
+st:
+  SE: [standard error, standard errors]
+  PMF: [probability mass function, probability mass functions]
+  CI: [confidence interval, confidence intervals]
+  CDF: [cumulative distribution function, cumulative distribution functions]
+  SD: [standard deviation, standard deviations]
+  CLT: Central Limit Theorem
+  MLE: maximum likelihood estimate
+  MIT: Massachusetts Institute of Technology
+  MAP: maximum a posteriori estimate
+  PDF: [probability density function, probability density functions]
+  LLN: Law of Large Numbers
+  PPV: positive predictive value
+  NPV: negative predictive value
+  TP: [true positive, true positives]
+  FP: [false positive, false positives]
+  TN: [true negative, true negatives]
+  FN: [false negative, false negatives]
+  FPR: false positive rate
+  MCMC: Markov chain Monte Carlo
+  ME: margin of error
+  LOTUS: law of the unconscious statistician
+  IQ: intelligence quotient
+  MTTF: mean time to failure
+  CPU: central processing unit
+  PCA: principal component analysis
+  DNA: deoxyribonucleic acid
+  AI: artificial intelligence
+  ANOVA: analysis of variance
+  ROC: receiver operating characteristic
+  AUC: area under the curve
+overrides:
+  ds-ch5b:
+    CS: critical section
+  ds-ch9:
+    TP: [true positive, true positives]
+    SIEM: security information and event management
+    PBFT: Practical Byzantine Fault Tolerance

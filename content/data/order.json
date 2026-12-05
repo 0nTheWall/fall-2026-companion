@@ -1,0 +1,60 @@
+{
+ "top": [
+  "built",
+  "courses"
+ ],
+ "courses": {
+  "ds": {
+   "keys": [
+    "meta",
+    "sections",
+    "appendices"
+   ],
+   "sections": [
+    "ds-ch1",
+    "ds-ch2",
+    "ds-ch3",
+    "ds-ch4",
+    "ds-ch5a",
+    "ds-ch5b",
+    "ds-mid",
+    "ds-ch6",
+    "ds-ch7",
+    "ds-ch8",
+    "ds-ch9",
+    "ds-ch10"
+   ],
+   "appendices": [
+    "ds-lab"
+   ]
+  },
+  "st": {
+   "keys": [
+    "meta",
+    "sections",
+    "appendices"
+   ],
+   "sections": [
+    "st-w1",
+    "st-w2",
+    "st-w3",
+    "st-w4",
+    "st-ex1",
+    "st-w5",
+    "st-w6",
+    "st-w7",
+    "st-ex2",
+    "st-w8",
+    "st-w9",
+    "st-w10"
+   ],
+   "appendices": [
+    "st-conv",
+    "st-py",
+    "st-calc",
+    "st-tables"
+   ]
+  }
+ },
+ "built": "2026-12-04T01:30:00.000Z"
+}

@@ -1,0 +1,1106 @@
+{
+ "id": "ds-ch4",
+ "week": 4,
+ "mark": "Ch 4",
+ "title": "Communication",
+ "subtitle": "Protocols and types of communication, RPC, message-oriented communication, multicast and gossip",
+ "dates": "Lecture Wed 10/14 · Lab clinic Mon 10/12: TCP client/server",
+ "book": "Book 4.1–4.4",
+ "exams": [
+  "Midterm",
+  "Final"
+ ],
+ "status": "Checked against the 10/14 lecture slides and the module objectives on 10/20",
+ "sheet": "<p><strong><abbr title=\"Open Systems Interconnection\">OSI</abbr>:</strong> physical · data link · network · <strong>transport</strong> (<abbr title=\"Transmission Control Protocol\">TCP</abbr> stream, reliable; <abbr title=\"User Datagram Protocol\">UDP</abbr> datagrams) · session · presentation · application. The <strong>middleware layer</strong> sits between application and transport.</p>\n<p><strong>Persistent</strong> (stored until delivered: email, queues) vs <strong>transient</strong> (lost if not deliverable: phone, sockets). <strong>Asynchronous</strong> vs <strong>synchronous</strong> at: (1) submission, (2) delivery, (3) after processing (<abbr title=\"remote procedure call\">RPC</abbr>).</p>\n<p><strong><abbr title=\"remote procedure call\">RPC</abbr> steps:</strong> client → client stub (marshal) → <abbr title=\"operating system\">OS</abbr> → network → <abbr title=\"operating system\">OS</abbr> → server stub (unmarshal) → server → back the same way. Issues: byte order (little vs big endian, network order = big), no pointers (<strong>copy/restore</strong>, or <strong>remote references</strong>), no globals.</p>\n<p><strong>No answer?</strong> Can&#39;t locate · request lost · server crash before/after executing · reply lost · client crash (orphan). After a timeout the client <strong>can&#39;t tell</strong> if it ran. <strong>At-least-once</strong> (retry; duplicates) · <strong>at-most-once</strong> (request <abbr title=\"identifiers\">IDs</abbr>, dedupe; may not run) · exactly-once impossible in general. <strong>Idempotent</strong> ops (PUT, GET, DELETE) are safe to retry. <abbr title=\"interface definition language\">IDL</abbr> → generated stubs. Binding: directory service (machine) + daemon/registry (port). Variants: <strong>async</strong> (continue after ack), <strong>deferred synchronous</strong> (callback later), <strong>one-way</strong> (no ack), <strong>multicast</strong> <abbr title=\"remote procedure call\">RPC</abbr>.</p>\n<p><strong>Sockets:</strong> server socket → bind → listen → accept → recv/send → close; client socket → connect → send/recv → close. <strong><abbr title=\"Transmission Control Protocol\">TCP</abbr> = byte stream → frame your messages</strong> (lines or length prefix). <abbr title=\"User Datagram Protocol\">UDP</abbr>: whole datagrams, may be lost/duplicated/reordered.</p>\n<p><strong>ZeroMQ</strong> (req–rep, pub–sub, pipeline) · <strong><abbr title=\"Message Passing Interface\">MPI</abbr></strong> (<abbr title=\"high-performance computing\">HPC</abbr>; bsend/ssend/isend…).</p>\n<p><strong>Message queues</strong> (persistent, time-decoupled): PUT · GET (blocks) · POLL (never blocks) · NOTIFY (handler). Queue managers + relays. <strong>Broker</strong> converts formats, routes by rules, pub-sub. <strong><abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr>:</strong> connection (stable) ⊃ one-way channels; 2 channels = a session; a link ≈ a socket with transfer state, attached to a node (queue). RabbitMQ = native <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Erlang, broker/exchange); ActiveMQ = <abbr title=\"Java Message Service\">JMS</abbr>-native (Java). (0-9-1 channels are two-way, plus exchanges and bindings.)</p>\n<p><strong>Multicast:</strong> overlay tree; <strong>link stress</strong> = copies of a message on one physical link; <strong>stretch</strong> = overlay delay / direct delay. <strong>Flooding:</strong> forward to all but the sender; ≈ one message per edge per direction.</p>\n<p><strong>Gossip:</strong> infected / susceptible / removed. Anti-entropy push, pull, <strong>push–pull ⇒ <span class=\"tex\">O(\\log N)</span> rounds</strong>. Rumor spreading: stop with prob. <span class=\"tex\">p_{stop} = 1/k</span> when contacting an already-infected node; ignorant fraction <span class=\"tex\">s = e^{-(k+1)(1-s)}</span> (<span class=\"tex\">k=4 \\Rightarrow s\\approx0.007</span>; of 10,000 nodes, <span class=\"tex\">k = 1, 2, 3</span> miss 2032, 595, 198). Deletions use <strong>death certificates</strong>.</p>\n",
+ "overview": "<p>Processes on different machines share no memory, so everything they do together happens by <strong>sending messages</strong>. This chapter covers the main ways of dressing that up:</p>\n<ul>\n<li><strong>Remote procedure call (<abbr title=\"remote procedure call\">RPC</abbr>)</strong> makes a message exchange look like an ordinary function call.</li>\n<li><strong>Message-oriented communication</strong> exposes the messages directly. It can be <strong>transient</strong> (the message is lost if the receiver isn&#39;t running) or <strong>persistent</strong> (a queue holds it until the receiver is ready).</li>\n<li><strong>Multicast and gossip</strong> get one message to many receivers efficiently, including the &quot;rumor spreading&quot; trick that reaches almost everyone in a logarithmic number of rounds.</li>\n</ul>\n<p>Lab 1 lives here: a line-based <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol first, then the same five operations over <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) on <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol).</p>\n<p>The module objectives also include <strong>what a client can conclude when a call gets no answer</strong> (book 8.3.2), so that section is covered here even though it&#39;s in Chapter 8.</p>\n",
+ "pitfalls": "<ul>\n<li>Assuming one <code>read()</code> on a <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) socket returns exactly one <code>write()</code> from the other side. Always frame.</li>\n<li>Calling <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) &quot;persistent.&quot; Classic <abbr title=\"remote procedure call\">RPC</abbr> is transient and synchronous: if the server is down, the call fails.</li>\n<li>Confusing <strong>asynchronous</strong> <abbr title=\"remote procedure call\">RPC</abbr> (waits for the server&#39;s ack) with <strong>one-way</strong> <abbr title=\"remote procedure call\">RPC</abbr> (doesn&#39;t even wait for that).</li>\n<li>Concluding from a timeout that the server <strong>didn&#39;t</strong> run the request. It might have, with only the reply lost. Retrying is only safe for idempotent operations or with request <abbr title=\"identifiers\">IDs</abbr> (identifiers).</li>\n<li>Mixing up link stress (physical links reused) and stretch (a delay ratio).</li>\n<li>Push-only gossip is slow at the <em>end</em> (few susceptible nodes are left to find). Pull is fast at the end. Push–pull is best.</li>\n<li>Forgetting death certificates, which leaves deleted items &quot;resurrected&quot; by gossip.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Lab 1:</strong> <abbr title=\"lab checkpoint 1\">CP1</abbr> (lab checkpoint 1) is the socket primitives table in Java: <code>ServerSocket</code> (socket + bind + listen), <code>accept()</code>, <code>getInputStream</code>/<code>getOutputStream</code>, and framing with <code>readLine()</code>. <abbr title=\"lab checkpoint 2\">CP2</abbr> (lab checkpoint 2) adds the <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) protocol over <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol). Both run over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol), and the Lab 1 objective &quot;what each protocol does when a message is lost&quot; is this chapter&#39;s failure-semantics table.</li>\n<li><strong>Chapter 1:</strong> &quot;latency is zero&quot; and &quot;the network is reliable&quot; are exactly what <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call)&#39;s local-call illusion tempts you to believe.</li>\n<li><strong>Chapter 7:</strong> gossip and anti-entropy are how eventually consistent replicas converge.</li>\n<li><strong>Chapter 8:</strong> the <abbr title=\"remote procedure call\">RPC</abbr> failure semantics above come from 8.3.2; Chapter 8 adds reliable group communication and two-phase commit.</li>\n<li><strong><abbr title=\"operating system\">OS</abbr> (operating system):</strong> sockets are file descriptors; <code>accept</code> and <code>read</code> are blocking system calls; <code>select</code>/<code>epoll</code> are how finite-state-machine servers avoid blocking.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-foundations",
+   "l": 2,
+   "h": "Foundations",
+   "t": "Foundations"
+  },
+  {
+   "id": "t-layered-protocols",
+   "l": 3,
+   "h": "Layered protocols",
+   "t": "Layered protocols"
+  },
+  {
+   "id": "t-types-of-communication",
+   "l": 3,
+   "h": "Types of communication",
+   "t": "Types of communication"
+  },
+  {
+   "id": "t-remote-procedure-call-rpc",
+   "l": 2,
+   "h": "Remote procedure call (RPC)",
+   "t": "Remote procedure call (RPC)"
+  },
+  {
+   "id": "t-the-ten-steps",
+   "l": 3,
+   "h": "The ten steps",
+   "t": "The ten steps"
+  },
+  {
+   "id": "t-parameter-passing-why-it-s-not-really-local",
+   "l": 3,
+   "h": "Parameter passing: why it&#39;s not really local",
+   "t": "Parameter passing: why it's not really local"
+  },
+  {
+   "id": "t-rpc-in-practice",
+   "l": 3,
+   "h": "RPC in practice",
+   "t": "RPC in practice"
+  },
+  {
+   "id": "t-variations",
+   "l": 3,
+   "h": "Variations",
+   "t": "Variations"
+  },
+  {
+   "id": "t-when-a-call-gets-no-answer-book-8-3-2",
+   "l": 3,
+   "h": "When a call gets no answer (book 8.3.2)",
+   "t": "When a call gets no answer (book 8.3.2)"
+  },
+  {
+   "id": "t-message-oriented-communication",
+   "l": 2,
+   "h": "Message-oriented communication",
+   "t": "Message-oriented communication"
+  },
+  {
+   "id": "t-transient-messaging-with-sockets",
+   "l": 3,
+   "h": "Transient messaging with sockets",
+   "t": "Transient messaging with sockets"
+  },
+  {
+   "id": "t-advanced-transient-messaging",
+   "l": 3,
+   "h": "Advanced transient messaging",
+   "t": "Advanced transient messaging"
+  },
+  {
+   "id": "t-persistent-messaging-message-queuing-systems",
+   "l": 3,
+   "h": "Persistent messaging: message-queuing systems",
+   "t": "Persistent messaging: message-queuing systems"
+  },
+  {
+   "id": "t-multicast-communication",
+   "l": 2,
+   "h": "Multicast communication",
+   "t": "Multicast communication"
+  },
+  {
+   "id": "t-application-level-tree-based-multicast",
+   "l": 3,
+   "h": "Application-level tree-based multicast",
+   "t": "Application-level tree-based multicast"
+  },
+  {
+   "id": "t-flooding",
+   "l": 3,
+   "h": "Flooding",
+   "t": "Flooding"
+  },
+  {
+   "id": "t-gossip-based-dissemination-epidemic-protocols",
+   "l": 3,
+   "h": "Gossip-based dissemination (epidemic protocols)",
+   "t": "Gossip-based dissemination (epidemic protocols)"
+  }
+ ],
+ "body": "<h2 id=\"t-foundations\">Foundations</h2>\n<h3 id=\"t-layered-protocols\">Layered protocols</h3>\n<p>The <abbr title=\"Open Systems Interconnection\">OSI</abbr> (Open Systems Interconnection) reference model has seven layers:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>#</th>\n<th>Layer</th>\n<th>Does</th>\n</tr>\n</thead><tbody><tr>\n<td>7</td>\n<td>Application</td>\n<td>Application protocols (<abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol), <abbr title=\"File Transfer Protocol\">FTP</abbr> (File Transfer Protocol)…)</td>\n</tr>\n<tr>\n<td>6</td>\n<td>Presentation</td>\n<td>Data representation and encoding</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Session</td>\n<td>Dialog control, synchronization</td>\n</tr>\n<tr>\n<td>4</td>\n<td><strong>Transport</strong></td>\n<td>End-to-end delivery between processes: <strong><abbr title=\"Transmission Control Protocol\">TCP</abbr></strong> (Transmission Control Protocol: reliable byte stream, connection-oriented) and <strong><abbr title=\"User Datagram Protocol\">UDP</abbr></strong> (User Datagram Protocol: unreliable datagrams, connectionless)</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Network</td>\n<td>Routing packets across networks (<abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol))</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Data link</td>\n<td>Frames between directly connected machines, error detection</td>\n</tr>\n<tr>\n<td>1</td>\n<td>Physical</td>\n<td>Bits on the wire</td>\n</tr>\n</tbody></table></div>\n<p>In practice (the Internet model) layers 5–7 are one application layer. The book adds a <strong>middleware layer</strong> between the application and transport layers: general-purpose protocols that many applications need, like communication (<abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), messaging), naming, security, replication and commit protocols.</p>\n<h3 id=\"t-types-of-communication\">Types of communication</h3>\n<p>Two independent choices:</p>\n<ul>\n<li><strong>Persistent vs transient.</strong> Persistent: the middleware <em>stores</em> the message until it&#39;s delivered, so the receiver needn&#39;t be running (email). Transient: the message is kept only while sender and receiver are running, and is dropped if it can&#39;t be delivered (a phone call, a plain <abbr title=\"Transmission Control Protocol\">TCP</abbr>/<abbr title=\"User Datagram Protocol\">UDP</abbr> exchange).</li>\n<li><strong>Asynchronous vs synchronous.</strong> Asynchronous: the sender continues right after submitting. Synchronous: the sender blocks until one of three points:<ol>\n<li><strong>at request submission:</strong> the middleware has taken the message;</li>\n<li><strong>at request delivery:</strong> the receiver has received it;</li>\n<li><strong>after request processing:</strong> the receiver has processed it and replied. That&#39;s classic client–server and <abbr title=\"remote procedure call\">RPC</abbr>.</li>\n</ol>\n</li>\n</ul>\n<aside class=\"call call-key\"><div class=\"call-label\">Typical pairings</div><p>Client–server over <abbr title=\"Transmission Control Protocol\">TCP</abbr> and <abbr title=\"remote procedure call\">RPC</abbr> are <strong>transient + synchronous (after processing)</strong>. Email and message queues are <strong>persistent + asynchronous</strong>. <abbr title=\"User Datagram Protocol\">UDP</abbr> datagrams are <strong>transient + asynchronous</strong>.</p>\n</aside>\n\n\n\n<h2 id=\"t-remote-procedure-call-rpc\">Remote procedure call (RPC)</h2>\n<p>The idea: let a process call a procedure on another machine <strong>as if it were local</strong>. Hiding the message exchange gives access transparency.</p>\n<h3 id=\"t-the-ten-steps\">The ten steps</h3>\n<ol>\n<li>The client procedure calls the <strong>client stub</strong> normally.</li>\n<li>The client stub builds a message (<strong>marshals</strong> the parameters) and calls the local <abbr title=\"operating system\">OS</abbr> (operating system).</li>\n<li>The client&#39;s <abbr title=\"operating system\">OS</abbr> sends the message to the remote <abbr title=\"operating system\">OS</abbr>.</li>\n<li>The remote <abbr title=\"operating system\">OS</abbr> gives the message to the <strong>server stub</strong>.</li>\n<li>The server stub <strong>unmarshals</strong> the parameters and calls the server procedure.</li>\n<li>The server does the work and returns the result to its stub.</li>\n<li>The server stub marshals the result into a message and calls its <abbr title=\"operating system\">OS</abbr>.</li>\n<li>The server&#39;s <abbr title=\"operating system\">OS</abbr> sends the message to the client&#39;s <abbr title=\"operating system\">OS</abbr>.</li>\n<li>The client&#39;s <abbr title=\"operating system\">OS</abbr> gives the message to the client stub.</li>\n<li>The client stub unmarshals the result and returns it to the caller.</li>\n</ol>\n<h3 id=\"t-parameter-passing-why-it-s-not-really-local\">Parameter passing: why it&#39;s not really local</h3>\n<ul>\n<li><strong>Representation differs.</strong> Machines may use different <strong>byte orders</strong>: little-endian (x86, <abbr title=\"a family of processor designs used in most phones\">ARM</abbr> (a family of processor designs used in most phones) usually) stores the least significant byte first; big-endian (network byte order) stores the most significant byte first. Integers, character sets and floating-point formats must be converted to an agreed wire format. That&#39;s what <strong>marshaling</strong> does.</li>\n<li><strong>No shared address space.</strong> Pointers and references mean nothing on the other machine. The usual fix is <strong>copy/restore</strong>: copy the referenced data into the message, let the server work on the copy, and copy the result back. It works for simple arrays; it breaks for aliased or linked structures.</li>\n<li><strong>Global variables</strong> can&#39;t be shared at all.</li>\n<li>So <strong>full access transparency is impossible</strong> without a new construct. The slides&#39; answer is a <strong>remote reference</strong>: a value that names remote data uniformly and can itself be passed as an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) parameter. A client stub can serve as one; Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) passes stubs this way.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Endianness bug</span></div><div class=\"ex-q\"><p>A little-endian machine sends the 32-bit integer 5 as bytes <code>05 00 00 00</code>. A big-endian receiver reads the bytes without converting them. What value does it see?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>It reads <code>05 00 00 00</code> as most-significant-byte first: <span class=\"tex\">5 \\times 2^{24} = 83{,}886{,}080</span>. That&#39;s why protocols fix a wire byte order (network order = big-endian). Java&#39;s <code>DataOutputStream.writeInt</code> always writes big-endian.</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-rpc-in-practice\">RPC in practice</h3>\n<ul>\n<li>An <strong>interface definition language (<abbr title=\"interface definition language\">IDL</abbr>)</strong> describes procedures and parameter types. A compiler generates client and server stubs from it (gRPC with Protocol Buffers, classic <abbr title=\"Distributed Computing Environment\">DCE</abbr> (Distributed Computing Environment) and Sun <abbr title=\"remote procedure call\">RPC</abbr>).</li>\n<li><strong>Language-based support:</strong> the language itself knows about remote objects, e.g., <strong>Java <abbr title=\"Remote Method Invocation\">RMI</abbr></strong> (Remote Method Invocation), where the stub and skeleton come from the remote interface.</li>\n<li><strong>Binding:</strong> the client must find the server <em>machine</em> (via a directory or naming service) and the <em>end point</em> (port) on it (via a local daemon or registry, like the <abbr title=\"Remote Method Invocation\">RMI</abbr> registry).</li>\n</ul>\n<h3 id=\"t-variations\">Variations</h3>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Variation</th>\n<th>Client behavior</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Synchronous <abbr title=\"remote procedure call\">RPC</abbr></strong></td>\n<td>Blocks until the result arrives</td>\n</tr>\n<tr>\n<td><strong>Asynchronous <abbr title=\"remote procedure call\">RPC</abbr></strong></td>\n<td>Continues as soon as the server <strong>acknowledges</strong> receipt (useful when there&#39;s no result, e.g., &quot;start this job&quot;)</td>\n</tr>\n<tr>\n<td><strong>Deferred synchronous <abbr title=\"remote procedure call\">RPC</abbr></strong></td>\n<td>Two asynchronous calls: the client continues, and the server later calls the client back with the result (or the client polls)</td>\n</tr>\n<tr>\n<td><strong>One-way <abbr title=\"remote procedure call\">RPC</abbr></strong></td>\n<td>Doesn&#39;t even wait for the ack. Faster, but the client has no idea whether the request arrived</td>\n</tr>\n<tr>\n<td><strong>Multicast <abbr title=\"remote procedure call\">RPC</abbr></strong></td>\n<td>Sends the same call to several servers (replicas, or splitting work) and collects results: first, all, or a majority. The slides&#39; examples are search engines, parallel databases and big-data systems (Hadoop, Spark, BigQuery, Snowflake)</td>\n</tr>\n</tbody></table></div>\n<h3 id=\"t-when-a-call-gets-no-answer-book-8-3-2\">When a call gets no answer (book 8.3.2)</h3>\n<p>A local call either returns or crashes the program. A remote call can fail in five distinct ways:</p>\n<ol>\n<li>The client <strong>can&#39;t locate</strong> the server (it&#39;s down, or the interface version doesn&#39;t match).</li>\n<li>The <strong>request is lost</strong>.</li>\n<li>The <strong>server crashes</strong>, either <strong>before</strong> executing the request or <strong>after</strong> executing it but before replying.</li>\n<li>The <strong>reply is lost</strong>.</li>\n<li>The <strong>client crashes</strong>, leaving an <strong>orphan</strong> computation running on the server.</li>\n</ol>\n<p>The hard part: after a <strong>timeout</strong>, cases 2, 3 and 4, plus &quot;the server is just slow,&quot; all look exactly the same to the client. It <strong>cannot tell whether the operation ran</strong>. That&#39;s Lab 0&#39;s lesson that slow and dead look alike, applied to one call.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Semantics</th>\n<th>How</th>\n<th>Guarantee</th>\n<th>Risk</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>At-least-once</strong></td>\n<td>Keep retrying until a reply arrives</td>\n<td>Ran one or more times</td>\n<td>Duplicates: a retried &quot;deposit 10&quot; may add 20</td>\n</tr>\n<tr>\n<td><strong>At-most-once</strong></td>\n<td>Give up and report failure; or retry with a <strong>request <abbr title=\"identifier\">ID</abbr> (identifier)</strong> so the server can drop duplicates and resend its cached reply</td>\n<td>Ran zero or one time</td>\n<td>The client may never learn whether it ran</td>\n</tr>\n<tr>\n<td><strong>Exactly-once</strong></td>\n<td>—</td>\n<td>—</td>\n<td><strong>Impossible in general</strong> if the server can crash: it can&#39;t atomically &quot;do the work&quot; and &quot;record that it was done&quot;</td>\n</tr>\n</tbody></table></div>\n<p><strong>Idempotent</strong> operations make at-least-once safe: running one twice has the same effect as once (<code>PUT /kv/k</code> with a value, <code>GET</code>, <code>DELETE</code>). Non-idempotent ones (<code>append</code>, <code>deposit</code>, a <code>POST</code> that creates) need request <abbr title=\"identifiers\">IDs</abbr> and duplicate filtering.</p>\n<aside class=\"call call-java\"><div class=\"call-label\">Java RMI in one screen</div><div class=\"codewrap\"><span class=\"code-lang\">java</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-comment\">// shared interface</span>\n<span class=\"hljs-keyword\">public</span> <span class=\"hljs-keyword\">interface</span> <span class=\"hljs-title class_\">KvStore</span> <span class=\"hljs-keyword\">extends</span> <span class=\"hljs-title class_\">Remote</span> {\n    String <span class=\"hljs-title function_\">get</span><span class=\"hljs-params\">(String key)</span> <span class=\"hljs-keyword\">throws</span> RemoteException;\n    <span class=\"hljs-keyword\">void</span> <span class=\"hljs-title function_\">put</span><span class=\"hljs-params\">(String key, String value)</span> <span class=\"hljs-keyword\">throws</span> RemoteException;\n}\n<span class=\"hljs-comment\">// server</span>\n<span class=\"hljs-type\">KvStoreImpl</span> <span class=\"hljs-variable\">impl</span> <span class=\"hljs-operator\">=</span> <span class=\"hljs-keyword\">new</span> <span class=\"hljs-title class_\">KvStoreImpl</span>();                                   <span class=\"hljs-comment\">// implements KvStore</span>\n<span class=\"hljs-type\">KvStore</span> <span class=\"hljs-variable\">stub</span> <span class=\"hljs-operator\">=</span> (KvStore) UnicastRemoteObject.exportObject(impl, <span class=\"hljs-number\">0</span>);     <span class=\"hljs-comment\">// skeleton side</span>\nLocateRegistry.createRegistry(<span class=\"hljs-number\">1099</span>).rebind(<span class=\"hljs-string\">&quot;kv&quot;</span>, stub);                 <span class=\"hljs-comment\">// binding</span>\n<span class=\"hljs-comment\">// client</span>\n<span class=\"hljs-type\">KvStore</span> <span class=\"hljs-variable\">kv</span> <span class=\"hljs-operator\">=</span> (KvStore) LocateRegistry.getRegistry(<span class=\"hljs-string\">&quot;kvnode&quot;</span>, <span class=\"hljs-number\">1099</span>).lookup(<span class=\"hljs-string\">&quot;kv&quot;</span>);  <span class=\"hljs-comment\">// proxy</span>\nkv.put(<span class=\"hljs-string\">&quot;a&quot;</span>, <span class=\"hljs-string\">&quot;1&quot;</span>);                                                        <span class=\"hljs-comment\">// looks local</span></code></pre></div>\n<p>Every remote method must declare <code>RemoteException</code>. That&#39;s the language admitting that a remote call can fail in ways a local call can&#39;t.</p>\n</aside>\n\n\n\n<h2 id=\"t-message-oriented-communication\">Message-oriented communication</h2>\n<h3 id=\"t-transient-messaging-with-sockets\">Transient messaging with sockets</h3>\n<p>A <strong>socket</strong> is a communication end point that an application reads from and writes to, and the <abbr title=\"operating system\">OS</abbr> (operating system) turns that into transport-level traffic. The Berkeley socket primitives:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Primitive</th>\n<th>Meaning</th>\n<th>Who</th>\n</tr>\n</thead><tbody><tr>\n<td><code>socket</code></td>\n<td>Create a new end point</td>\n<td>both</td>\n</tr>\n<tr>\n<td><code>bind</code></td>\n<td>Attach a local address (<abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol), port)</td>\n<td>server</td>\n</tr>\n<tr>\n<td><code>listen</code></td>\n<td>Announce willingness to accept connections (set up a queue)</td>\n<td>server</td>\n</tr>\n<tr>\n<td><code>accept</code></td>\n<td>Block until a connection request arrives; return a new socket for it</td>\n<td>server</td>\n</tr>\n<tr>\n<td><code>connect</code></td>\n<td>Actively try to establish a connection</td>\n<td>client</td>\n</tr>\n<tr>\n<td><code>send</code> / <code>receive</code></td>\n<td>Send or receive data over the connection</td>\n<td>both</td>\n</tr>\n<tr>\n<td><code>close</code></td>\n<td>Release the connection</td>\n<td>both</td>\n</tr>\n</tbody></table></div>\n<p><strong>Server:</strong> <code>socket → bind → listen → accept → (receive/send)* → close</code>. <strong>Client:</strong> <code>socket → connect → (send/receive)* → close</code>.</p>\n<aside class=\"call call-warn\"><div class=\"call-label\">TCP is a byte stream, not a message stream</div><p>One <code>send</code> of 100 bytes may arrive as two reads of 60 and 40, and two small sends may arrive as one read. <strong>You must frame messages yourself</strong>: one command per line (<code>BufferedReader.readLine()</code>), or a length prefix (<code>DataOutputStream.writeInt(len)</code> then the bytes). <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol) is the opposite: each datagram arrives whole or not at all, but it can be <strong>lost, duplicated or reordered</strong>, and it has a maximum size.</p>\n</aside>\n\n\n\n<h3 id=\"t-advanced-transient-messaging\">Advanced transient messaging</h3>\n<ul>\n<li><strong>ZeroMQ:</strong> sockets with built-in <strong>patterns</strong>: request–reply, publish–subscribe, and pipeline (push–pull). It adds asynchrony and many-to-many connections while staying transient.</li>\n<li><strong><abbr title=\"Message Passing Interface\">MPI</abbr> (Message Passing Interface):</strong> for high-performance computing on clusters. Explicit primitives for buffered, blocking, synchronous and non-blocking sends (<code>MPI_send</code>, <code>MPI_bsend</code>, <code>MPI_ssend</code>, <code>MPI_isend</code>, <code>MPI_recv</code>, <code>MPI_irecv</code>…). It assumes a fast, reliable network and groups of processes.</li>\n</ul>\n<h3 id=\"t-persistent-messaging-message-queuing-systems\">Persistent messaging: message-queuing systems</h3>\n<p>A <strong>message-queuing system</strong> (message-oriented middleware, <abbr title=\"message-oriented middleware\">MOM</abbr> (message-oriented middleware)) gives each application a queue. Messages are stored until the receiver fetches them, so sender and receiver are <strong>decoupled in time</strong>. Neither needs to be running when the other is:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Sender</th>\n<th>Receiver</th>\n<th>Works?</th>\n</tr>\n</thead><tbody><tr>\n<td>running</td>\n<td>running</td>\n<td>yes (like transient)</td>\n</tr>\n<tr>\n<td>running</td>\n<td>passive</td>\n<td>yes: the message waits in the queue</td>\n</tr>\n<tr>\n<td>passive</td>\n<td>running</td>\n<td>yes: the receiver reads older messages</td>\n</tr>\n<tr>\n<td>passive</td>\n<td>passive</td>\n<td>yes: the message sits in the system</td>\n</tr>\n</tbody></table></div>\n<p>The queue interface:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Primitive</th>\n<th>Meaning</th>\n</tr>\n</thead><tbody><tr>\n<td><code>PUT</code></td>\n<td>Append a message to a specified queue</td>\n</tr>\n<tr>\n<td><code>GET</code></td>\n<td>Block until the queue is non-empty, then remove the first message</td>\n</tr>\n<tr>\n<td><code>POLL</code></td>\n<td>Check for a message and remove the first one; <strong>never block</strong></td>\n</tr>\n<tr>\n<td><code>NOTIFY</code></td>\n<td>Install a handler to be called when a message is put in the queue</td>\n</tr>\n</tbody></table></div>\n<p><strong>Architecture:</strong> applications talk to a local <strong>queue manager</strong>. Queue managers forward messages to each other, possibly through <strong>relays</strong> (routers), using an addressing scheme that maps queue names to network locations.</p>\n<p><strong>Message brokers</strong> handle heterogeneity: they convert between message formats, apply routing <strong>rules</strong>, and often provide <strong>publish–subscribe</strong> on top. This is the &quot;broker&quot; from the <span class=\"tex\">2N</span>-vs-<span class=\"tex\">N(N-1)</span> argument in Chapter 2.</p>\n<p><strong>Example: <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr></strong> (Advanced Message Queuing Protocol) was meant to do for messaging what <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) did for networks: one protocol with many interoperable implementations. In the slides&#39; (and book&#39;s) model, a client sets up a stable <strong>connection</strong> to a queue manager. The connection is a container for several, possibly short-lived, <strong>one-way channels</strong>. Two one-way channels can form a <strong>session</strong>. A <strong>link</strong> is like a socket: it keeps the state of message transfers and attaches to a <strong>node</strong>, typically a queue. Messages flow over links into and out of the queues.</p>\n<p>(RabbitMQ&#39;s older <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> 0-9-1 also says &quot;channel,&quot; but there a channel is <strong>two-way</strong>, multiplexed inside a connection, and the model adds <strong>exchanges</strong> and <strong>bindings</strong> for routing. Use the slides&#39; one-way-channel wording on the exam.) Products: <strong>RabbitMQ</strong> (native <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr>, written in Erlang, broker/exchange-based) and <strong>Apache ActiveMQ</strong> (natively <abbr title=\"Java Message Service\">JMS</abbr> (Java Message Service), the Java Message Service, with <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> through a plugin; written in Java; the slides call its style &quot;more traditional peer-to-peer,&quot; which <abbr title=\"Java Message Service\">JMS</abbr> itself calls <strong>point-to-point</strong> queues, alongside publish-subscribe topics).</p>\n<h2 id=\"t-multicast-communication\">Multicast communication</h2>\n<p>Sending the same data to many receivers.</p>\n<ul>\n<li><strong>Broadcast</strong> sends to <strong>every</strong> node on the network, whether it cares or not. It works on a local network, but routers don&#39;t forward it across the Internet, and it wastes work on uninterested nodes.</li>\n<li><strong>Multicast</strong> sends only to the members of a <strong>group</strong> who asked for it. Network-level (<abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol)) multicast exists but is rarely enabled across the Internet, so distributed systems build it at the application level.</li>\n</ul>\n<h3 id=\"t-application-level-tree-based-multicast\">Application-level tree-based multicast</h3>\n<p>Network-level <abbr title=\"Internet Protocol\">IP</abbr> multicast is rarely available across the Internet, so nodes build an <strong>overlay tree</strong> and forward along it. Two quality measures:</p>\n<ul>\n<li><strong>Link stress:</strong> how often a single multicast message crosses the <strong>same physical link</strong>. Overlay links map to physical paths that can overlap, so ideally this is 1.</li>\n<li><strong>Stretch</strong> (relative delay penalty, <abbr title=\"Remote Desktop Protocol\">RDP</abbr> (Remote Desktop Protocol)): delay from source to a node <strong>along the overlay tree</strong>, divided by the delay along the <strong>direct network path</strong>. Ideally close to 1.</li>\n</ul>\n<p>Building an efficient tree means trading tree cost against stretch and link stress.</p>\n<h3 id=\"t-flooding\">Flooding</h3>\n<p>Each node forwards a message to <strong>all its neighbors</strong> except the one it came from, and ignores duplicates it has already seen. It&#39;s robust and simple. It costs roughly one message per edge per direction, so about <span class=\"tex\">2|E|</span> at worst. It&#39;s used in unstructured overlays, often limited by a <abbr title=\"time to live\">TTL</abbr> (time to live) or by forwarding only with some probability (probabilistic flooding).</p>\n<h3 id=\"t-gossip-based-dissemination-epidemic-protocols\">Gossip-based dissemination (epidemic protocols)</h3>\n<p>Model data spreading like a disease. A node is:</p>\n<ul>\n<li><strong>Infected:</strong> has the update and spreads it.</li>\n<li><strong>Susceptible:</strong> hasn&#39;t seen it yet.</li>\n<li><strong>Removed:</strong> has it but no longer spreads it.</li>\n</ul>\n<p><strong>Anti-entropy:</strong> in each round, every node picks a random partner and they exchange updates:</p>\n<ul>\n<li><strong>push:</strong> send my updates to the partner. Slow at the end, because few susceptible nodes are left to find.</li>\n<li><strong>pull:</strong> fetch the partner&#39;s updates. Fast at the end.</li>\n<li><strong>push–pull:</strong> both. It spreads an update to all <span class=\"tex\">N</span> nodes in <span class=\"tex\">O(\\log N)</span> rounds.</li>\n</ul>\n<p><strong>Rumor spreading (gossiping):</strong> an infected node keeps contacting random nodes, but when it contacts one that <em>already</em> has the update, it <strong>stops spreading with probability <span class=\"tex\">1/k</span></strong>. It&#39;s cheap, but not guaranteed to reach everyone. The fraction <span class=\"tex\">s</span> of nodes that never hear the rumor satisfies</p>\n<div class=\"tex-d\">s = e^{-(k+1)(1-s)}</div>\n<p>For <span class=\"tex\">k = 4</span>, <span class=\"tex\">s \\approx 0.007</span>: fewer than 1% miss it. Combine it with occasional anti-entropy to catch the rest.</p>\n<aside class=\"call call-conv\"><div class=\"call-label\">Two notations for the stop probability</div><p>The slides write the stop probability as <span class=\"tex\">p_{stop}</span>; some sources (and these notes, above) write it as <span class=\"tex\">1/k</span>. So <span class=\"tex\">k = 1/p_{stop}</span> and the equation reads <span class=\"tex\">s = e^{-(1/p_{stop} + 1)(1-s)}</span>. Their table for 10,000 nodes:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th><span class=\"tex\">1/p_{stop}</span></th>\n<th>1</th>\n<th>2</th>\n<th>3</th>\n<th>4</th>\n<th>5</th>\n<th>6</th>\n<th>7</th>\n</tr>\n</thead><tbody><tr>\n<td><span class=\"tex\">s</span></td>\n<td>0.2032</td>\n<td>0.0595</td>\n<td>0.0198</td>\n<td>0.0070</td>\n<td>0.0025</td>\n<td>0.0009</td>\n<td>0.0003</td>\n</tr>\n<tr>\n<td>nodes missed</td>\n<td>2032</td>\n<td>595</td>\n<td>198</td>\n<td>70</td>\n<td>25</td>\n<td>9</td>\n<td>3</td>\n</tr>\n</tbody></table></div>\n<p>A node keeps spreading as long as it keeps finding nodes that haven&#39;t heard; <span class=\"tex\">p_{stop}</span> only applies when it contacts one that already has the rumor. Even at 7, three nodes miss out, so rumor spreading alone can&#39;t guarantee everyone gets the update.</p>\n</aside>\n\n\n\n<p><strong>Deleting data</strong> is the awkward case: a plain delete looks like &quot;no data,&quot; and gossip re-spreads the old copy. The fix is a <strong>death certificate</strong>, a special update saying &quot;this item is deleted.&quot; It spreads like any update and is garbage-collected later.</p>\n",
+ "vocab": [
+  {
+   "term": "Access transparency",
+   "def": "Hiding the differences between using something locally and using it over the network (including how each machine represents data), so code uses it the same way either way. <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) aims for it but can&#39;t fully reach it, because pointers and global variables don&#39;t carry over to another machine.",
+   "eg": ""
+  },
+  {
+   "term": "ACK (acknowledgment)",
+   "def": "A short reply that means &quot;I got your message.&quot; It confirms the message arrived, not that the work is done.",
+   "eg": "Like a cook calling back &quot;heard!&quot; when a waiter shouts an order. The dish isn&#39;t ready yet, but the order was received."
+  },
+  {
+   "term": "ActiveMQ (Apache ActiveMQ)",
+   "def": "A message-queuing product written in Java. It is built around <abbr title=\"Java Message Service\">JMS</abbr> (Java Message Service), supports <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) through a plugin, and offers point-to-point queues plus publish–subscribe topics.",
+   "eg": ""
+  },
+  {
+   "term": "AMQP (Advanced Message Queuing Protocol)",
+   "def": "An open standard for talking to message queues, meant to do for messaging what <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) did for networking, so products from different makers can work together. In the slides&#39; model, a client&#39;s connection holds one-way channels, two channels form a session, and links attach to nodes (usually queues).",
+   "eg": ""
+  },
+  {
+   "term": "Anti-entropy",
+   "def": "A gossip method in which, every round, each node picks a random partner and the two exchange updates so their data ends up matching. It comes in three flavors, push, pull and push–pull.",
+   "eg": "Two friends comparing group-chat history and filling in the messages each one missed."
+  },
+  {
+   "term": "ARM (Advanced RISC Machines)",
+   "def": "A family of processor chips used in most phones and many newer laptops (RISC means reduced instruction set computer, a chip design with simple instructions). Like x86, the chip family in most personal computers, these chips usually store numbers little-endian.",
+   "eg": ""
+  },
+  {
+   "term": "Asynchronous communication",
+   "def": "The sender hands off the message and goes right back to its own work, without waiting for any reply or confirmation.",
+   "eg": "Dropping a letter in a mailbox and walking away."
+  },
+  {
+   "term": "Asynchronous RPC",
+   "def": "An <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) where the client waits only for the server&#39;s <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) that the request arrived, then carries on without waiting for a result. Useful when there&#39;s nothing to return, like &quot;start this job.&quot;",
+   "eg": "A waiter hears &quot;heard!&quot; from the kitchen and moves on to the next table instead of waiting for the dish."
+  },
+  {
+   "term": "At-least-once semantics",
+   "def": "A guarantee that a remote operation runs one or more times, achieved by retrying until a reply arrives. The risk is duplicates, because a retry can repeat work whose reply was simply lost.",
+   "eg": "A retried &quot;deposit 10 dollars&quot; may add 20 dollars."
+  },
+  {
+   "term": "At-most-once semantics",
+   "def": "A guarantee that an operation runs zero or one times, never twice. The client either gives up and reports failure, or retries with a request <abbr title=\"identifier\">ID</abbr> (identifier) so the server can drop duplicates; either way the client may never learn whether it ran.",
+   "eg": ""
+  },
+  {
+   "term": "Big-endian",
+   "def": "Storing a multi-byte number with its most significant (&quot;biggest&quot;) byte first. It is network byte order, the standard order for numbers sent over a network.",
+   "eg": "The 32-bit integer 5 becomes the bytes 00 00 00 05. Java&#39;s DataOutputStream.writeInt always writes big-endian."
+  },
+  {
+   "term": "Binding",
+   "def": "Two meanings on this page. In <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), binding is how a client finds its server, first the machine (through a directory service) and then the port on it (through a daemon or registry). In RabbitMQ&#39;s version of <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol), a binding is a routing rule linking an exchange to a queue.",
+   "eg": "In the Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) example, the server registers its stub under the name &quot;kv&quot; in the registry on port 1099, and the client looks it up there."
+  },
+  {
+   "term": "Broadcast",
+   "def": "Sending a message to every node on the local network, whether it wants it or not. It wastes effort on uninterested nodes, and the devices that connect networks together don&#39;t pass broadcasts on across the Internet.",
+   "eg": "A loudspeaker announcement in a restaurant that every diner hears, even if it&#39;s only for one table."
+  },
+  {
+   "term": "Byte order (endianness)",
+   "def": "The order in which a machine stores the bytes of a number that takes up several bytes. Machines disagree (little-endian vs big-endian), so numbers sent between them must be converted to one agreed order.",
+   "eg": "A little-endian sender&#39;s 5 (bytes 05 00 00 00), read unconverted by a big-endian receiver, comes out as 83,886,080."
+  },
+  {
+   "term": "Byte stream",
+   "def": "A continuous flow of bytes with no built-in message boundaries. <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) delivers the bytes in order, but how they get grouped into reads is arbitrary, so you have to frame messages yourself.",
+   "eg": "One send of 100 bytes may arrive as a read of 60 and a read of 40, and two small sends may arrive as one read."
+  },
+  {
+   "term": "Channel (AMQP)",
+   "def": "In the slides&#39; <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) model, a one-way, possibly short-lived lane for messages inside a connection. In RabbitMQ&#39;s older <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) 0-9-1, a channel is two-way instead; use the one-way wording on the exam.",
+   "eg": ""
+  },
+  {
+   "term": "Client stub",
+   "def": "Code on the client&#39;s side that stands in for the remote procedure. Your program calls it like a normal function; it marshals the arguments into a message, sends it, waits, and unmarshals the reply into a return value.",
+   "eg": "Like a waiter. You just say what you want, and the waiter writes the ticket, takes it to the kitchen and brings back the dish."
+  },
+  {
+   "term": "Connection (AMQP)",
+   "def": "In the slides&#39; <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) model, the stable, long-lived network connection a client sets up to a queue manager. It acts as a container for several one-way channels.",
+   "eg": ""
+  },
+  {
+   "term": "Copy/restore",
+   "def": "How <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) handles a pointer parameter. The data it points to is copied into the message, the server works on its copy, and the result is copied back over the original. It works for simple arrays but breaks for linked structures (like trees) or two parameters pointing at the same data.",
+   "eg": ""
+  },
+  {
+   "term": "Daemon",
+   "def": "A background program that runs all the time on a machine, waiting to provide a service. In <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) binding, a daemon on the server machine tells clients which port a service is using.",
+   "eg": "Java&#39;s <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) registry on port 1099 plays this role."
+  },
+  {
+   "term": "Datagram",
+   "def": "One self-contained message sent by <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol). It arrives whole or not at all, but it can be lost, duplicated or arrive out of order, and it has a maximum size.",
+   "eg": "Like a postcard. Each one stands alone, and the post office promises neither delivery nor order."
+  },
+  {
+   "term": "DCE (Distributed Computing Environment)",
+   "def": "A classic, older <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) system, like Sun <abbr title=\"remote procedure call\">RPC</abbr> from Sun Microsystems. In both, an <abbr title=\"interface definition language\">IDL</abbr> (interface definition language) compiler generates the client and server stubs.",
+   "eg": ""
+  },
+  {
+   "term": "Death certificate",
+   "def": "A special gossip update that says &quot;this item was deleted.&quot; Without it, a deleted item just looks missing and gossip would re-spread the old copy; the certificate spreads like any update and is cleaned up later.",
+   "eg": "Posting &quot;party cancelled&quot; in the group chat instead of just deleting the invite, so nobody reposts the old invite."
+  },
+  {
+   "term": "Decoupled in time",
+   "def": "Sender and receiver don&#39;t need to be running at the same moment. A message queue holds the message until the receiver is ready, so either side can be down while the other works.",
+   "eg": "Email and voicemail are decoupled in time; a phone call isn&#39;t."
+  },
+  {
+   "term": "Deferred synchronous RPC",
+   "def": "An <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) split into two asynchronous steps. The client sends the request and carries on; later the server calls the client back with the result, or the client checks back for it.",
+   "eg": "Ordering at a counter and getting a buzzer that goes off when your food is ready."
+  },
+  {
+   "term": "Directory service (naming service)",
+   "def": "A lookup service that maps a name to where something is on the network, like a phone book. In <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) binding, the client asks it which machine runs the server.",
+   "eg": ""
+  },
+  {
+   "term": "End point",
+   "def": "The exact address where a process receives messages, made of a machine&#39;s address plus a port number. A socket is a program&#39;s handle on an end point.",
+   "eg": "Lab 1&#39;s line-based <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol listens at port 9090 on its server."
+  },
+  {
+   "term": "Exactly-once semantics",
+   "def": "The ideal guarantee that an operation runs exactly one time. It&#39;s impossible in general when the server can crash, because the server can&#39;t do the work and record that it did it as one all-or-nothing step.",
+   "eg": ""
+  },
+  {
+   "term": "Exchange (RabbitMQ)",
+   "def": "In RabbitMQ&#39;s <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) 0-9-1 model, the part that receives incoming messages and decides, using bindings, which queues they go to. The slides&#39; <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) model doesn&#39;t include it.",
+   "eg": "Like the expediter at a restaurant pass who reads each ticket and sends it to the right station."
+  },
+  {
+   "term": "Flooding",
+   "def": "Each node forwards a new message to all its neighbors except the one it came from, and ignores copies it has already seen. It&#39;s simple and robust but costs about one message per connection in each direction, so it is often limited by a <abbr title=\"time to live\">TTL</abbr> (time to live) or by forwarding only with some probability.",
+   "eg": "Hearing news and texting it to every friend except the one who told you."
+  },
+  {
+   "term": "Framing",
+   "def": "Marking where one message ends and the next begins, because a <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) byte stream doesn&#39;t do it for you. The two usual ways are one message per line, or sending each message&#39;s length before it.",
+   "eg": "Lab 1&#39;s <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol puts one command per line, and the server reads each with BufferedReader.readLine()."
+  },
+  {
+   "term": "FTP (File Transfer Protocol)",
+   "def": "An old protocol for copying files between machines. The <abbr title=\"Open Systems Interconnection\">OSI</abbr> (Open Systems Interconnection) table lists it as an application-layer (layer 7) example.",
+   "eg": ""
+  },
+  {
+   "term": "Gossip (epidemic protocols)",
+   "def": "Spreading an update the way a rumor or a disease spreads, with each node repeatedly passing it to randomly chosen other nodes. It needs no central coordinator and reaches (nearly) every node quickly; the page also uses &quot;gossiping&quot; for rumor spreading specifically.",
+   "eg": "News in a big group of friends, where everyone who hears it tells a few random others."
+  },
+  {
+   "term": "gRPC",
+   "def": "A modern open-source <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) system that started at Google. You describe your procedures in Protocol Buffers, its <abbr title=\"interface definition language\">IDL</abbr> (interface definition language), and a compiler generates the client and server stubs.",
+   "eg": ""
+  },
+  {
+   "term": "HPC (high-performance computing)",
+   "def": "Running heavy calculation jobs, like weather simulations, on clusters of many tightly connected computers working together. <abbr title=\"Message Passing Interface\">MPI</abbr> (Message Passing Interface) is its standard way of sending messages.",
+   "eg": ""
+  },
+  {
+   "term": "HTTP (Hypertext Transfer Protocol)",
+   "def": "The request–reply protocol the web runs on, at the application layer on top of <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol). A client sends a method (like GET or PUT) and a path, and the server answers with a status code and a body.",
+   "eg": "Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) protocol on port 8080 runs over <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol)."
+  },
+  {
+   "term": "Idempotent",
+   "def": "An operation is idempotent if doing it twice has the same effect as doing it once. That makes it safe to retry after a timeout, even if the first attempt secretly ran.",
+   "eg": "PUT /kv/k with body 5 is idempotent (the key ends up 5 either way); &quot;deposit 10 dollars&quot; or a POST that creates something is not."
+  },
+  {
+   "term": "IDL (interface definition language)",
+   "def": "A small, programming-language-neutral language for writing down each remote procedure&#39;s name, parameters and types. A compiler turns the <abbr title=\"interface definition language\">IDL</abbr> (interface definition language) file into client and server stubs.",
+   "eg": ""
+  },
+  {
+   "term": "Infected",
+   "def": "In gossip, a node that has the update and is actively spreading it.",
+   "eg": ""
+  },
+  {
+   "term": "IP (Internet Protocol)",
+   "def": "The network-layer protocol (<abbr title=\"Open Systems Interconnection\">OSI</abbr>, Open Systems Interconnection, layer 3) that gives machines addresses and routes chunks of data, called packets, across networks to them. <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) and <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol) run on top of it.",
+   "eg": ""
+  },
+  {
+   "term": "JMS (Java Message Service)",
+   "def": "A standard Java programming interface for sending and receiving messages through message-queuing systems. It offers point-to-point queues and publish–subscribe topics, and ActiveMQ is built around it.",
+   "eg": ""
+  },
+  {
+   "term": "KV (key-value)",
+   "def": "Short for key-value. A key-value store saves pairs and looks each value up by its key, like a Java HashMap that lives on a server.",
+   "eg": "Your lab&#39;s kvnode containers are key-value store nodes, and /kv/k is the <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) path for key k."
+  },
+  {
+   "term": "Latency",
+   "def": "The delay between sending something and it arriving (or getting the response back). It&#39;s never zero over a network, which is one reason a remote call isn&#39;t like a local one.",
+   "eg": ""
+  },
+  {
+   "term": "Link (AMQP)",
+   "def": "In the slides&#39; <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) model, something like a socket. It keeps track of the state of message transfers and attaches to a node, usually a queue; messages flow over links into and out of queues.",
+   "eg": ""
+  },
+  {
+   "term": "Link stress",
+   "def": "In application-level multicast, how many times one message crosses the same physical network link. Overlay connections can share physical paths, so copies can pile up; ideally it&#39;s 1.",
+   "eg": "If two overlay connections both run over the same campus cable, one message may cross that cable twice (link stress 2)."
+  },
+  {
+   "term": "Little-endian",
+   "def": "Storing a multi-byte number with its least significant (&quot;smallest&quot;) byte first. The x86 chips in most personal computers, and most phone chips, work this way.",
+   "eg": "The 32-bit integer 5 becomes the bytes 05 00 00 00."
+  },
+  {
+   "term": "Marshaling",
+   "def": "Packing a call&#39;s parameters (or its result) into a message in an agreed, machine-independent format, converting things like byte order and character encoding. Unmarshaling is the reverse, turning the message back into normal values on the other side.",
+   "eg": "Writing an int with Java&#39;s DataOutputStream.writeInt, which always uses big-endian, is a tiny piece of marshaling."
+  },
+  {
+   "term": "Message broker",
+   "def": "A middleman in a message-queuing system that converts between applications&#39; message formats, routes messages by rules, and often offers publish–subscribe. It&#39;s the broker from Chapter 2, where each application only needs to translate to and from the broker instead of to every other application.",
+   "eg": ""
+  },
+  {
+   "term": "Message-queuing system",
+   "def": "Middleware that gives each application a queue (a waiting line for messages) and stores messages until the receiver takes them. That makes communication persistent and decouples sender and receiver in time; it&#39;s also called <abbr title=\"message-oriented middleware\">MOM</abbr> (message-oriented middleware).",
+   "eg": "Like the ticket rail in a kitchen. Waiters clip orders on it, and cooks take them off whenever they&#39;re free."
+  },
+  {
+   "term": "Middleware",
+   "def": "A software layer between applications and the network that provides general services many distributed applications need, such as <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), messaging, naming, security and replication. The book adds it as its own layer between the application and transport layers.",
+   "eg": ""
+  },
+  {
+   "term": "MOM (message-oriented middleware)",
+   "def": "Another name for a message-queuing system, middleware built around storing and forwarding messages through queues.",
+   "eg": ""
+  },
+  {
+   "term": "MPI (Message Passing Interface)",
+   "def": "A standard set of message-sending functions for <abbr title=\"high-performance computing\">HPC</abbr> (high-performance computing) programs running on clusters. It has separate calls for buffered, blocking, synchronous and non-blocking sends, and assumes a fast, reliable network.",
+   "eg": "MPI_isend starts a send and returns immediately without waiting (non-blocking)."
+  },
+  {
+   "term": "Multicast",
+   "def": "Sending one message to just the members of a group who asked for it, rather than to everyone (broadcast). Network-level <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) multicast is rarely enabled across the Internet, so distributed systems usually build it at the application level.",
+   "eg": "A post in a group chat reaches only that group&#39;s members."
+  },
+  {
+   "term": "Multicast RPC",
+   "def": "Sending the same <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) to several servers at once and collecting answers, taking the first, all of them, or a majority. It&#39;s used to query replicas or split up work.",
+   "eg": "A search engine asking many servers, each holding part of the index, at the same time."
+  },
+  {
+   "term": "Node",
+   "def": "One computer, or one running program, that takes part in a distributed system. It has its own memory and can reach the others only by sending messages. (In <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr>, the Advanced Message Queuing Protocol, a node is instead what a link attaches to, usually a queue.)",
+   "eg": "Each of the three kvnode containers in your lab is a node."
+  },
+  {
+   "term": "One-way RPC",
+   "def": "An <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) where the client sends the request and doesn&#39;t wait for anything, not even an <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment). It&#39;s the fastest variant, but the client can&#39;t know whether the request arrived.",
+   "eg": "Shouting an order toward the kitchen and walking off without waiting to hear &quot;heard!&quot;"
+  },
+  {
+   "term": "Orphan",
+   "def": "Work still running on a server for a client that has crashed, so nobody is waiting for the result.",
+   "eg": "A dish the kitchen keeps cooking after the customer has walked out."
+  },
+  {
+   "term": "OS (operating system)",
+   "def": "The core software that manages a machine&#39;s hardware and runs its programs. In <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), the stubs hand messages to the <abbr title=\"operating system\">OS</abbr> (operating system), which actually sends them over the network.",
+   "eg": ""
+  },
+  {
+   "term": "OSI (Open Systems Interconnection) model",
+   "def": "A reference model that splits networking into seven layers, each building on the one below. Bottom to top: physical, data link, network, transport, session, presentation, application. In practice (the Internet model) the top three are merged into one application layer.",
+   "eg": ""
+  },
+  {
+   "term": "Overlay network",
+   "def": "A virtual network that nodes build on top of the real one. Each overlay connection is really a path through many physical cables and devices. Application-level multicast arranges nodes in an overlay tree and forwards messages along it.",
+   "eg": "A phone tree where each person calls the next ones on the list, no matter how the phone company actually routes the calls."
+  },
+  {
+   "term": "Persistent communication",
+   "def": "The middleware stores the message until it is delivered, so the receiver doesn&#39;t need to be running when it is sent.",
+   "eg": "Email, where the mail server holds the message until the recipient reads it."
+  },
+  {
+   "term": "Point-to-point",
+   "def": "A queue style where each message goes to exactly one receiver, unlike publish–subscribe, where every subscriber gets a copy. It&#39;s <abbr title=\"Java Message Service\">JMS</abbr>&#39;s (Java Message Service&#39;s) name for what the slides call ActiveMQ&#39;s &quot;more traditional peer-to-peer&quot; style.",
+   "eg": ""
+  },
+  {
+   "term": "Port",
+   "def": "A number that identifies one program&#39;s &quot;mailbox&quot; on a machine, so many networked programs can share one machine address.",
+   "eg": "Lab 1 uses port 9090 for the line-based <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol and port 8080 for <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer); the <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) registry uses 1099."
+  },
+  {
+   "term": "Primitive",
+   "def": "One of the basic built-in operations an interface offers, from which everything else is built.",
+   "eg": "The socket primitives are socket, bind, listen, accept, connect, send, receive and close."
+  },
+  {
+   "term": "Protocol",
+   "def": "An agreed set of rules for how programs talk, covering what messages look like, what order they come in, and how each side responds.",
+   "eg": "Lab 1&#39;s <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol says each command, like PUT a 1, goes on its own line."
+  },
+  {
+   "term": "Publish–subscribe",
+   "def": "Senders publish messages to a topic without knowing who will read them, and every receiver that subscribed to that topic gets a copy.",
+   "eg": "Following a channel, where everyone subscribed sees each new post."
+  },
+  {
+   "term": "Pull",
+   "def": "In anti-entropy gossip, a node asks its random partner for updates it doesn&#39;t have. It&#39;s fast near the end, because the few nodes still missing the update keep asking and almost always ask one that has it.",
+   "eg": ""
+  },
+  {
+   "term": "Push",
+   "def": "In anti-entropy gossip, a node sends its updates to a random partner. It&#39;s slow near the end, because most partners already have the update and the few that don&#39;t are rarely picked.",
+   "eg": ""
+  },
+  {
+   "term": "Push–pull",
+   "def": "Anti-entropy gossip in which the two partners both send and fetch updates. It&#39;s the best of the three and spreads an update to all N nodes in O(log N) rounds.",
+   "eg": ""
+  },
+  {
+   "term": "Queue manager",
+   "def": "The program that holds message queues and that applications talk to on their own machine. Queue managers pass messages to one another, possibly through relays, until they reach the destination queue.",
+   "eg": "Like a post office branch. You drop mail at yours, and the branches forward it to the recipient&#39;s branch."
+  },
+  {
+   "term": "RabbitMQ",
+   "def": "A popular message broker written in the Erlang programming language. It speaks <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) natively and routes messages through exchanges and bindings.",
+   "eg": ""
+  },
+  {
+   "term": "RDP (relative delay penalty)",
+   "def": "Another name for stretch, the ratio of a message&#39;s delay along the overlay tree to its delay along the direct network path.",
+   "eg": ""
+  },
+  {
+   "term": "Relay",
+   "def": "A queue manager in the middle of the route that just forwards messages toward their destination, like a mail sorting center.",
+   "eg": ""
+  },
+  {
+   "term": "Remote reference",
+   "def": "A value that names data on another machine in a way every machine understands, and that can itself be passed as an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) parameter. It&#39;s the slides&#39; answer to pointers being meaningless remotely; a client stub can serve as one, as in Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation).",
+   "eg": ""
+  },
+  {
+   "term": "Removed",
+   "def": "In gossip, a node that has the update but has stopped spreading it.",
+   "eg": ""
+  },
+  {
+   "term": "Replica",
+   "def": "One of several copies of the same data or service, each kept on a different node, for reliability or speed.",
+   "eg": "If all three kvnode containers stored the same keys, each would be a replica."
+  },
+  {
+   "term": "Request ID (request identifier)",
+   "def": "A unique number the client attaches to each request so the server can recognize a retry, skip re-running it, and resend the reply it saved. It makes retrying safe even for operations that aren&#39;t idempotent.",
+   "eg": "Like an order ticket number. If the same ticket shows up twice, the kitchen knows not to cook it again."
+  },
+  {
+   "term": "REST (Representational State Transfer)",
+   "def": "A style of web interface over <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol) where each piece of data has its own path and you act on it with standard methods. In this course&#39;s slides, POST creates, PUT modifies, GET reads and DELETE removes (the textbook swaps POST and PUT).",
+   "eg": "In Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) protocol on port 8080, PUT /kv/k with a body sets key k."
+  },
+  {
+   "term": "RMI (Remote Method Invocation)",
+   "def": "Java&#39;s built-in way to call methods on objects in another program. The server registers a stub in the <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) registry, the client looks it up and calls it like a local object, and every remote method must declare RemoteException.",
+   "eg": "The page&#39;s KvStore example registers its stub as &quot;kv&quot; on port 1099 and then calls kv.put(&quot;a&quot;, &quot;1&quot;)."
+  },
+  {
+   "term": "RPC (remote procedure call)",
+   "def": "Calling a function that runs on another machine as if it were a normal local call. Stubs on both sides hide the messaging, but failures and the lack of shared memory mean it&#39;s never fully like a local call.",
+   "eg": "In the <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) example, kv.put(&quot;a&quot;, &quot;1&quot;) looks local but runs on the kvnode server."
+  },
+  {
+   "term": "Rumor spreading",
+   "def": "A gossip variant where an infected node keeps telling random nodes, but each time it reaches one that already knows, it stops with probability 1/k (the slides call this p_stop). It&#39;s cheap, but a small fraction never hears, so it&#39;s paired with occasional anti-entropy.",
+   "eg": "With k = 4, about 0.7% of nodes miss the update, roughly 70 out of 10,000."
+  },
+  {
+   "term": "Server stub",
+   "def": "Code on the server&#39;s side that receives the request message, unmarshals the parameters, calls the real procedure, and marshals the result into a reply. Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) calls it the skeleton.",
+   "eg": ""
+  },
+  {
+   "term": "Session (AMQP)",
+   "def": "In the slides&#39; <abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol) model, a pair of one-way channels used together, giving two-way communication.",
+   "eg": ""
+  },
+  {
+   "term": "Socket",
+   "def": "A program&#39;s end of a network connection, which it reads from and writes to much like a file, while the <abbr title=\"operating system\">OS</abbr> (operating system) turns that into network traffic. The standard calls (socket, bind, listen, accept, connect, send, receive, close) are the Berkeley socket primitives.",
+   "eg": "In Lab 1, Java&#39;s ServerSocket does socket, bind and listen in one step, and accept() returns a new Socket for each client."
+  },
+  {
+   "term": "Stretch",
+   "def": "The delay from the source to a node along the overlay tree, divided by the delay along the direct network path. It measures how much the overlay slows delivery; ideally it&#39;s close to 1.",
+   "eg": "An overlay path of 73 milliseconds against a direct path of 50 milliseconds gives a stretch of 1.46."
+  },
+  {
+   "term": "Susceptible",
+   "def": "In gossip, a node that hasn&#39;t received the update yet.",
+   "eg": ""
+  },
+  {
+   "term": "Synchronous communication",
+   "def": "The sender waits (blocks) after sending until one of three points: the middleware has accepted the message (submission), the receiver has it (delivery), or the receiver has processed it and replied (after processing). <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) waits until after processing.",
+   "eg": ""
+  },
+  {
+   "term": "TCP (Transmission Control Protocol)",
+   "def": "The transport-layer protocol that sets up a connection and then gives two programs a reliable, ordered byte stream. Lost data is resent automatically, but message boundaries aren&#39;t kept, so you must frame messages.",
+   "eg": "Lab 1&#39;s line-based protocol on port 9090 runs over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol)."
+  },
+  {
+   "term": "Timeout",
+   "def": "Giving up on waiting for a reply after a set time. After an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) times out, the client can&#39;t tell whether the request was lost, the server crashed, the reply was lost, or the server is just slow.",
+   "eg": ""
+  },
+  {
+   "term": "Transient communication",
+   "def": "The message is kept only while sender and receiver are both running, and is dropped if it can&#39;t be delivered right then.",
+   "eg": "A phone call, or a plain <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection; if nobody is there to answer, nothing is saved."
+  },
+  {
+   "term": "Transport layer",
+   "def": "<abbr title=\"Open Systems Interconnection\">OSI</abbr> (Open Systems Interconnection) layer 4, which carries data end to end between processes on different machines. Its two main protocols are <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) and <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol).",
+   "eg": ""
+  },
+  {
+   "term": "TTL (time to live)",
+   "def": "A counter on a message that goes down by one each time the message is forwarded; at zero the message is thrown away. In flooding it keeps messages from spreading forever.",
+   "eg": ""
+  },
+  {
+   "term": "UDP (User Datagram Protocol)",
+   "def": "A transport-layer protocol that sends individual datagrams with no connection setup and no delivery guarantee. Each one arrives whole or not at all, but it may be lost, duplicated or reordered.",
+   "eg": ""
+  },
+  {
+   "term": "Wire format",
+   "def": "The agreed byte-by-byte layout of data as it travels over the network, which both sides convert to and from. Marshaling turns native values into the wire format.",
+   "eg": "Agreeing that every integer goes over the network as 4 bytes, big-endian."
+  },
+  {
+   "term": "ZeroMQ",
+   "def": "A messaging library that upgrades plain sockets with built-in patterns (request–reply, publish–subscribe, and pipeline, also called push–pull) and many-to-many connections. It stays transient, so nothing is stored if the receiver isn&#39;t there.",
+   "eg": ""
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch4:yPJwjoAa",
+   "q": "<p>Five ways an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) can fail?</p>\n",
+   "a": "<p>The client can&#39;t locate the server; the request is lost; the server crashes (before or after executing); the reply is lost; the client crashes (orphan).</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch4:n-mz9fZs",
+   "q": "<p>After an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) times out, what does the client know?</p>\n",
+   "a": "<p>Nothing certain. A lost request, a crashed server, a lost reply and a slow server all look the same, so it can&#39;t tell whether the operation ran.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:QBHCpNm7",
+   "q": "<p>At-least-once vs at-most-once <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) semantics?</p>\n",
+   "a": "<p>At-least-once: retry until a reply, so it may run more than once. At-most-once: never more than once (give up, or dedupe by request <abbr title=\"identifier\">ID</abbr> (identifier)), so it may not run at all.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch4:RUTWhPXu",
+   "q": "<p>Why is exactly-once <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) impossible in general?</p>\n",
+   "a": "<p>If the server can crash, it can&#39;t atomically do the work and record that it did it, so after a crash nobody knows which happened.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:gUCSKBgs",
+   "q": "<p>What makes retrying an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) safe?</p>\n",
+   "a": "<p>The operation being idempotent (same effect if run twice), or request <abbr title=\"identifiers\">IDs</abbr> (identifiers) that let the server detect duplicates and resend its cached reply.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:jkuL3pKN",
+   "q": "<p>What is a remote reference?</p>\n",
+   "a": "<p>A value that names remote data uniformly and can be passed as an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) parameter, restoring some access transparency where pointers can&#39;t work. A stub can act as one.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:uNg-iVDZ",
+   "q": "<p>Name the 7 <abbr title=\"Open Systems Interconnection\">OSI</abbr> (Open Systems Interconnection) layers, bottom to top.</p>\n",
+   "a": "<p>Physical, data link, network, transport, session, presentation, application.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch4:rar-1doA",
+   "q": "<p><abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) vs <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol) in one line each?</p>\n",
+   "a": "<p><abbr title=\"Transmission Control Protocol\">TCP</abbr>: connection-oriented, reliable, ordered <strong>byte stream</strong>. <abbr title=\"User Datagram Protocol\">UDP</abbr>: connectionless, unreliable <strong>datagrams</strong> (may be lost, duplicated or reordered).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch4:mlCOHZNX",
+   "q": "<p>Persistent vs transient communication?</p>\n",
+   "a": "<p>Persistent: middleware stores the message until delivery, so the receiver needn&#39;t be running. Transient: stored only while both run; discarded if undeliverable.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch4:Fm-MmXEx",
+   "q": "<p>The three points where synchronous communication can block the sender?</p>\n",
+   "a": "<p>At request submission, at request delivery, after request processing.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch4:qcVQZ3qE",
+   "q": "<p>Which synchronization point does <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) use?</p>\n",
+   "a": "<p>After request processing. The caller blocks until the result comes back.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:Z-tbZl_1",
+   "q": "<p>What does the client stub do in <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call)?</p>\n",
+   "a": "<p>Looks like the real procedure to the caller, marshals the parameters into a message, sends it, waits, and unmarshals the reply into a return value.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:iTIzz2qu",
+   "q": "<p>What is marshaling?</p>\n",
+   "a": "<p>Converting parameters into a standard, machine-independent message format (byte order, encoding) for transmission, and back again (unmarshaling).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:5Ox7_6JU",
+   "q": "<p>Little- vs big-endian? Which is network byte order?</p>\n",
+   "a": "<p>Little-endian stores the least significant byte first; big-endian the most significant first. Network byte order is <strong>big-endian</strong>.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch4:loP67zsZ",
+   "q": "<p>How does <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) handle call-by-reference parameters?</p>\n",
+   "a": "<p><strong>Copy/restore:</strong> copy the referenced data into the message, let the server modify the copy, copy the result back. It breaks for aliased or complex linked structures.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:N8Ei0E13",
+   "q": "<p>Asynchronous <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) vs one-way <abbr title=\"remote procedure call\">RPC</abbr>?</p>\n",
+   "a": "<p>Async: the client continues once the server <strong>acknowledges</strong> receipt. One-way: the client doesn&#39;t wait for any ack, so it can&#39;t know whether the request arrived.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch4:OqUdTG21",
+   "q": "<p>Deferred synchronous <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call)?</p>\n",
+   "a": "<p>Two asynchronous <abbr title=\"remote procedure calls\">RPCs</abbr>: the client continues right away, and the server later calls back with the result (or the client polls).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:q_zPX5os",
+   "q": "<p>How does an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) client bind to a server?</p>\n",
+   "a": "<p>Locate the server machine (directory/naming service), then the end point on it (a daemon or registry mapping the service to a port, e.g., the <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) registry).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:YeSbptU7",
+   "q": "<p>Server-side sequence of Berkeley socket calls?</p>\n",
+   "a": "<p>socket → bind → listen → accept → receive/send … → close.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch4:b2iouZsp",
+   "q": "<p>Client-side socket sequence?</p>\n",
+   "a": "<p>socket → connect → send/receive … → close.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch4:1BYqo0pP",
+   "q": "<p>What does <code>accept</code> return?</p>\n",
+   "a": "<p>Blocks until a client connects, then returns a <strong>new</strong> socket for that connection. The listening socket keeps listening.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:L7f3Fmf9",
+   "q": "<p>Why must you frame messages over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol)?</p>\n",
+   "a": "<p><abbr title=\"Transmission Control Protocol\">TCP</abbr> is a byte stream. Message boundaries aren&#39;t preserved, so reads can split or merge writes. Use delimiters (one message per line) or length prefixes.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "ds-ch4:p7hsiSkH",
+   "q": "<p>Message-queue primitives PUT, GET, POLL, NOTIFY?</p>\n",
+   "a": "<p>PUT: append to a queue. GET: block until non-empty, remove the first. POLL: check and remove the first, never block. NOTIFY: install a handler called when a message arrives.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch4:XEHGjsQb",
+   "q": "<p>Why can message queues work when sender and receiver are never up at the same time?</p>\n",
+   "a": "<p>Persistence. The queue (managed by queue managers) stores the message, so they&#39;re decoupled in time.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:rBP69HQA",
+   "q": "<p>What does a message broker add?</p>\n",
+   "a": "<p>Format conversion between heterogeneous applications, rule-based routing, and often publish-subscribe.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:1hsBjIrb",
+   "q": "<p><abbr title=\"Advanced Message Queuing Protocol\">AMQP</abbr> (Advanced Message Queuing Protocol)&#39;s main pieces (as the slides describe them)?</p>\n",
+   "a": "<p>A stable connection to the queue manager contains several one-way channels; two one-way channels form a session; a link, like a socket, keeps message-transfer state and attaches to a node (a queue).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:Z2AML6-L",
+   "q": "<p>Define <strong>link stress</strong> in overlay multicast.</p>\n",
+   "a": "<p>How many times the same multicast message crosses the same physical link.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:6GO45wRN",
+   "q": "<p>Define <strong>stretch</strong> (relative delay penalty).</p>\n",
+   "a": "<p>Delay from source to a node along the overlay tree divided by the delay along the direct network path.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:LVhZBriA",
+   "q": "<p>Flooding: rule and rough cost?</p>\n",
+   "a": "<p>Forward each new message to all neighbors except the sender; drop duplicates. Roughly one message per edge per direction (<span class=\"tex\">\\le 2|E|</span>).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:O4kDsdqY",
+   "q": "<p>Infected / susceptible / removed in epidemic protocols?</p>\n",
+   "a": "<p>Infected: has the update and spreads it. Susceptible: hasn&#39;t seen it. Removed: has it but has stopped spreading it.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch4:doVOImq3",
+   "q": "<p>Push vs pull vs push-pull anti-entropy?</p>\n",
+   "a": "<p>Push: send my updates (slow near the end). Pull: fetch the partner&#39;s (fast near the end). Push-pull: both; reaches all <span class=\"tex\">N</span> nodes in <span class=\"tex\">O(\\log N)</span> rounds.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch4:8EZFzil6",
+   "q": "<p>In rumor spreading, what&#39;s <span class=\"tex\">k</span> and the leftover fraction <span class=\"tex\">s</span>?</p>\n",
+   "a": "<p>A node stops spreading with probability <span class=\"tex\">1/k</span> each time it contacts an already-infected node. The never-reached fraction satisfies <span class=\"tex\">s = e^{-(k+1)(1-s)}</span>; <span class=\"tex\">k=4</span> gives <span class=\"tex\">s\\approx 0.007</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch4:YCxs83cs",
+   "q": "<p>Why does gossip need death certificates?</p>\n",
+   "a": "<p>A deletion otherwise looks like missing data, and anti-entropy would re-spread the old copy. A death certificate is a spreadable &quot;this was deleted&quot; record.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch4:EmEMAmPn",
+   "q": "<p>ZeroMQ&#39;s three communication patterns?</p>\n",
+   "a": "<p>Request–reply, publish–subscribe, pipeline (push–pull).</p>\n",
+   "tag": "list"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch4:rpcsem1",
+   "type": "mc",
+   "q": "<p>A client sends <code>deposit(acct, 10)</code>, times out, and retries until it gets a reply. Which semantics is this, and what can go wrong?</p>\n",
+   "level": 1,
+   "solution": "<p>Retrying until success is at-least-once. If only the reply was lost, the server already applied the deposit, and the retry applies it again. Deposit isn&#39;t idempotent.</p>\n",
+   "choices": [
+    "At-most-once; the deposit may never happen",
+    "At-least-once; the deposit may be applied twice",
+    "Exactly-once; nothing",
+    "At-least-once; the reply may be corrupted"
+   ],
+   "answer": 1,
+   "qText": "A client sends deposit(acct, 10) , times out, and retries until it gets a reply. Which semantics is this, and what can go wrong?"
+  },
+  {
+   "id": "ds-ch4:rpcsem2",
+   "type": "mc",
+   "q": "<p>Which change lets the client keep retrying <code>deposit(acct, 10)</code> without double-charging?</p>\n",
+   "level": 2,
+   "solution": "<p>A longer timeout only makes duplicates rarer. Request <abbr title=\"identifiers\">IDs</abbr> let the server recognize a retry and avoid re-executing it, giving at-most-once execution even though the client retries.</p>\n",
+   "choices": [
+    "A longer timeout",
+    "Switching from <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) to <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol)",
+    "A unique request <abbr title=\"identifier\">ID</abbr> (identifier) that the server remembers, resending its cached reply for duplicates",
+    "Making the client stub asynchronous"
+   ],
+   "answer": 2,
+   "qText": "Which change lets the client keep retrying deposit(acct, 10) without double-charging?"
+  },
+  {
+   "id": "ds-ch4:rpcsem3",
+   "type": "free",
+   "q": "<p>Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) <code>PUT /kv/k</code> with body <code>5</code> times out. Is it safe to just send it again? Would <code>POST /counter/increment</code> be?</p>\n",
+   "level": 2,
+   "solution": "<p>This is the module objective &quot;distinguish at-least-once from at-most-once delivery&quot; in lab terms.</p>\n",
+   "answer": "<p><strong>PUT is safe:</strong> it sets <code>/kv/k</code> to 5, and doing that twice leaves the same state (idempotent), even if the first one ran and only the reply was lost. <strong>POST increment is not:</strong> if the first one ran, the retry increments twice. It needs a request <abbr title=\"identifier\">ID</abbr> (identifier) or a different design (e.g., PUT the new value with a version check).</p>\n",
+   "qText": "Lab 1's REST PUT /kv/k with body 5 times out. Is it safe to just send it again? Would POST /counter/increment be?"
+  },
+  {
+   "id": "ds-ch4:rumor2",
+   "type": "num",
+   "q": "<p>Rumor spreading among 10,000 nodes with <span class=\"tex\">1/p_{stop} = 2</span> (that is, <span class=\"tex\">k = 2</span>). Using the slides&#39; table (<span class=\"tex\">s \\approx 0.0595</span>), about how many nodes never hear the update?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">10{,}000 \\times 0.0595 \\approx 595</span>. It solves <span class=\"tex\">s = e^{-3(1-s)}</span>.</p>\n",
+   "answer": "595",
+   "value": 595,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "595",
+   "qText": "Rumor spreading among 10,000 nodes with 1/p_{stop} = 2 (that is, k = 2 ). Using the slides' table ( s \\approx 0.0595 ), about how many nodes never hear the update?"
+  },
+  {
+   "id": "ds-ch4:Jv61r2Uv",
+   "type": "num",
+   "q": "<p>A little-endian machine sends the 32-bit integer <strong>2</strong> as raw bytes. A big-endian machine reads those four bytes as an integer without conversion. What value does it get?</p>\n",
+   "level": 2,
+   "solution": "<p>Sent bytes: <code>02 00 00 00</code>. Big-endian reads the first byte as most significant: <span class=\"tex\">2 \\times 2^{24} = 33{,}554{,}432</span>.</p>\n",
+   "answer": "33554432",
+   "value": 33554432,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "33,554,432 (= 2·2^24)",
+   "qText": "A little-endian machine sends the 32-bit integer 2 as raw bytes. A big-endian machine reads those four bytes as an integer without conversion. What value does it get?"
+  },
+  {
+   "id": "ds-ch4:OPOFXgtl",
+   "type": "mc",
+   "q": "<p>Sending an email is best described as…</p>\n",
+   "level": 1,
+   "solution": "<p>Mail servers store the message until the recipient reads it (<strong>persistent</strong>), and the sender doesn&#39;t wait (<strong>asynchronous</strong>).</p>\n",
+   "choices": [
+    "Transient, synchronous",
+    "Transient, asynchronous",
+    "Persistent, asynchronous",
+    "Persistent, synchronous after processing"
+   ],
+   "answer": 2,
+   "qText": "Sending an email is best described as…"
+  },
+  {
+   "id": "ds-ch4:wxcYKg9T",
+   "type": "mc",
+   "q": "<p>A client calls a remote <code>startBackup()</code> procedure and continues as soon as the server says &quot;got it,&quot; long before the backup finishes. This is…</p>\n",
+   "level": 1,
+   "solution": "<p>It waits for the server&#39;s <strong>acknowledgment</strong> but not the result: asynchronous <abbr title=\"remote procedure call\">RPC</abbr>. One-way wouldn&#39;t wait for the ack. Deferred synchronous would also involve a later callback with a result.</p>\n",
+   "choices": [
+    "Synchronous <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call)",
+    "Asynchronous <abbr title=\"remote procedure call\">RPC</abbr>",
+    "One-way <abbr title=\"remote procedure call\">RPC</abbr>",
+    "Deferred synchronous <abbr title=\"remote procedure call\">RPC</abbr>"
+   ],
+   "answer": 1,
+   "qText": "A client calls a remote startBackup() procedure and continues as soon as the server says \"got it,\" long before the backup finishes. This is…"
+  },
+  {
+   "id": "ds-ch4:X8_XWRCe",
+   "type": "free",
+   "q": "<p>Why can&#39;t an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) system simply pass a pointer to a 1,000-element array from client to server? What does it do instead, and when does that fail?</p>\n",
+   "level": 2,
+   "solution": "<p>The book treats this as a core reason <abbr title=\"remote procedure call\">RPC</abbr> can&#39;t be fully transparent.</p>\n",
+   "answer": "<p>The pointer is an address in the client&#39;s address space and means nothing on the server. The stub uses <strong>copy/restore</strong>: it copies the array into the request message, the server works on its copy, and modified contents are copied back into the client&#39;s array. It fails, or gets very expensive, for aliased pointers (two parameters pointing at the same data), linked structures like graphs and trees, and huge data.</p>\n",
+   "qText": "Why can't an RPC system simply pass a pointer to a 1,000-element array from client to server? What does it do instead, and when does that fail?"
+  },
+  {
+   "id": "ds-ch4:WSrRB3ww",
+   "type": "mc",
+   "q": "<p>Your Lab 1 client sends <code>PUT a 1\\n</code> then immediately <code>GET a\\n</code> over one <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection. The server calls <code>read()</code> once into a 1 <abbr title=\"kilobytes\">KB</abbr> (kilobytes) buffer. What might it receive?</p>\n",
+   "level": 2,
+   "solution": "<p><abbr title=\"Transmission Control Protocol\">TCP</abbr> delivers a <strong>byte stream</strong> with no message boundaries. A read can return both commands, or part of the first. Frame by line (<code>readLine()</code>) or with a length prefix.</p>\n",
+   "choices": [
+    "Always exactly <code>PUT a 1\\n</code>",
+    "Possibly both commands together, or part of one",
+    "Nothing until the client closes the socket",
+    "Two separate reads are guaranteed by <abbr title=\"Transmission Control Protocol\">TCP</abbr>"
+   ],
+   "answer": 1,
+   "qText": "Your Lab 1 client sends PUT a 1\\n then immediately GET a\\n over one TCP connection. The server calls read() once into a 1 KB buffer. What might it receive?"
+  },
+  {
+   "id": "ds-ch4:QowlFFG0",
+   "type": "mc",
+   "q": "<p>Which message-queue primitive never blocks?</p>\n",
+   "level": 1,
+   "solution": "<p>POLL checks the queue and removes the first message if there is one, but never blocks. GET blocks until the queue is non-empty.</p>\n",
+   "choices": [
+    "PUT",
+    "GET",
+    "POLL",
+    "NOTIFY"
+   ],
+   "answer": 2,
+   "qText": "Which message-queue primitive never blocks?"
+  },
+  {
+   "id": "ds-ch4:sbEAuw7G",
+   "type": "num",
+   "q": "<p>Four nodes form a complete overlay graph (every node linked to every other). Node A floods a message: every node, on first receipt, forwards it to all neighbors except the one it came from, and duplicates are dropped without forwarding. How many messages are sent in total?</p>\n",
+   "level": 2,
+   "solution": "<p>A sends to B, C, D: <strong>3</strong> messages. Each of B, C, D receives it first from A and forwards to its two other neighbors: <span class=\"tex\">3 \\times 2 = 6</span> messages (all duplicates, dropped on arrival). Total <span class=\"tex\">3 + 6 = 9</span>.</p>\n<p>Compare with <span class=\"tex\">2|E| = 2 \\times 6 = 12</span> as a loose upper bound. Excluding the sender saves a message per forwarding node.</p>\n",
+   "answer": "9",
+   "value": 9,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "9",
+   "qText": "Four nodes form a complete overlay graph (every node linked to every other). Node A floods a message: every node, on first receipt, forwards it to all neighbors except the one it came from, and duplicates are dropped without forwarding. How many messages are sent in total?"
+  },
+  {
+   "id": "ds-ch4:EJhPIoKu",
+   "type": "num",
+   "q": "<p>In an overlay multicast tree, a packet from source S reaches node N along overlay links with delays 20, 35 and 18 ms. The direct network path from S to N takes 50 ms. What is the stretch for N?</p>\n",
+   "level": 2,
+   "solution": "<p>Overlay delay <span class=\"tex\">= 20 + 35 + 18 = 73</span> ms. Stretch <span class=\"tex\">= 73/50 = 1.46</span>.</p>\n",
+   "answer": "1.46",
+   "value": 1.46,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.46",
+   "qText": "In an overlay multicast tree, a packet from source S reaches node N along overlay links with delays 20, 35 and 18 ms. The direct network path from S to N takes 50 ms. What is the stretch for N?"
+  },
+  {
+   "id": "ds-ch4:bEX1ZIha",
+   "type": "mc",
+   "q": "<p>In anti-entropy gossip, why is <strong>push-only</strong> slow near the end of spreading an update?</p>\n",
+   "level": 2,
+   "solution": "<p>When almost everyone is infected, an infected node&#39;s random partner is almost always infected too, so the rare susceptible nodes are found slowly. With pull, each susceptible node actively asks, and very likely asks an infected node.</p>\n",
+   "choices": [
+    "Infected nodes stop sending",
+    "Most random partners already have the update, so few pushes hit a susceptible node",
+    "Pull messages are larger",
+    "Push requires a global coordinator"
+   ],
+   "answer": 1,
+   "qText": "In anti-entropy gossip, why is push-only slow near the end of spreading an update?"
+  },
+  {
+   "id": "ds-ch4:5TAaT7dr",
+   "type": "mc",
+   "q": "<p>In rumor spreading with stop probability <span class=\"tex\">1/k</span>, increasing <span class=\"tex\">k</span> from 1 to 4…</p>\n",
+   "level": 2,
+   "solution": "<p>Larger <span class=\"tex\">k</span> means nodes keep gossiping longer, so fewer are left ignorant: <span class=\"tex\">s = e^{-(k+1)(1-s)}</span> gives <span class=\"tex\">s \\approx 0.2</span> for <span class=\"tex\">k=1</span> and <span class=\"tex\">s \\approx 0.007</span> for <span class=\"tex\">k=4</span>. It&#39;s never exactly 0, hence occasional anti-entropy.</p>\n",
+   "choices": [
+    "Increases the fraction of nodes that never hear the rumor",
+    "Decreases that fraction (to about 0.7% at k = 4)",
+    "Has no effect on coverage, only on speed",
+    "Guarantees every node is reached"
+   ],
+   "answer": 1,
+   "qText": "In rumor spreading with stop probability 1/k , increasing k from 1 to 4…"
+  },
+  {
+   "id": "ds-ch4:wq9vJTED",
+   "type": "free",
+   "q": "<p>Compare a message-queuing system to plain <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) sockets for connecting an order service to a shipping service that is sometimes down for maintenance.</p>\n",
+   "level": 2,
+   "solution": "<p>The general point: time decoupling is the main reason message-oriented middleware exists.</p>\n",
+   "answer": "<p>With sockets, communication is <strong>transient</strong>: if the shipping service is down, the order service&#39;s connect or send fails, and it must buffer and retry itself. A message queue is <strong>persistent</strong>: the order service <code>PUT</code>s orders into the shipping queue and carries on, the queue manager stores them, and shipping <code>GET</code>s them when it&#39;s back. That decouples the services in time. The cost is extra infrastructure (queue managers, brokers), added latency, and at-least-once delivery semantics to handle (duplicates).</p>\n",
+   "qText": "Compare a message-queuing system to plain TCP sockets for connecting an order service to a shipping service that is sometimes down for maintenance."
+  },
+  {
+   "id": "ds-ch4:YCpk1Wwv",
+   "type": "mc",
+   "q": "<p>In the socket <abbr title=\"application programming interface\">API</abbr> (application programming interface), which call does a <strong>server</strong> use to wait for a client and get a socket for that specific connection?</p>\n",
+   "level": 1,
+   "solution": "<p><code>accept</code> blocks until a connection request arrives and returns a new socket for it. <code>listen</code> only sets up the queue; <code>connect</code> is the client side.</p>\n",
+   "choices": [
+    "bind",
+    "listen",
+    "accept",
+    "connect"
+   ],
+   "answer": 2,
+   "qText": "In the socket API, which call does a server use to wait for a client and get a socket for that specific connection?"
+  },
+  {
+   "id": "ds-ch4:8NMHuI0J",
+   "type": "free",
+   "q": "<p>Sketch the steps of an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) <code>x = add(3, 4)</code> between a client on a little-endian laptop and a big-endian server, naming where marshaling and byte-order conversion happen.</p>\n",
+   "level": 3,
+   "solution": "<p>Conversion happens at marshal/unmarshal time against a fixed wire format, so each side only needs to know its own byte order and the standard.</p>\n",
+   "answer": "<ol>\n<li>The client calls <code>add(3,4)</code> on the <strong>client stub</strong> as if it were local.</li>\n<li>The stub <strong>marshals</strong>: it writes the procedure <abbr title=\"identifier\">ID</abbr> (identifier) and the integers 3 and 4 in the agreed wire format (e.g., big-endian, network byte order), converting from little-endian here.\n3–4. The client <abbr title=\"operating system\">OS</abbr> (operating system) sends the message; the server <abbr title=\"operating system\">OS</abbr> passes it to the <strong>server stub</strong>.</li>\n<li>The server stub <strong>unmarshals</strong>: it reads the integers from the wire format into big-endian native values (no change needed here) and calls <code>add(3,4)</code>.\n6–7. The result 7 goes back to the stub, which marshals it into wire format.\n8–10. The message returns; the client stub unmarshals 7, converting to little-endian, and returns it as <code>x</code>.</li>\n</ol>\n",
+   "qText": "Sketch the steps of an RPC x = add(3, 4) between a client on a little-endian laptop and a big-endian server, naming where marshaling and byte-order conversion happen."
+  },
+  {
+   "id": "ds-ch4:CtJIhlDY",
+   "type": "mc",
+   "q": "<p>(Quiz 4) A producer writes a message at 2 am. The consumer is offline until 9 am, then starts and processes it. Which property of message-oriented communication makes this possible?</p>\n",
+   "level": 1,
+   "solution": "<p>The queue stores the message, so sender and receiver needn&#39;t run at the same time: temporal decoupling (persistent communication).</p>\n",
+   "choices": [
+    "Synchronous request-reply",
+    "Multicast delivery",
+    "Temporal decoupling",
+    "Referential transparency"
+   ],
+   "answer": 2,
+   "qText": "(Quiz 4) A producer writes a message at 2 am. The consumer is offline until 9 am, then starts and processes it. Which property of message-oriented communication makes this possible?"
+  },
+  {
+   "id": "ds-ch4:HARgNDm_",
+   "type": "mc",
+   "q": "<p>(Quiz 4) How can you limit the network traffic of flooding an update across a network of nodes?</p>\n",
+   "level": 1,
+   "solution": "<p>Probabilistic flooding: each node forwards with probability <span class=\"tex\">p &lt; 1</span>, trading a small chance of missing nodes for far fewer messages. (A <abbr title=\"time to live\">TTL</abbr> (time to live) also limits it.)</p>\n",
+   "choices": [
+    "Use a message broker with queuing",
+    "Use the Berkeley sockets interface",
+    "Synchronize after request processing",
+    "Forward each message only with some probability less than 1"
+   ],
+   "answer": 3,
+   "qText": "(Quiz 4) How can you limit the network traffic of flooding an update across a network of nodes?"
+  },
+  {
+   "id": "ds-ch4:VPAW4UpZ",
+   "type": "mc",
+   "q": "<p>(Quiz 4) True or false: an overlay path between two nodes may cross more physical links than the shortest physical path between them.</p>\n",
+   "level": 1,
+   "solution": "<p>Overlay neighbors can be far apart physically, so an overlay hop can cost several physical hops. That&#39;s what stretch (relative delay penalty) and link stress measure.</p>\n",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "answer": 0,
+   "qText": "(Quiz 4) True or false: an overlay path between two nodes may cross more physical links than the shortest physical path between them."
+  },
+  {
+   "id": "ds-ch4:d_VOmsSp",
+   "type": "mc",
+   "q": "<p>(Quiz 4) A colleague&#39;s epidemic multicast code applies deletions immediately and forgets the item. Why is that suspicious?</p>\n",
+   "level": 2,
+   "solution": "<p>Once the item is gone, an older copy arriving by gossip looks like new data and gets re-spread. Keep a <strong>death certificate</strong> (a record that it was deleted) and spread that instead.</p>\n",
+   "choices": [
+    "A late, out-of-order update can arrive and bring the deleted data back",
+    "A user might see the deletion, corrupting data",
+    "A node might be down, so the deletion isn&#39;t visible"
+   ],
+   "answer": 0,
+   "qText": "(Quiz 4) A colleague's epidemic multicast code applies deletions immediately and forgets the item. Why is that suspicious?"
+  },
+  {
+   "id": "ds-ch4:QTfKGImV",
+   "type": "mc",
+   "q": "<p>(Quiz 4) Which is a real difference between a local and a remote procedure call? (Quiz 4 had two correct answers; one is listed.)</p>\n",
+   "level": 1,
+   "solution": "<p>No shared memory, so pointers are invalid remotely. The other correct answer: the machines may represent data differently (big- vs little-endian), so the message must be interpreted consistently. Remote calls can also fail because of the network, not just the function.</p>\n",
+   "choices": [
+    "The destination can&#39;t run the function because it has no stack",
+    "Pointers from the caller&#39;s memory mean nothing on the other machine",
+    "A remote call fails only when the called function fails",
+    "Remote calls can&#39;t return values"
+   ],
+   "answer": 1,
+   "qText": "(Quiz 4) Which is a real difference between a local and a remote procedure call? (Quiz 4 had two correct answers; one is listed.)"
+  }
+ ],
+ "text": "Processes on different machines share no memory, so everything they do together happens by sending messages . This chapter covers the main ways of dressing that up: Remote procedure call (RPC) makes a message exchange look like an ordinary function call. Message-oriented communication exposes the messages directly. It can be transient (the message is lost if the receiver isn't running) or persistent (a queue holds it until the receiver is ready). Multicast and gossip get one message to many receivers efficiently, including the \"rumor spreading\" trick that reaches almost everyone in a logarithmic number of rounds. Lab 1 lives here: a line-based TCP protocol first, then the same five operations over REST on HTTP. The module objectives also include what a client can conclude when a call gets no answer (book 8.3.2), so that section is covered here even though it's in Chapter 8. Foundations Layered protocols The OSI reference model has seven layers: # Layer Does 7 Application Application protocols (HTTP, FTP…) 6 Presentation Data representation and encoding 5 Session Dialog control, synchronization 4 Transport End-to-end delivery between processes: TCP (reliable byte stream, connection-oriented) and UDP (unreliable datagrams, connectionless) 3 Network Routing packets across networks (IP) 2 Data link Frames between directly connected machines, error detection 1 Physical Bits on the wire In practice (the Internet model) layers 5–7 are one application layer. The book adds a middleware layer between the application and transport layers: general-purpose protocols that many applications need, like communication (RPC, messaging), naming, security, replication and commit protocols. Types of communication Two independent choices: Persistent vs transient. Persistent: the middleware stores the message until it's delivered, so the receiver needn't be running (email). Transient: the message is kept only while sender and receiver are running, and is dropped if it can't be delivered (a phone call, a plain TCP/UDP exchange). Asynchronous vs synchronous. Asynchronous: the sender continues right after submitting. Synchronous: the sender blocks until one of three points: at request submission: the middleware has taken the message; at request delivery: the receiver has received it; after request processing: the receiver has processed it and replied. That's classic client–server and RPC. Typical pairings Client–server over TCP and RPC are transient + synchronous (after processing) . Email and message queues are persistent + asynchronous . UDP datagrams are transient + asynchronous . Remote procedure call (RPC) The idea: let a process call a procedure on another machine as if it were local . Hiding the message exchange gives access transparency. The ten steps The client procedure calls the client stub normally. The client stub builds a message ( marshals the parameters) and calls the local OS. The client's OS sends the message to the remote OS. The remote OS gives the message to the server stub . The server stub unmarshals the parameters and calls the server procedure. The server does the work and returns the result to its stub. The server stub marshals the result into a message and calls its OS. The server's OS sends the message to the client's OS. The client's OS gives the message to the client stub. The client stub unmarshals the result and returns it to the caller. Parameter passing: why it's not really local Representation differs. Machines may use different byte orders : little-endian (x86, ARM usually) stores the least significant byte first; big-endian (network byte order) stores the most significant byte first. Integers, character sets and floating-point formats must be converted to an agreed wire format. That's what marshaling does. No shared address space. Pointers and references mean nothing on the other machine. The usual fix is copy/restore : copy the referenced data into the message, let the server work on the copy, and copy the result back. It works for simple arrays; it breaks for aliased or linked structures. Global variables can't be shared at all. So full access transparency is impossible without a new construct. The slides' answer is a remote reference : a value that names remote data uniformly and can itself be passed as an RPC parameter. A client stub can serve as one; Java RMI passes stubs this way. Worked example Endianness bug A little-endian machine sends the 32-bit integer 5 as bytes 05 00 00 00 . A big-endian receiver reads the bytes without converting them. What value does it see? Show solution It reads 05 00 00 00 as most-significant-byte first: 5 \\times 2^{24} = 83{,}886{,}080 . That's why protocols fix a wire byte order (network order = big-endian). Java's DataOutputStream.writeInt always writes big-endian. RPC in practice An interface definition language (IDL) describes procedures and parameter types. A compiler generates client and server stubs from it (gRPC with Protocol Buffers, classic DCE and Sun RPC). Language-based support: the language itself knows about remote objects, e.g., Java RMI (Remote Method Invocation), where the stub and skeleton come from the remote interface. Binding: the client must find the server machine (via a directory or naming service) and the end point (port) on it (via a local daemon or registry, like the RMI registry). Variations Variation Client behavior Synchronous RPC Blocks until the result arrives Asynchronous RPC Continues as soon as the server acknowledges receipt (useful when there's no result, e.g., \"start this job\") Deferred synchronous RPC Two asynchronous calls: the client continues, and the server later calls the client back with the result (or the client polls) One-way RPC Doesn't even wait for the ack. Faster, but the client has no idea whether the request arrived Multicast RPC Sends the same call to several servers (replicas, or splitting work) and collects results: first, all, or a majority. The slides' examples are search engines, parallel databases and big-data systems (Hadoop, Spark, BigQuery, Snowflake) When a call gets no answer (book 8.3.2) A local call either returns or crashes the program. A remote call can fail in five distinct ways: The client can't locate the server (it's down, or the interface version doesn't match). The request is lost . The server crashes , either before executing the request or after executing it but before replying. The reply is lost . The client crashes , leaving an orphan computation running on the server. The hard part: after a timeout , cases 2, 3 and 4, plus \"the server is just slow,\" all look exactly the same to the client. It cannot tell whether the operation ran . That's Lab 0's lesson that slow and dead look alike, applied to one call. Semantics How Guarantee Risk At-least-once Keep retrying until a reply arrives Ran one or more times Duplicates: a retried \"deposit 10\" may add 20 At-most-once Give up and report failure; or retry with a request ID so the server can drop duplicates and resend its cached reply Ran zero or one time The client may never learn whether it ran Exactly-once — — Impossible in general if the server can crash: it can't atomically \"do the work\" and \"record that it was done\" Idempotent operations make at-least-once safe: running one twice has the same effect as once ( PUT /kv/k with a value, GET , DELETE ). Non-idempotent ones ( append , deposit , a POST that creates) need request IDs and duplicate filtering. Java RMI in one screen java Copy // shared interface public interface KvStore extends Remote { String get (String key) throws RemoteException; void put (String key, String value) throws RemoteException; } // server KvStoreImpl impl = new KvStoreImpl (); // implements KvStore KvStore stub = (KvStore) UnicastRemoteObject.exportObject(impl, 0 ); // skeleton side LocateRegistry.createRegistry( 1099 ).rebind( \"kv\" , stub); // binding // client KvStore kv = (KvStore) LocateRegistry.getRegistry( \"kvnode\" , 1099 ).lookup( \"kv\" ); // proxy kv.put( \"a\" , \"1\" ); // looks local Every remote method must declare RemoteException . That's the language admitting that a remote call can fail in ways a local call can't. Message-oriented communication Transient messaging with sockets A socket is a communication end point that an application reads from and writes to, and the OS turns that into transport-level traffic. The Berkeley socket primitives: Primitive Meaning Who socket Create a new end point both bind Attach a local address (IP, port) server listen Announce willingness to accept connections (set up a queue) server accept Block until a connection request arrives; return a new socket for it server connect Actively try to establish a connection client send / receive Send or receive data over the connection both close Release the connection both Server: socket → bind → listen → accept → (receive/send)* → close . Client: socket → connect → (send/receive)* → close . TCP is a byte stream, not a message stream One send of 100 bytes may arrive as two reads of 60 and 40, and two small sends may arrive as one read. You must frame messages yourself : one command per line ( BufferedReader.readLine() ), or a length prefix ( DataOutputStream.writeInt(len) then the bytes). UDP is the opposite: each datagram arrives whole or not at all, but it can be lost, duplicated or reordered , and it has a maximum size. Advanced transient messaging ZeroMQ: sockets with built-in patterns : request–reply, publish–subscribe, and pipeline (push–pull). It adds asynchrony and many-to-many connections while staying transient. MPI (Message Passing Interface): for high-performance computing on clusters. Explicit primitives for buffered, blocking, synchronous and non-blocking sends ( MPI_send , MPI_bsend , MPI_ssend , MPI_isend , MPI_recv , MPI_irecv …). It assumes a fast, reliable network and groups of processes. Persistent messaging: message-queuing systems A message-queuing system (message-oriented middleware, MOM) gives each application a queue. Messages are stored until the receiver fetches them, so sender and receiver are decoupled in time . Neither needs to be running when the other is: Sender Receiver Works? running running yes (like transient) running passive yes: the message waits in the queue passive running yes: the receiver reads older messages passive passive yes: the message sits in the system The queue interface: Primitive Meaning PUT Append a message to a specified queue GET Block until the queue is non-empty, then remove the first message POLL Check for a message and remove the first one; never block NOTIFY Install a handler to be called when a message is put in the queue Architecture: applications talk to a local queue manager . Queue managers forward messages to each other, possibly through relays (routers), using an addressing scheme that maps queue names to network locations. Message brokers handle heterogeneity: they convert between message formats, apply routing rules , and often provide publish–subscribe on top. This is the \"broker\" from the 2N -vs- N(N-1) argument in Chapter 2. Example: AMQP (Advanced Message Queuing Protocol) was meant to do for messaging what TCP did for networks: one protocol with many interoperable implementations. In the slides' (and book's) model, a client sets up a stable connection to a queue manager. The connection is a container for several, possibly short-lived, one-way channels . Two one-way channels can form a session . A link is like a socket: it keeps the state of message transfers and attaches to a node , typically a queue. Messages flow over links into and out of the queues. (RabbitMQ's older AMQP 0-9-1 also says \"channel,\" but there a channel is two-way , multiplexed inside a connection, and the model adds exchanges and bindings for routing. Use the slides' one-way-channel wording on the exam.) Products: RabbitMQ (native AMQP, written in Erlang, broker/exchange-based) and Apache ActiveMQ (natively JMS, the Java Message Service, with AMQP through a plugin; written in Java; the slides call its style \"more traditional peer-to-peer,\" which JMS itself calls point-to-point queues, alongside publish-subscribe topics). Multicast communication Sending the same data to many receivers. Broadcast sends to every node on the network, whether it cares or not. It works on a local network, but routers don't forward it across the Internet, and it wastes work on uninterested nodes. Multicast sends only to the members of a group who asked for it. Network-level (IP) multicast exists but is rarely enabled across the Internet, so distributed systems build it at the application level. Application-level tree-based multicast Network-level IP multicast is rarely available across the Internet, so nodes build an overlay tree and forward along it. Two quality measures: Link stress: how often a single multicast message crosses the same physical link . Overlay links map to physical paths that can overlap, so ideally this is 1. Stretch (relative delay penalty, RDP): delay from source to a node along the overlay tree , divided by the delay along the direct network path . Ideally close to 1. Building an efficient tree means trading tree cost against stretch and link stress. Flooding Each node forwards a message to all its neighbors except the one it came from, and ignores duplicates it has already seen. It's robust and simple. It costs roughly one message per edge per direction, so about 2|E| at worst. It's used in unstructured overlays, often limited by a TTL or by forwarding only with some probability (probabilistic flooding). Gossip-based dissemination (epidemic protocols) Model data spreading like a disease. A node is: Infected: has the update and spreads it. Susceptible: hasn't seen it yet. Removed: has it but no longer spreads it. Anti-entropy: in each round, every node picks a random partner and they exchange updates: push: send my updates to the partner. Slow at the end, because few susceptible nodes are left to find. pull: fetch the partner's updates. Fast at the end. push–pull: both. It spreads an update to all N nodes in O(\\log N) rounds. Rumor spreading (gossiping): an infected node keeps contacting random nodes, but when it contacts one that already has the update, it stops spreading with probability 1/k . It's cheap, but not guaranteed to reach everyone. The fraction s of nodes that never hear the rumor satisfies s = e^{-(k+1)(1-s)} For k = 4 , s \\approx 0.007 : fewer than 1% miss it. Combine it with occasional anti-entropy to catch the rest. Two notations for the stop probability The slides write the stop probability as p_{stop} ; some sources (and these notes, above) write it as 1/k . So k = 1/p_{stop} and the equation reads s = e^{-(1/p_{stop} + 1)(1-s)} . Their table for 10,000 nodes: 1/p_{stop} 1 2 3 4 5 6 7 s 0.2032 0.0595 0.0198 0.0070 0.0025 0.0009 0.0003 nodes missed 2032 595 198 70 25 9 3 A node keeps spreading as long as it keeps finding nodes that haven't heard; p_{stop} only applies when it contacts one that already has the rumor. Even at 7, three nodes miss out, so rumor spreading alone can't guarantee everyone gets the update. Deleting data is the awkward case: a plain delete looks like \"no data,\" and gossip re-spreads the old copy. The fix is a death certificate , a special update saying \"this item is deleted.\" It spreads like any update and is garbage-collected later. Access transparency Hiding the differences between using something locally and using it over the network (including how each machine represents data), so code uses it the same way either way. RPC (remote procedure call) aims for it but can't fully reach it, because pointers and global variables don't carry over to another machine. ACK (acknowledgment) A short reply that means \"I got your message.\" It confirms the message arrived, not that the work is done. ActiveMQ (Apache ActiveMQ) A message-queuing product written in Java. It is built around JMS (Java Message Service), supports AMQP (Advanced Message Queuing Protocol) through a plugin, and offers point-to-point queues plus publish–subscribe topics. AMQP (Advanced Message Queuing Protocol) An open standard for talking to message queues, meant to do for messaging what TCP (Transmission Control Protocol) did for networking, so products from different makers can work together. In the slides' model, a client's connection holds one-way channels, two channels form a session, and links attach to nodes (usually queues). Anti-entropy A gossip method in which, every round, each node picks a random partner and the two exchange updates so their data ends up matching. It comes in three flavors, push, pull and push–pull. ARM (Advanced RISC Machines) A family of processor chips used in most phones and many newer laptops (RISC means reduced instruction set computer, a chip design with simple instructions). Like x86, the chip family in most personal computers, these chips usually store numbers little-endian. Asynchronous communication The sender hands off the message and goes right back to its own work, without waiting for any reply or confirmation. Asynchronous RPC An RPC (remote procedure call) where the client waits only for the server's ACK (acknowledgment) that the request arrived, then carries on without waiting for a result. Useful when there's nothing to return, like \"start this job.\" At-least-once semantics A guarantee that a remote operation runs one or more times, achieved by retrying until a reply arrives. The risk is duplicates, because a retry can repeat work whose reply was simply lost. At-most-once semantics A guarantee that an operation runs zero or one times, never twice. The client either gives up and reports failure, or retries with a request ID (identifier) so the server can drop duplicates; either way the client may never learn whether it ran. Big-endian Storing a multi-byte number with its most significant (\"biggest\") byte first. It is network byte order, the standard order for numbers sent over a network. Binding Two meanings on this page. In RPC (remote procedure call), binding is how a client finds its server, first the machine (through a directory service) and then the port on it (through a daemon or registry). In RabbitMQ's version of AMQP (Advanced Message Queuing Protocol), a binding is a routing rule linking an exchange to a queue. Broadcast Sending a message to every node on the local network, whether it wants it or not. It wastes effort on uninterested nodes, and the devices that connect networks together don't pass broadcasts on across the Internet. Byte order (endianness) The order in which a machine stores the bytes of a number that takes up several bytes. Machines disagree (little-endian vs big-endian), so numbers sent between them must be converted to one agreed order. Byte stream A continuous flow of bytes with no built-in message boundaries. TCP (Transmission Control Protocol) delivers the bytes in order, but how they get grouped into reads is arbitrary, so you have to frame messages yourself. Channel (AMQP) In the slides' AMQP (Advanced Message Queuing Protocol) model, a one-way, possibly short-lived lane for messages inside a connection. In RabbitMQ's older AMQP (Advanced Message Queuing Protocol) 0-9-1, a channel is two-way instead; use the one-way wording on the exam. Client stub Code on the client's side that stands in for the remote procedure. Your program calls it like a normal function; it marshals the arguments into a message, sends it, waits, and unmarshals the reply into a return value. Connection (AMQP) In the slides' AMQP (Advanced Message Queuing Protocol) model, the stable, long-lived network connection a client sets up to a queue manager. It acts as a container for several one-way channels. Copy/restore How RPC (remote procedure call) handles a pointer parameter. The data it points to is copied into the message, the server works on its copy, and the result is copied back over the original. It works for simple arrays but breaks for linked structures (like trees) or two parameters pointing at the same data. Daemon A background program that runs all the time on a machine, waiting to provide a service. In RPC (remote procedure call) binding, a daemon on the server machine tells clients which port a service is using. Datagram One self-contained message sent by UDP (User Datagram Protocol). It arrives whole or not at all, but it can be lost, duplicated or arrive out of order, and it has a maximum size. DCE (Distributed Computing Environment) A classic, older RPC (remote procedure call) system, like Sun RPC from Sun Microsystems. In both, an IDL (interface definition language) compiler generates the client and server stubs. Death certificate A special gossip update that says \"this item was deleted.\" Without it, a deleted item just looks missing and gossip would re-spread the old copy; the certificate spreads like any update and is cleaned up later. Decoupled in time Sender and receiver don't need to be running at the same moment. A message queue holds the message until the receiver is ready, so either side can be down while the other works. Deferred synchronous RPC An RPC (remote procedure call) split into two asynchronous steps. The client sends the request and carries on; later the server calls the client back with the result, or the client checks back for it. Directory service (naming service) A lookup service that maps a name to where something is on the network, like a phone book. In RPC (remote procedure call) binding, the client asks it which machine runs the server. End point The exact address where a process receives messages, made of a machine's address plus a port number. A socket is a program's handle on an end point. Exactly-once semantics The ideal guarantee that an operation runs exactly one time. It's impossible in general when the server can crash, because the server can't do the work and record that it did it as one all-or-nothing step. Exchange (RabbitMQ) In RabbitMQ's AMQP (Advanced Message Queuing Protocol) 0-9-1 model, the part that receives incoming messages and decides, using bindings, which queues they go to. The slides' AMQP (Advanced Message Queuing Protocol) model doesn't include it. Flooding Each node forwards a new message to all its neighbors except the one it came from, and ignores copies it has already seen. It's simple and robust but costs about one message per connection in each direction, so it is often limited by a TTL (time to live) or by forwarding only with some probability. Framing Marking where one message ends and the next begins, because a TCP (Transmission Control Protocol) byte stream doesn't do it for you. The two usual ways are one message per line, or sending each message's length before it. FTP (File Transfer Protocol) An old protocol for copying files between machines. The OSI (Open Systems Interconnection) table lists it as an application-layer (layer 7) example. Gossip (epidemic protocols) Spreading an update the way a rumor or a disease spreads, with each node repeatedly passing it to randomly chosen other nodes. It needs no central coordinator and reaches (nearly) every node quickly; the page also uses \"gossiping\" for rumor spreading specifically. gRPC A modern open-source RPC (remote procedure call) system that started at Google. You describe your procedures in Protocol Buffers, its IDL (interface definition language), and a compiler generates the client and server stubs. HPC (high-performance computing) Running heavy calculation jobs, like weather simulations, on clusters of many tightly connected computers working together. MPI (Message Passing Interface) is its standard way of sending messages. HTTP (Hypertext Transfer Protocol) The request–reply protocol the web runs on, at the application layer on top of TCP (Transmission Control Protocol). A client sends a method (like GET or PUT) and a path, and the server answers with a status code and a body. Idempotent An operation is idempotent if doing it twice has the same effect as doing it once. That makes it safe to retry after a timeout, even if the first attempt secretly ran. IDL (interface definition language) A small, programming-language-neutral language for writing down each remote procedure's name, parameters and types. A compiler turns the IDL (interface definition language) file into client and server stubs. Infected In gossip, a node that has the update and is actively spreading it. IP (Internet Protocol) The network-layer protocol ( OSI , Open Systems Interconnection, layer 3) that gives machines addresses and routes chunks of data, called packets, across networks to them. TCP (Transmission Control Protocol) and UDP (User Datagram Protocol) run on top of it. JMS (Java Message Service) A standard Java programming interface for sending and receiving messages through message-queuing systems. It offers point-to-point queues and publish–subscribe topics, and ActiveMQ is built around it. KV (key-value) Short for key-value. A key-value store saves pairs and looks each value up by its key, like a Java HashMap that lives on a server. Latency The delay between sending something and it arriving (or getting the response back). It's never zero over a network, which is one reason a remote call isn't like a local one. Link (AMQP) In the slides' AMQP (Advanced Message Queuing Protocol) model, something like a socket. It keeps track of the state of message transfers and attaches to a node, usually a queue; messages flow over links into and out of queues. Link stress In application-level multicast, how many times one message crosses the same physical network link. Overlay connections can share physical paths, so copies can pile up; ideally it's 1. Little-endian Storing a multi-byte number with its least significant (\"smallest\") byte first. The x86 chips in most personal computers, and most phone chips, work this way. Marshaling Packing a call's parameters (or its result) into a message in an agreed, machine-independent format, converting things like byte order and character encoding. Unmarshaling is the reverse, turning the message back into normal values on the other side. Message broker A middleman in a message-queuing system that converts between applications' message formats, routes messages by rules, and often offers publish–subscribe. It's the broker from Chapter 2, where each application only needs to translate to and from the broker instead of to every other application. Message-queuing system Middleware that gives each application a queue (a waiting line for messages) and stores messages until the receiver takes them. That makes communication persistent and decouples sender and receiver in time; it's also called MOM (message-oriented middleware). Middleware A software layer between applications and the network that provides general services many distributed applications need, such as RPC (remote procedure call), messaging, naming, security and replication. The book adds it as its own layer between the application and transport layers. MOM (message-oriented middleware) Another name for a message-queuing system, middleware built around storing and forwarding messages through queues. MPI (Message Passing Interface) A standard set of message-sending functions for HPC (high-performance computing) programs running on clusters. It has separate calls for buffered, blocking, synchronous and non-blocking sends, and assumes a fast, reliable network. Multicast Sending one message to just the members of a group who asked for it, rather than to everyone (broadcast). Network-level IP (Internet Protocol) multicast is rarely enabled across the Internet, so distributed systems usually build it at the application level. Multicast RPC Sending the same RPC (remote procedure call) to several servers at once and collecting answers, taking the first, all of them, or a majority. It's used to query replicas or split up work. Node One computer, or one running program, that takes part in a distributed system. It has its own memory and can reach the others only by sending messages. (In AMQP , the Advanced Message Queuing Protocol, a node is instead what a link attaches to, usually a queue.) One-way RPC An RPC (remote procedure call) where the client sends the request and doesn't wait for anything, not even an ACK (acknowledgment). It's the fastest variant, but the client can't know whether the request arrived. Orphan Work still running on a server for a client that has crashed, so nobody is waiting for the result. OS (operating system) The core software that manages a machine's hardware and runs its programs. In RPC (remote procedure call), the stubs hand messages to the OS (operating system), which actually sends them over the network. OSI (Open Systems Interconnection) model A reference model that splits networking into seven layers, each building on the one below. Bottom to top: physical, data link, network, transport, session, presentation, application. In practice (the Internet model) the top three are merged into one application layer. Overlay network A virtual network that nodes build on top of the real one. Each overlay connection is really a path through many physical cables and devices. Application-level multicast arranges nodes in an overlay tree and forwards messages along it. Persistent communication The middleware stores the message until it is delivered, so the receiver doesn't need to be running when it is sent. Point-to-point A queue style where each message goes to exactly one receiver, unlike publish–subscribe, where every subscriber gets a copy. It's JMS 's (Java Message Service's) name for what the slides call ActiveMQ's \"more traditional peer-to-peer\" style. Port A number that identifies one program's \"mailbox\" on a machine, so many networked programs can share one machine address. Primitive One of the basic built-in operations an interface offers, from which everything else is built. Protocol An agreed set of rules for how programs talk, covering what messages look like, what order they come in, and how each side responds. Publish–subscribe Senders publish messages to a topic without knowing who will read them, and every receiver that subscribed to that topic gets a copy. Pull In anti-entropy gossip, a node asks its random partner for updates it doesn't have. It's fast near the end, because the few nodes still missing the update keep asking and almost always ask one that has it. Push In anti-entropy gossip, a node sends its updates to a random partner. It's slow near the end, because most partners already have the update and the few that don't are rarely picked. Push–pull Anti-entropy gossip in which the two partners both send and fetch updates. It's the best of the three and spreads an update to all N nodes in O(log N) rounds. Queue manager The program that holds message queues and that applications talk to on their own machine. Queue managers pass messages to one another, possibly through relays, until they reach the destination queue. RabbitMQ A popular message broker written in the Erlang programming language. It speaks AMQP (Advanced Message Queuing Protocol) natively and routes messages through exchanges and bindings. RDP (relative delay penalty) Another name for stretch, the ratio of a message's delay along the overlay tree to its delay along the direct network path. Relay A queue manager in the middle of the route that just forwards messages toward their destination, like a mail sorting center. Remote reference A value that names data on another machine in a way every machine understands, and that can itself be passed as an RPC (remote procedure call) parameter. It's the slides' answer to pointers being meaningless remotely; a client stub can serve as one, as in Java RMI (Remote Method Invocation). Removed In gossip, a node that has the update but has stopped spreading it. Replica One of several copies of the same data or service, each kept on a different node, for reliability or speed. Request ID (request identifier) A unique number the client attaches to each request so the server can recognize a retry, skip re-running it, and resend the reply it saved. It makes retrying safe even for operations that aren't idempotent. REST (Representational State Transfer) A style of web interface over HTTP (Hypertext Transfer Protocol) where each piece of data has its own path and you act on it with standard methods. In this course's slides, POST creates, PUT modifies, GET reads and DELETE removes (the textbook swaps POST and PUT). RMI (Remote Method Invocation) Java's built-in way to call methods on objects in another program. The server registers a stub in the RMI (Remote Method Invocation) registry, the client looks it up and calls it like a local object, and every remote method must declare RemoteException. RPC (remote procedure call) Calling a function that runs on another machine as if it were a normal local call. Stubs on both sides hide the messaging, but failures and the lack of shared memory mean it's never fully like a local call. Rumor spreading A gossip variant where an infected node keeps telling random nodes, but each time it reaches one that already knows, it stops with probability 1/k (the slides call this p_stop). It's cheap, but a small fraction never hears, so it's paired with occasional anti-entropy. Server stub Code on the server's side that receives the request message, unmarshals the parameters, calls the real procedure, and marshals the result into a reply. Java RMI (Remote Method Invocation) calls it the skeleton. Session (AMQP) In the slides' AMQP (Advanced Message Queuing Protocol) model, a pair of one-way channels used together, giving two-way communication. Socket A program's end of a network connection, which it reads from and writes to much like a file, while the OS (operating system) turns that into network traffic. The standard calls (socket, bind, listen, accept, connect, send, receive, close) are the Berkeley socket primitives. Stretch The delay from the source to a node along the overlay tree, divided by the delay along the direct network path. It measures how much the overlay slows delivery; ideally it's close to 1. Susceptible In gossip, a node that hasn't received the update yet. Synchronous communication The sender waits (blocks) after sending until one of three points: the middleware has accepted the message (submission), the receiver has it (delivery), or the receiver has processed it and replied (after processing). RPC (remote procedure call) waits until after processing. TCP (Transmission Control Protocol) The transport-layer protocol that sets up a connection and then gives two programs a reliable, ordered byte stream. Lost data is resent automatically, but message boundaries aren't kept, so you must frame messages. Timeout Giving up on waiting for a reply after a set time. After an RPC (remote procedure call) times out, the client can't tell whether the request was lost, the server crashed, the reply was lost, or the server is just slow. Transient communication The message is kept only while sender and receiver are both running, and is dropped if it can't be delivered right then. Transport layer OSI (Open Systems Interconnection) layer 4, which carries data end to end between processes on different machines. Its two main protocols are TCP (Transmission Control Protocol) and UDP (User Datagram Protocol). TTL (time to live) A counter on a message that goes down by one each time the message is forwarded; at zero the message is thrown away. In flooding it keeps messages from spreading forever. UDP (User Datagram Protocol) A transport-layer protocol that sends individual datagrams with no connection setup and no delivery guarantee. Each one arrives whole or not at all, but it may be lost, duplicated or reordered. Wire format The agreed byte-by-byte layout of data as it travels over the network, which both sides convert to and from. Marshaling turns native values into the wire format. ZeroMQ A messaging library that upgrades plain sockets with built-in patterns (request–reply, publish–subscribe, and pipeline, also called push–pull) and many-to-many connections. It stays transient, so nothing is stored if the receiver isn't there.",
+ "sheetText": "OSI : physical · data link · network · transport ( TCP stream, reliable; UDP datagrams) · session · presentation · application. The middleware layer sits between application and transport. Persistent (stored until delivered: email, queues) vs transient (lost if not deliverable: phone, sockets). Asynchronous vs synchronous at: (1) submission, (2) delivery, (3) after processing ( RPC ). RPC steps: client → client stub (marshal) → OS → network → OS → server stub (unmarshal) → server → back the same way. Issues: byte order (little vs big endian, network order = big), no pointers ( copy/restore , or remote references ), no globals. No answer? Can't locate · request lost · server crash before/after executing · reply lost · client crash (orphan). After a timeout the client can't tell if it ran. At-least-once (retry; duplicates) · at-most-once (request IDs , dedupe; may not run) · exactly-once impossible in general. Idempotent ops (PUT, GET, DELETE) are safe to retry. IDL → generated stubs. Binding: directory service (machine) + daemon/registry (port). Variants: async (continue after ack), deferred synchronous (callback later), one-way (no ack), multicast RPC . Sockets: server socket → bind → listen → accept → recv/send → close; client socket → connect → send/recv → close. TCP = byte stream → frame your messages (lines or length prefix). UDP : whole datagrams, may be lost/duplicated/reordered. ZeroMQ (req–rep, pub–sub, pipeline) · MPI ( HPC ; bsend/ssend/isend…). Message queues (persistent, time-decoupled): PUT · GET (blocks) · POLL (never blocks) · NOTIFY (handler). Queue managers + relays. Broker converts formats, routes by rules, pub-sub. AMQP : connection (stable) ⊃ one-way channels; 2 channels = a session; a link ≈ a socket with transfer state, attached to a node (queue). RabbitMQ = native AMQP (Erlang, broker/exchange); ActiveMQ = JMS -native (Java). (0-9-1 channels are two-way, plus exchanges and bindings.) Multicast: overlay tree; link stress = copies of a message on one physical link; stretch = overlay delay / direct delay. Flooding: forward to all but the sender; ≈ one message per edge per direction. Gossip: infected / susceptible / removed. Anti-entropy push, pull, push–pull ⇒ O(\\log N) rounds . Rumor spreading: stop with prob. p_{stop} = 1/k when contacting an already-infected node; ignorant fraction s = e^{-(k+1)(1-s)} ( k=4 \\Rightarrow s\\approx0.007 ; of 10,000 nodes, k = 1, 2, 3 miss 2032, 595, 198). Deletions use death certificates .",
+ "course": "ds"
+}

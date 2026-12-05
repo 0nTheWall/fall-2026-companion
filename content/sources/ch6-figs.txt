@@ -1,0 +1,272 @@
+# Figures for the CS 450 Chapter 6 (Naming) teaching page.
+# Run: python3 ch6-figs.py  -> writes ch6-figs.out, one figure per line (paste each line into 06-ds-ch6.md).
+import math
+SVG = 'width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit'
+TXT = 'fill:var(--muted);font-size:13px'
+INK = 'fill:var(--body);font-size:13px'
+INKB = 'fill:var(--ink);font-size:13px;font-weight:700'
+ACC = 'fill:var(--ds-ink);font-size:13px;font-weight:700'
+def f(x): return f'{x:.1f}'
+
+def marker(mid, color):
+    return (f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            f'<path d="M0,1 L10,5 L0,9 Z" style="fill:{color}"/></marker>')
+
+def box(x, y, w, h, lines, kind='plain', rx=8):
+    st = {'plain': 'fill:var(--surface);stroke:var(--rule);stroke-width:1.2',
+          'acc': 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.4',
+          'sunk': 'fill:var(--raise);stroke:var(--rule);stroke-width:1'}[kind]
+    out = f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" rx="{rx}" style="{st}"/>'
+    n = len(lines); cy = y + h / 2 - (n - 1) * 8.5
+    for i, (t, s) in enumerate(lines):
+        out += f'<text x="{f(x + w / 2)}" y="{f(cy + i * 17 + 4.5)}" text-anchor="middle" style="{s}">{t}</text>'
+    return out
+
+def arrow(x1, y1, x2, y2, mid, color='var(--ds)', w=1.8, dash=None, curve=0):
+    d = f' stroke-dasharray:{dash};' if dash else ''
+    if curve:
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1
+        cx, cy = mx - dy / L * curve, my + dx / L * curve
+        return f'<path d="M{f(x1)},{f(y1)} Q{f(cx)},{f(cy)} {f(x2)},{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}fill:none"/>'
+    return f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}"/>'
+
+def badge(x, y, n, color='var(--ds)'):
+    return (f'<circle cx="{f(x)}" cy="{f(y)}" r="9" style="fill:{color}"/>'
+            f'<text x="{f(x)}" y="{f(y + 4.3)}" text-anchor="middle" style="fill:var(--surface);font-size:11.5px;font-weight:700">{n}</text>')
+
+def figure(svg, cap, label, vb):
+    return (f'<figure class="fig" style="margin:22px 0"><svg viewBox="{vb}" role="img" aria-label="{label}" style="{SVG}">{svg}</svg>'
+            f'<figcaption style="font-size:13px;color:var(--muted);margin-top:6px">{cap}</figcaption></figure>')
+
+figs = {}
+
+# ---------- Figure 1: name -> identifier -> address ----------
+s = '<defs>' + marker('c6f1a', 'var(--ds)') + '</defs>'
+s += box(10, 40, 150, 62, [('Human-friendly name', TXT), ('kvnode', INKB)])
+s += box(225, 40, 150, 62, [('Identifier', TXT), ('container 3f9c2e…', INKB)], 'acc')
+s += box(440, 40, 150, 62, [('Address', TXT), ('172.18.0.5:8080', INKB)])
+s += arrow(162, 71, 222, 71, 'c6f1a'); s += arrow(377, 71, 437, 71, 'c6f1a')
+s += f'<text x="192" y="28" text-anchor="middle" style="{ACC}">naming service</text>'
+s += f'<text x="407" y="28" text-anchor="middle" style="{ACC}">location service</text>'
+s += f'<text x="85" y="128" text-anchor="middle" style="{TXT}">for people;</text><text x="85" y="145" text-anchor="middle" style="{TXT}">may change or be shared</text>'
+s += f'<text x="300" y="128" text-anchor="middle" style="{TXT}">for machines;</text><text x="300" y="145" text-anchor="middle" style="{TXT}">one entity, never reused</text>'
+s += f'<text x="515" y="128" text-anchor="middle" style="{TXT}">where it is right now;</text><text x="515" y="145" text-anchor="middle" style="{TXT}">changes when it moves</text>'
+figs['f1'] = figure(s, 'Resolution usually runs in two steps. The left step rarely changes, so it can be cached heavily (structured naming, DNS). The right step changes whenever the entity moves, so it needs a mechanism built for updates (the flat-naming schemes in the next section).',
+                    'Three boxes left to right: human-friendly name kvnode, identifier, address 172.18.0.5 port 8080. A naming service maps the name to the identifier; a location service maps the identifier to the address.', '0 0 600 160')
+
+# ---------- Figure 2: Chord ring, fingers of node 1, lookup(26)@1 ----------
+N = [1, 4, 9, 11, 14, 18, 20, 21, 28]; M = 32
+cx, cy, R = 215, 215, 165
+def pos(k, r=R):
+    a = -math.pi / 2 + 2 * math.pi * k / M
+    return cx + r * math.cos(a), cy + r * math.sin(a)
+s = '<defs>' + marker('c6f2a', 'var(--ds)') + marker('c6f2b', 'var(--muted)') + '</defs>'
+s += f'<circle cx="{cx}" cy="{cy}" r="{R}" style="stroke:var(--rule);stroke-width:1.5"/>'
+for k in range(M):
+    x1, y1 = pos(k, R - 4); x2, y2 = pos(k, R + 4)
+    s += f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" style="stroke:var(--rule);stroke-width:1"/>'
+    if k not in N and k % 4 == 0 or k in (26,):
+        tx, ty = pos(k, R + 18)
+        s += f'<text x="{f(tx)}" y="{f(ty + 4)}" text-anchor="middle" style="{TXT}">{k}</text>'
+# finger chords from node 1 to 4 and 9 (dashed, muted); the finger to 18 is hop 1
+for tgt in (4, 9):
+    x1, y1 = pos(1, R - 8); x2, y2 = pos(tgt, R - 10)
+    s += arrow(x1, y1, x2, y2, 'c6f2b', 'var(--muted)', 1.2, '4 4')
+# lookup path 1 -> 18 -> 20 -> 21 -> 28 as straight chords; badges pushed toward the center
+path = [1, 18, 20, 21, 28]
+for i in range(len(path) - 1):
+    a, b = path[i], path[i + 1]
+    x1, y1 = pos(a, R - 9); x2, y2 = pos(b, R - 9)
+    s += arrow(x1, y1, x2, y2, 'c6f2a', 'var(--ds)', 2.4)
+    mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+    vx, vy = cx - mx, cy - my; L = math.hypot(vx, vy) or 1
+    push = 26 if (b - a) % M <= 3 else 0
+    s += badge(mx + vx / L * push, my + vy / L * push, i + 1)
+# key 26 marker
+kx, ky = pos(26, R)
+s += f'<rect x="{f(kx - 6)}" y="{f(ky - 6)}" width="12" height="12" transform="rotate(45 {f(kx)} {f(ky)})" style="fill:var(--surface);stroke:var(--ds);stroke-width:2"/>'
+# nodes
+for n in N:
+    x, y = pos(n)
+    s += f'<circle cx="{f(x)}" cy="{f(y)}" r="7" style="fill:var(--ds);stroke:var(--surface);stroke-width:2"/>'
+    tx, ty = pos(n, R + 22)
+    s += f'<text x="{f(tx)}" y="{f(ty + 4.5)}" text-anchor="middle" style="{INKB}">{n}</text>'
+# legend
+lx = 425
+s += f'<text x="{lx}" y="40" style="{INKB}">Ring m = 5 (positions 0–31)</text>'
+s += f'<circle cx="{lx + 7}" cy="64" r="7" style="fill:var(--ds)"/><text x="{lx + 22}" y="68" style="{INK}">node</text>'
+s += f'<rect x="{lx + 1}" y="85" width="12" height="12" transform="rotate(45 {lx + 7} 91)" style="fill:var(--surface);stroke:var(--ds);stroke-width:2"/><text x="{lx + 22}" y="95" style="{INK}">key 26</text>'
+s += f'<line x1="{lx}" y1="117" x2="{lx + 16}" y2="117" style="stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 4"/><text x="{lx + 22}" y="121" style="{INK}">fingers of node 1</text>'
+s += f'<text x="{lx + 22}" y="138" style="{TXT}">FT₁ = 4, 4, 9, 9, 18</text>'
+s += f'<line x1="{lx}" y1="160" x2="{lx + 16}" y2="160" style="stroke:var(--ds);stroke-width:2.4"/><text x="{lx + 22}" y="164" style="{INK}">lookup(26) from 1</text>'
+for i, (hop, why) in enumerate([('1 → 18', 'farthest finger ≤ 26'), ('18 → 20', 'fingers 20,20,28,28,4'), ('20 → 21', 'fingers 21,28,28,28,4'), ('21 → 28', '26 ∈ (21, 28]: done')]):
+    y = 196 + i * 40
+    s += badge(lx + 8, y - 4, i + 1)
+    s += f'<text x="{lx + 24}" y="{y}" style="{INKB}">{hop}</text><text x="{lx + 24}" y="{y + 17}" style="{TXT}">{why}</text>'
+s += f'<text x="{lx}" y="370" style="{INK}">Node 28 = succ(26)</text><text x="{lx}" y="387" style="{INK}">stores key 26.</text>'
+figs['f2'] = figure(s, 'The textbook ring. Each node stores the keys between its predecessor (exclusive) and itself (inclusive), so node 28 holds keys 22–28. Node 1&#39;s fingers (dashed) jump 1, 2, 4, 8 and 16 positions ahead. The lookup for key 26 jumps far first, then takes smaller and smaller steps, never passing 26.',
+                    'A ring of 32 positions with nodes 1, 4, 9, 11, 14, 18, 20, 21 and 28. Dashed fingers from node 1 go to 4, 9 and 18. The lookup for key 26 from node 1 goes 1 to 18 to 20 to 21 to 28.', '0 0 600 430')
+
+# ---------- Figure 3: Mobile IP triangle routing ----------
+s = '<defs>' + marker('c6f3a', 'var(--ds)') + marker('c6f3b', 'var(--muted)') + '</defs>'
+s += box(20, 150, 150, 58, [('Sender', INKB), ('in Seattle', TXT)])
+s += box(225, 20, 150, 58, [('Home agent', INKB), ('home network, Boston', TXT)], 'acc')
+s += box(430, 150, 150, 58, [('Mobile host', INKB), ('care-of address, Seattle', TXT)])
+s += arrow(110, 148, 250, 82, 'c6f3a'); s += badge(165, 108, 1)
+s += f'<text x="70" y="112" text-anchor="middle" style="{TXT}">to the home</text><text x="70" y="128" text-anchor="middle" style="{TXT}">address</text>'
+s += arrow(350, 82, 490, 148, 'c6f3a'); s += badge(435, 108, 3)
+s += f'<text x="530" y="112" text-anchor="middle" style="{TXT}">tunneled to the</text><text x="530" y="128" text-anchor="middle" style="{TXT}">care-of address</text>'
+s += arrow(270, 82, 140, 146, 'c6f3b', 'var(--muted)', 1.4, '5 4', curve=-18); s += badge(213, 133, 2, 'var(--muted)')
+s += arrow(174, 190, 426, 190, 'c6f3b', 'var(--muted)', 1.6, '5 4'); s += badge(300, 190, 4, 'var(--muted)')
+s += f'<text x="300" y="226" text-anchor="middle" style="{TXT}">later packets go direct, a few blocks instead of across the country twice</text>'
+figs['f3'] = figure(s, 'Mobile IP, numbered as in the book. (1) The sender only knows the permanent home address, so the first packet crosses the country to the home network. (2) The home agent tells the sender where the host is now, and (3) tunnels that first packet to the care-of address. (4) Later packets go straight there. Without step 2 every packet would take the long way round: that detour is triangle routing.',
+                    'Sender and mobile host are both in Seattle; the home agent is in Boston. Packets go sender to home agent to mobile host, a triangle. A dashed arrow shows the home agent telling the sender the care-of address; another shows later packets going directly.', '0 0 600 240')
+
+# ---------- Figure 4: Hierarchical location service ----------
+s = '<defs>' + marker('c6f4a', 'var(--ds)') + '</defs>'
+nodes = {'T': (300, 36), 'A': (160, 116), 'B': (440, 116), 'A1': (80, 196), 'A2': (240, 196), 'B1': (380, 196), 'B2': (520, 196)}
+edges = [('T', 'A'), ('T', 'B'), ('A', 'A1'), ('A', 'A2'), ('B', 'B1'), ('B', 'B2')]
+for a, b in edges:
+    (x1, y1), (x2, y2) = nodes[a], nodes[b]
+    s += f'<line x1="{x1}" y1="{y1 + 18}" x2="{x2}" y2="{y2 - 18}" style="stroke:var(--rule);stroke-width:1.5"/>'
+recs = {'T': 'E → B', 'B': 'E → B2', 'B2': 'E → address'}
+labels = {'T': 'root dir.', 'A': 'dir(A)', 'B': 'dir(B)', 'A1': 'leaf A1', 'A2': 'leaf A2', 'B1': 'leaf B1', 'B2': 'leaf B2'}
+for k, (x, y) in nodes.items():
+    kind = 'acc' if k in recs else 'plain'
+    lines = [(labels[k], INKB)] + ([(recs[k], ACC)] if k in recs else [('no record of E', TXT)])
+    s += box(x - 62, y - 18, 124, 40, lines, kind, 6)
+# client and entity
+s += f'<text x="80" y="248" text-anchor="middle" style="{INK}">client here</text>'
+s += f'<text x="520" y="248" text-anchor="middle" style="{INK}">entity E here</text>'
+# lookup path: A1 -> A -> T -> B -> B2
+pts = [('A1', 'A'), ('A', 'T'), ('T', 'B'), ('B', 'B2')]
+for i, (a, b) in enumerate(pts):
+    (x1, y1), (x2, y2) = nodes[a], nodes[b]
+    up = y2 < y1
+    ox = -26 if up else 26
+    s += arrow(x1 + ox, y1 + (-18 if up else 22), x2 + ox, y2 + (22 if up else -18), 'c6f4a', 'var(--ds)', 2.2, None, curve=(-10 if up else 10))
+    s += badge((x1 + x2) / 2 + ox * 1.9, (y1 + y2) / 2 + 2, i + 1)
+figs['f4'] = figure(s, 'A lookup for entity E from leaf domain A1. It climbs (1, 2) until it reaches a directory with a record for E, here the root, then follows pointers down (3, 4) to the leaf that holds E&#39;s address. If E had been in A2, the lookup would have turned around at dir(A) and never touched the root: nearby lookups stay nearby.',
+                    'A tree: root directory, two middle directories A and B, four leaf domains. The root and dir(B) hold pointer records for entity E, and leaf B2 holds its address. A lookup from leaf A1 goes up to A, up to the root, down to B, and down to B2.', '0 0 600 260')
+
+# ---------- Figure 5: naming graph with hard and symbolic link ----------
+s = '<defs>' + marker('c6f5a', 'var(--body)') + marker('c6f5b', 'var(--ds)') + '</defs>'
+P = {'n0': (300, 30), 'n1': (160, 110), 'n5': (470, 110), 'n2': (60, 200), 'n3': (160, 200), 'n4': (270, 200),
+     'mbox': (150, 290), 'tw': (290, 290), 'sym': (450, 290)}
+def dnode(k, label, sub, kind):
+    x, y = P[k]
+    if kind == 'leaf':
+        return (f'<rect x="{x - 46}" y="{y - 15}" width="92" height="30" rx="4" style="fill:var(--raise);stroke:var(--rule);stroke-width:1"/>'
+                f'<text x="{x}" y="{y - 0}" text-anchor="middle" style="{INKB}">{label}</text>'
+                + (f'<text x="{x}" y="{y + 30}" text-anchor="middle" style="{TXT}">{sub}</text>' if sub else ''))
+    st = 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.4' if kind == 'acc' else 'fill:var(--surface);stroke:var(--body);stroke-width:1.3'
+    return f'<circle cx="{x}" cy="{y}" r="17" style="{st}"/><text x="{x}" y="{y + 4.5}" text-anchor="middle" style="{INKB}">{label}</text>'
+def edge(a, b, lab, mid='c6f5a', color='var(--body)', dash=None, curve=0, lx=0, ly=0):
+    (x1, y1), (x2, y2) = P[a], P[b]
+    dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy)
+    sx, sy = x1 + dx / L * 18, y1 + dy / L * 18
+    ex, ey = x2 - dx / L * (20 if b in ('n0', 'n1', 'n2', 'n3', 'n4', 'n5') else 18), y2 - dy / L * (20 if b in ('n0', 'n1', 'n2', 'n3', 'n4', 'n5') else 18)
+    out = arrow(sx, sy, ex, ey, mid, color, 1.4, dash, curve)
+    out += f'<text x="{f((x1 + x2) / 2 + lx)}" y="{f((y1 + y2) / 2 + ly)}" text-anchor="middle" style="fill:{color};font-size:13px;font-family:var(--f-mono)">{lab}</text>'
+    return out
+s += edge('n0', 'n1', 'home', lx=-24, ly=-4) + edge('n0', 'n5', 'keys', lx=22, ly=-4)
+s += edge('n1', 'n2', 'elke', lx=-24) + edge('n1', 'n3', 'max', lx=-16) + edge('n1', 'n4', 'steen', lx=26)
+s += edge('n4', 'mbox', 'mbox', lx=-30, ly=4) + edge('n4', 'tw', '.twmrc', lx=-30, ly=8)
+s += edge('n4', 'n5', 'keys', 'c6f5b', 'var(--ds)', None, curve=-30, lx=-12, ly=24)
+s += edge('n4', 'sym', 'mykeys', lx=44, ly=4)
+for k, lab in [('n0', 'n0'), ('n1', 'n1'), ('n2', 'n2'), ('n3', 'n3'), ('n4', 'n4')]:
+    s += dnode(k, lab, '', 'dir')
+s += dnode('n5', 'n5', '', 'acc')
+s += dnode('mbox', 'mbox', 'file', 'leaf') + dnode('tw', '.twmrc', 'file', 'leaf')
+s += dnode('sym', '"/keys"', 'symbolic link', 'leaf')
+s += f'<text x="520" y="150" text-anchor="middle" style="{ACC}">two paths reach n5:</text>'
+s += f'<text x="520" y="167" text-anchor="middle" style="{TXT}">/keys</text>'
+s += f'<text x="520" y="184" text-anchor="middle" style="{TXT}">/home/steen/keys</text>'
+s += f'<text x="520" y="201" text-anchor="middle" style="{TXT}">(a hard link)</text>'
+figs['f5'] = figure(s, 'A naming graph (the book&#39;s example, slightly trimmed). Circles are directory nodes; boxes are leaf nodes. Resolving <code>/home/steen/mbox</code> means starting at n0 (the closure mechanism tells you where n0 is) and following the labels home → steen → mbox. Node n5 has two paths into it, which is a hard link. The leaf <code>mykeys</code> just stores the text <code>/keys</code>, which is resolved again when you use it: a symbolic link.',
+                    'A naming graph. Root n0 has edges home to n1 and keys to n5. n1 has edges elke, max and steen. n4 (steen) has edges mbox and .twmrc to files, keys to n5 (a hard link), and mykeys to a leaf that stores the path /keys (a symbolic link).', '0 0 600 335')
+
+# ---------- Figure 6: mounting ----------
+s = '<defs>' + marker('c6f6a', 'var(--ds)') + marker('c6f6b', 'var(--body)') + '</defs>'
+s += f'<rect x="10" y="10" width="270" height="215" rx="10" style="fill:var(--raise);stroke:var(--rule)"/>'
+s += f'<rect x="320" y="10" width="270" height="215" rx="10" style="fill:var(--raise);stroke:var(--rule)"/>'
+s += f'<text x="145" y="32" text-anchor="middle" style="{INKB}">Your machine</text><text x="455" y="32" text-anchor="middle" style="{INKB}">Server flits.cs.vu.nl</text>'
+Q = {'r': (145, 66), 'remote': (90, 136), 'vu': (90, 196), 'home': (205, 136),
+     'R': (455, 66), 'home2': (455, 126), 'steen': (455, 186)}
+def cnode(k, lab, kind='dir'):
+    x, y = Q[k]
+    st = 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.6' if kind == 'acc' else 'fill:var(--surface);stroke:var(--body);stroke-width:1.2'
+    return f'<circle cx="{x}" cy="{y}" r="14" style="{st}"/>'
+def cedge(a, b, lab, dx=0):
+    (x1, y1), (x2, y2) = Q[a], Q[b]
+    return (f'<line x1="{x1}" y1="{y1 + 14}" x2="{x2}" y2="{y2 - 15}" marker-end="url(#c6f6b)" style="stroke:var(--body);stroke-width:1.3"/>'
+            f'<text x="{(x1 + x2) / 2 + dx}" y="{(y1 + y2) / 2 + 4}" text-anchor="middle" style="fill:var(--body);font-size:13px;font-family:var(--f-mono)">{lab}</text>')
+s += cedge('r', 'remote', 'remote', -34) + cedge('r', 'home', 'home', 30) + cedge('remote', 'vu', 'vu', -18)
+s += cedge('R', 'home2', 'home', -26) + cedge('home2', 'steen', 'steen', -28)
+for k in Q: s += cnode(k, '', 'acc' if k in ('vu', 'steen') else 'dir')
+s += f'<text x="122" y="200" style="{ACC}">mount point</text>'
+s += f'<text x="478" y="190" style="{ACC}">mounting</text><text x="478" y="206" style="{ACC}">point</text>'
+s += arrow(106, 214, 438, 198, 'c6f6a', 'var(--ds)', 2, '6 4', curve=26)
+s += f'<text x="300" y="252" text-anchor="middle" style="{TXT}">/remote/vu stores: nfs://flits.cs.vu.nl/home/steen  (protocol, server, path on the server)</text>'
+figs['f6'] = figure(s, 'Mounting. Your directory <code>/remote/vu</code> (the <strong>mount point</strong>, yours) refers to the directory <code>/home/steen</code> on the server (the <strong>mounting point</strong>, theirs). After the mount, <code>/remote/vu/mbox</code> resolves into the server&#39;s name space. The reference has to say how to talk to the server (NFS), which server, and where in its tree to start.',
+                    'Two name spaces side by side. On your machine, /remote/vu is the mount point. On server flits.cs.vu.nl, /home/steen is the mounting point. A dashed arrow joins them, labeled nfs://flits.cs.vu.nl/home/steen.', '0 0 600 262')
+
+# ---------- Figure 7: three layers of the DNS name space ----------
+s = ''
+bands = [(10, 'Global layer', 'root and top-level domains'), (100, 'Administrational layer', 'one organization each'), (190, 'Managerial layer', 'hosts and services')]
+for y, t, sub in bands:
+    s += f'<rect x="0" y="{y}" width="600" height="84" rx="6" style="fill:var(--raise)"/>'
+    s += f'<text x="12" y="{y + 22}" style="{INKB}">{t}</text><text x="12" y="{y + 39}" style="{TXT}">{sub}</text>'
+T = {'root': (330, 34), 'com': (230, 70), 'edu': (290, 70), 'nl': (380, 70), 'jp': (440, 70), 'org': (500, 70),
+     'vu': (340, 130), 'tue': (440, 130), 'cs': (300, 160), 'ee': (390, 160),
+     'ftp': (230, 238), 'www': (300, 238), 'pc24': (370, 238), 'mail': (440, 238)}
+E = [('root', 'com'), ('root', 'edu'), ('root', 'nl'), ('root', 'jp'), ('root', 'org'), ('nl', 'vu'), ('nl', 'tue'), ('vu', 'cs'), ('vu', 'ee'),
+     ('cs', 'ftp'), ('cs', 'www'), ('cs', 'pc24'), ('ee', 'mail')]
+for a, b in E:
+    (x1, y1), (x2, y2) = T[a], T[b]
+    s += f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" style="stroke:var(--muted);stroke-width:1.2"/>'
+for k, (x, y) in T.items():
+    lab = '·' if k == 'root' else k
+    w = max(30, 9 * len(lab) + 14)
+    st = 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.2' if k in ('cs', 'ftp', 'www', 'pc24') else 'fill:var(--surface);stroke:var(--body);stroke-width:1'
+    s += f'<rect x="{f(x - w / 2)}" y="{y - 11}" width="{f(w)}" height="22" rx="11" style="{st}"/><text x="{x}" y="{y + 4.5}" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-family:var(--f-mono)">{lab}</text>'
+s += f'<path d="M276,146 L324,146 L398,256 L202,256 Z" style="stroke:var(--ds);stroke-width:1.5;stroke-dasharray:5 4;stroke-linejoin:round"/>'
+s += f'<text x="535" y="214" text-anchor="middle" style="{ACC}">zone cs.vu.nl</text><text x="535" y="231" text-anchor="middle" style="{TXT}">one name server</text><text x="535" y="248" text-anchor="middle" style="{TXT}">(plus replicas)</text>'
+figs['f7'] = figure(s, 'The name space split into three layers. Higher layers are small and almost never change, so they can be replicated worldwide and cached for days. Lower layers are huge and change often, so they stay with the organization that owns them. A <strong>zone</strong> (dashed) is the part of the tree one name server is responsible for; <code>cs.vu.nl</code> is one zone, <code>vu.nl</code> another.',
+                    'A DNS tree drawn over three horizontal bands. Global layer: the root and com, edu, nl, jp, org. Administrational layer: vu and tue under nl, cs and ee under vu. Managerial layer: ftp, www, pc24 under cs and mail under ee. A dashed outline marks the zone cs.vu.nl.', '0 0 600 276')
+
+# ---------- Figure 8: iterative vs recursive resolution ----------
+def panel(ox, title, recursive):
+    out = f'<text x="{ox + 140}" y="18" text-anchor="middle" style="{INKB}">{title}</text>'
+    sx = ox + 200
+    srv = [('root', 50), ('nl', 110), ('vu.nl', 170), ('cs.vu.nl', 230)]
+    out += box(ox + 4, 112, 82, 50, [('client&#39;s', TXT), ('resolver', INKB)], 'plain', 6)
+    for name, y in srv:
+        out += box(sx - 36, y - 17, 98, 34, [(name, 'fill:var(--ink);font-size:12.5px;font-family:var(--f-mono)')], 'acc' if name == 'root' else 'plain', 6)
+    if not recursive:
+        n = 1
+        for name, y in srv:
+            out += arrow(ox + 88, 128, sx - 40, y - 4, 'c6f8a', 'var(--ds)', 1.5)
+            out += arrow(sx - 40, y + 5, ox + 88, 144, 'c6f8b', 'var(--muted)', 1.2, '4 3')
+        out += f'<text x="{ox + 45}" y="186" text-anchor="middle" style="{TXT}">8 messages,</text><text x="{ox + 45}" y="202" text-anchor="middle" style="{TXT}">all to and</text><text x="{ox + 45}" y="218" text-anchor="middle" style="{TXT}">from the client</text>'
+        out += f'<text x="{ox + 140}" y="276" text-anchor="middle" style="{TXT}">each server replies with a referral:</text><text x="{ox + 140}" y="292" text-anchor="middle" style="{TXT}">&quot;I don&#39;t know, ask this server&quot;</text>'
+    else:
+        out += arrow(ox + 88, 128, sx - 40, 46, 'c6f8a', 'var(--ds)', 1.5)
+        out += arrow(sx - 40, 56, ox + 88, 144, 'c6f8b', 'var(--muted)', 1.2, '4 3')
+        for (a, ya), (b, yb) in zip(srv, srv[1:]):
+            out += arrow(sx + 66, ya + 2, sx + 66, yb - 19, 'c6f8a', 'var(--ds)', 1.5, None, curve=-14)
+            out += arrow(sx - 38, yb - 6, sx - 38, ya + 12, 'c6f8b', 'var(--muted)', 1.2, '4 3', curve=-14)
+        out += f'<text x="{ox + 45}" y="186" text-anchor="middle" style="{TXT}">client sends 1,</text><text x="{ox + 45}" y="202" text-anchor="middle" style="{TXT}">gets 1 answer</text>'
+        out += f'<text x="{ox + 140}" y="276" text-anchor="middle" style="{TXT}">each server asks the next one and</text><text x="{ox + 140}" y="292" text-anchor="middle" style="{TXT}">can cache what comes back</text>'
+    return out
+s = '<defs>' + marker('c6f8a', 'var(--ds)') + marker('c6f8b', 'var(--muted)') + '</defs>'
+s += panel(0, 'Iterative', False) + f'<line x1="300" y1="8" x2="300" y2="296" style="stroke:var(--rule);stroke-width:1"/>' + panel(310, 'Recursive', True)
+figs['f8'] = figure(s, 'Resolving <code>ftp.cs.vu.nl</code> with nothing cached. Solid arrows are requests, dashed arrows replies. <strong>Iterative:</strong> the client walks the tree itself, one server at a time. <strong>Recursive:</strong> the client asks once and the servers walk the tree among themselves, so every server on the way back sees, and can cache, the answers below it.',
+                    'Two panels. Iterative: the client sends a request to root, nl, vu.nl and cs.vu.nl in turn and gets a reply from each. Recursive: the client sends one request to root, root asks nl, nl asks vu.nl, vu.nl asks cs.vu.nl, and the answer flows back up the chain to the client.', '0 0 600 300')
+
+with open('ch6-figs.out', 'w') as fh:
+    for k, v in figs.items():
+        assert '\n' not in v
+        fh.write(f'{k}\t{v}\n')
+print('wrote', len(figs), 'figures')

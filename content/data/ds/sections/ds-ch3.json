@@ -1,0 +1,1132 @@
+{
+ "id": "ds-ch3",
+ "week": 3,
+ "mark": "Ch 3",
+ "title": "Processes",
+ "subtitle": "Threads, virtualization and containers, clients, servers and server clusters, code migration",
+ "dates": "Lecture Wed 10/7",
+ "book": "Book 3.1–3.5 (Lab 0 cites 3.2.2, 3.4.4)",
+ "exams": [
+  "Midterm",
+  "Final"
+ ],
+ "status": "Checked against the 10/7 lecture slides on 10/20",
+ "sheet": "<p><strong>Threads:</strong> share the address space; a thread switch is cheaper than a process switch. User-level (cheap, but a blocking call blocks all) vs kernel-level (parallel, each operation is a syscall) vs hybrid. Java 21 virtual threads = many-to-many.</p>\n<p><span class=\"tex\">\\text{TLP} = \\frac{\\sum_{i\\ge1} i\\,c_i}{1-c_0}</span></p>\n<p><strong>Server models:</strong> multithreaded (parallel, blocking calls) · single-threaded (no parallelism, blocking) · finite-state machine (parallel, non-blocking, event-driven). <strong>Dispatcher/worker.</strong></p>\n<p>Throughput example: 15 ms <abbr title=\"central processing unit\">CPU</abbr>, ⅓ of requests +75 ms disk → single-threaded <span class=\"tex\">15+25=40</span> ms → 25/s; multithreaded <abbr title=\"central processing unit\">CPU</abbr>-bound → <span class=\"tex\">1000/15≈66.7</span>/s.</p>\n<p><strong>Virtualization levels:</strong> instruction set (privileged vs general) · system calls · library/<abbr title=\"application programming interface\">API</abbr>. Process <abbr title=\"virtual machine\">VM</abbr> (<abbr title=\"Java Virtual Machine\">JVM</abbr>) · native <abbr title=\"virtual machine monitor\">VMM</abbr> (type 1) · hosted <abbr title=\"virtual machine monitor\">VMM</abbr> (type 2, VirtualBox). Efficient if sensitive ⊆ privileged instructions.</p>\n<p><strong>Containers</strong> = <abbr title=\"operating system\">OS</abbr>-level virtualization: namespaces + union <abbr title=\"file system\">FS</abbr> + cgroups; share the host kernel; light and fast, weaker isolation. Image = template; container = running instance.</p>\n<p><strong>Clients:</strong> X Window (X server on the user&#39;s machine), thin clients. Client stub → access transparency; rebinding → location/migration; multicast to replicas → replication; retry → failure.</p>\n<p><strong>Servers:</strong> iterative vs concurrent; end points (well-known ports, daemon/registry, superserver inetd); out-of-band interrupts. <strong>Stateless</strong> (crash = restart; each request self-contained) vs <strong>stateful</strong> (faster, must recover). Soft state (leases). Session vs permanent state. Cookies. Object server + adapter + activation policy.</p>\n<p><strong>Cluster:</strong> switch → app servers → distributed storage. <strong><abbr title=\"Transmission Control Protocol\">TCP</abbr> handoff</strong> (server replies directly). Content-aware dispatch. Wide-area: route by client location.</p>\n<p><strong>Code migration:</strong> reasons: load, flexibility, privacy (federated learning). Code / resource / execution segments. <strong>Weak</strong> (code only, restart) vs <strong>strong</strong> (code + execution state, resume; migration or cloning). Shipping (push, sender) vs fetching (pull, receiver). <abbr title=\"virtual machine\">VM</abbr> memory: push/pre-copy, stop-and-copy, pull on demand; tens of seconds total, seconds unavailable. Containers don&#39;t migrate across <abbr title=\"operating systems\">OSes</abbr>.</p>\n<p><strong>Virtualization fixes for x86:</strong> emulate · wrap sensitive instructions · paravirtualize · hardware support. <strong>Noisy neighbors:</strong> <abbr title=\"virtual machines\">VMs</abbr> isolate everything except performance.</p>\n",
+ "overview": "<p>This chapter is your operating systems course, pointed at distributed systems. <strong>Threads</strong> let one process wait on the network without freezing everything else, which is why every serious server and most clients are multithreaded. <strong>Virtualization</strong> (virtual machines and containers) lets one physical machine pretend to be many, and that&#39;s how the cloud rents computers and how your lab runs three nodes on one laptop. Then come <strong>clients</strong> and <strong>servers</strong>: how a server is organized (iterative or concurrent, stateless or stateful), how clusters of servers look like one, and when it makes sense to <strong>move code</strong> instead of data.</p>\n",
+ "pitfalls": "<ul>\n<li>Saying user-level threads give multicore parallelism. The kernel sees one schedulable entity, so no.</li>\n<li>Forgetting that a finite-state-machine server gets parallelism <em>without</em> threads, through non-blocking calls. The exam table has three rows; know all three.</li>\n<li>Computing single-threaded throughput as <span class=\"tex\">1000/15</span>. The disk wait counts when there&#39;s only one thread: <span class=\"tex\">1000/40</span>.</li>\n<li>Calling a container a lightweight <abbr title=\"virtual machine\">VM</abbr> (virtual machine) with its own kernel. It shares the host kernel.</li>\n<li>The X Window naming trap: the <strong>X server</strong> runs on the machine with the screen.</li>\n<li>&quot;Stateless is always better.&quot; Stateless is easier to recover and scale out, but it can cost performance and pushes state to clients or a database.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Operating systems (CS 360):</strong> threads vs processes, context switches, blocking vs non-blocking I/O, schedulers. This is <abbr title=\"Operating Systems: Three Easy Pieces, the OS textbook\">OSTEP</abbr> (Operating Systems: Three Easy Pieces, the OS textbook)&#39;s concurrency unit put to work on servers. The race conditions from your Java file-search project are the same ones that bite a multithreaded key-value store.</li>\n<li><strong>Lab 1:</strong> <abbr title=\"lab checkpoint 1\">CP1</abbr> (lab checkpoint 1) is an iterative server; <abbr title=\"lab checkpoint 2\">CP2</abbr> (lab checkpoint 2) makes it multithreaded and benchmarks it. Expect throughput to rise with threads until something else (<abbr title=\"central processing unit\">CPU</abbr> (central processing unit), locks, the network) becomes the bottleneck. That&#39;s the queueing model from Chapter 1.</li>\n<li><strong>Chapter 4:</strong> a client stub and skeleton are the <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) machinery; the <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) registry is a naming daemon.</li>\n<li><strong>Chapter 8:</strong> stateless vs stateful decides what a server must recover after a crash.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-threads",
+   "l": 2,
+   "h": "Threads",
+   "t": "Threads"
+  },
+  {
+   "id": "t-how-threads-are-implemented",
+   "l": 3,
+   "h": "How threads are implemented",
+   "t": "How threads are implemented"
+  },
+  {
+   "id": "t-how-much-parallelism-do-threads-actually-give",
+   "l": 3,
+   "h": "How much parallelism do threads actually give?",
+   "t": "How much parallelism do threads actually give?"
+  },
+  {
+   "id": "t-multiprocessor-multicore-multithreaded",
+   "l": 3,
+   "h": "Multiprocessor, multicore, multithreaded",
+   "t": "Multiprocessor, multicore, multithreaded"
+  },
+  {
+   "id": "t-following-one-request-end-to-end",
+   "l": 3,
+   "h": "Following one request end to end",
+   "t": "Following one request end to end"
+  },
+  {
+   "id": "t-multithreaded-clients",
+   "l": 3,
+   "h": "Multithreaded clients",
+   "t": "Multithreaded clients"
+  },
+  {
+   "id": "t-multithreaded-servers",
+   "l": 3,
+   "h": "Multithreaded servers",
+   "t": "Multithreaded servers"
+  },
+  {
+   "id": "t-virtualization",
+   "l": 2,
+   "h": "Virtualization",
+   "t": "Virtualization"
+  },
+  {
+   "id": "t-containers",
+   "l": 3,
+   "h": "Containers",
+   "t": "Containers"
+  },
+  {
+   "id": "t-clients",
+   "l": 2,
+   "h": "Clients",
+   "t": "Clients"
+  },
+  {
+   "id": "t-servers",
+   "l": 2,
+   "h": "Servers",
+   "t": "Servers"
+  },
+  {
+   "id": "t-general-design-issues",
+   "l": 3,
+   "h": "General design issues",
+   "t": "General design issues"
+  },
+  {
+   "id": "t-stateless-vs-stateful-servers",
+   "l": 3,
+   "h": "Stateless vs stateful servers",
+   "t": "Stateless vs stateful servers"
+  },
+  {
+   "id": "t-object-servers",
+   "l": 3,
+   "h": "Object servers",
+   "t": "Object servers"
+  },
+  {
+   "id": "t-example-the-apache-web-server",
+   "l": 3,
+   "h": "Example: the Apache web server",
+   "t": "Example: the Apache web server"
+  },
+  {
+   "id": "t-server-clusters",
+   "l": 3,
+   "h": "Server clusters",
+   "t": "Server clusters"
+  },
+  {
+   "id": "t-code-migration",
+   "l": 2,
+   "h": "Code migration",
+   "t": "Code migration"
+  }
+ ],
+ "body": "<h2 id=\"t-threads\">Threads</h2>\n<aside class=\"call call-os\"><div class=\"call-label\">From your OS course</div><p>A <strong>process</strong> is a running program with its own address space. A <strong>thread</strong> is an independent flow of control <em>inside</em> a process; threads share the address space. A context switch between threads only swaps the <strong>thread context</strong> (registers, stack pointer, program counter). A process switch also swaps memory-management state (the <strong>process context</strong>), which is far more expensive. You already built this intuition with <code>mysh</code> and your multi-threaded Java file search.</p>\n</aside>\n\n\n\n<p><strong>Why threads matter even without distribution:</strong></p>\n<ul>\n<li>A <strong>blocking</strong> call (disk, network) only blocks one thread, not the whole program.</li>\n<li>Threads can use <strong>multiple cores</strong> in parallel.</li>\n<li>Cooperating threads share memory, so they avoid expensive interprocess communication (<abbr title=\"interprocess communication\">IPC</abbr>) and context switches.</li>\n<li>Many applications are simply easier to structure as cooperating threads.</li>\n</ul>\n<h3 id=\"t-how-threads-are-implemented\">How threads are implemented</h3>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Model</th>\n<th>How</th>\n<th>Upside</th>\n<th>Downside</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>User-level threads</strong> (many-to-one)</td>\n<td>Thread library in user space; kernel sees one process</td>\n<td>Very cheap create, switch and destroy</td>\n<td>A blocking system call blocks <strong>all</strong> threads; no multicore parallelism</td>\n</tr>\n<tr>\n<td><strong>Kernel-level threads</strong> (one-to-one)</td>\n<td>Kernel schedules each thread</td>\n<td>Blocking calls are fine; true parallelism</td>\n<td>Every thread operation is a system call (more expensive)</td>\n</tr>\n<tr>\n<td><strong>Hybrid</strong> (many-to-many, &quot;lightweight processes&quot;)</td>\n<td>User threads multiplexed over several kernel-level entities</td>\n<td>Cheap switches and non-blocking behavior</td>\n<td>More complex</td>\n</tr>\n</tbody></table></div>\n<p>Java&#39;s platform threads are one-to-one kernel threads. Java 21&#39;s <strong>virtual threads</strong> are many-to-many: millions of cheap user-level threads multiplexed onto a small pool of carrier (kernel) threads, and blocking I/O unmounts the virtual thread instead of blocking the carrier.</p>\n<h3 id=\"t-how-much-parallelism-do-threads-actually-give\">How much parallelism do threads actually give?</h3>\n<p><strong>Thread-level parallelism (<abbr title=\"thread-level parallelism\">TLP</abbr>):</strong> if <span class=\"tex\">c_i</span> is the fraction of time exactly <span class=\"tex\">i</span> threads run simultaneously, then</p>\n<div class=\"tex-d\">\\text{TLP} = \\frac{\\sum_{i=1}^{N} i \\cdot c_i}{1 - c_0}</div>\n<p>The average number of threads running at once, over the time <em>anything</em> is running. The book cites measurements of desktop applications, web browsers for example, with <abbr title=\"thread-level parallelism\">TLP</abbr> typically around 1.5 to 2.5: many threads exist, but only about two run at the same time.</p>\n<h3 id=\"t-multiprocessor-multicore-multithreaded\">Multiprocessor, multicore, multithreaded</h3>\n<p>The review slide asks you to tell these apart:</p>\n<ul>\n<li><strong>Multiprocessor:</strong> several <abbr title=\"central processing units\">CPUs</abbr> (central processing units) in one machine, sharing memory.</li>\n<li><strong>Multicore:</strong> several cores on one chip. To the <abbr title=\"operating system\">OS</abbr> (operating system) it looks the same as a multiprocessor.</li>\n<li><strong>Multithreaded:</strong> one process with several threads. On one core the threads <strong>take turns</strong> (concurrency: one blocks, another runs). On several cores they can run <strong>at the same time</strong> (parallelism).</li>\n</ul>\n<p>A distributed system adds a fourth level, <strong>several machines</strong>, and the network between them.</p>\n<h3 id=\"t-following-one-request-end-to-end\">Following one request end to end</h3>\n<p>The review slide says you should be able to explain <strong>how a request gets processed across machines, network, processes and threads</strong>, where it <strong>blocks</strong>, and where <strong>parallelism</strong> comes from. Trace a client fetching a key from a multithreaded server:</p>\n<ol>\n<li><strong>Client thread</strong> builds the request and calls <code>send</code>, then <strong>blocks</strong> in <code>recv</code> waiting for the reply. A multithreaded client can keep other threads working meanwhile (a browser loading images in parallel).</li>\n<li><strong>Network:</strong> the request crosses the wire as <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) segments. This takes far longer than anything on either machine.</li>\n<li><strong>Server, dispatcher thread:</strong> <strong>blocked</strong> in <code>accept</code> (or reading the connection) until the request arrives, then hands the connection to a <strong>worker</strong> and goes straight back to waiting.</li>\n<li><strong>Worker thread:</strong> parses the request and reads the data. If that means disk or another server, the worker <strong>blocks</strong>, but only it does: other workers keep serving other clients.</li>\n<li><strong>Parallelism:</strong> several workers run at once on several cores, and many requests overlap their waiting. A single-threaded server would do steps 3–4 for one client at a time.</li>\n<li><strong>Reply</strong> travels back; the client&#39;s <code>recv</code> returns and its thread unblocks.</li>\n</ol>\n<p><strong>Out-of-band communication</strong> fits here: to interrupt a request the server is already working on (cancel a big download), the client sends urgent data on a separate connection or uses <abbr title=\"Transmission Control Protocol\">TCP</abbr>&#39;s urgent-data feature, so the server needs a thread listening for it.</p>\n<h3 id=\"t-multithreaded-clients\">Multithreaded clients</h3>\n<p>Threads <strong>hide network latency</strong>. A web browser opens several connections and fetches the <abbr title=\"Hypertext Markup Language\">HTML</abbr> (Hypertext Markup Language), images and scripts <strong>in parallel</strong>, displaying what has arrived while the rest loads. With replicated servers, the parallel requests can even go to different replicas.</p>\n<h3 id=\"t-multithreaded-servers\">Multithreaded servers</h3>\n<p>The main use. The classic organization is <strong>dispatcher/worker</strong>: a dispatcher thread accepts requests and hands each one to an idle <strong>worker</strong> thread, which does the work and may block on disk or network without stopping the others.</p>\n<p>There are three ways to build a server:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Model</th>\n<th>Parallelism</th>\n<th>System calls</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Multithreading</strong></td>\n<td>Yes</td>\n<td>Blocking (easy to program: sequential code per request)</td>\n</tr>\n<tr>\n<td><strong>Single-threaded process</strong></td>\n<td>No</td>\n<td>Blocking (simple, but one slow request stalls everyone)</td>\n</tr>\n<tr>\n<td><strong>Finite-state machine</strong> (event-driven)</td>\n<td>Yes</td>\n<td><strong>Non-blocking</strong> (fast, but you must save and restore each request&#39;s state yourself, like callbacks or <code>select</code>/<code>epoll</code>)</td>\n</tr>\n</tbody></table></div>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Single-threaded vs multithreaded throughput (classic textbook exercise)</span></div><div class=\"ex-q\"><p>A file server needs <strong>15 ms</strong> of <abbr title=\"central processing unit\">CPU</abbr> to receive, dispatch and process a request when the data are cached. <strong>One-third</strong> of requests also need a disk read that takes <strong>75 ms</strong>, during which the thread sleeps. How many requests per second can a single-threaded server handle? A multithreaded one?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>Single-threaded:</strong> the server waits for the disk. Average time per request <span class=\"tex\">= 15 + \\tfrac13 \\cdot 75 = 15 + 25 = 40</span> ms, so <span class=\"tex\">1000/40 =</span> <strong>25 requests/s</strong>.</p>\n<p><strong>Multithreaded:</strong> while one thread sleeps on the disk, another uses the <abbr title=\"central processing unit\">CPU</abbr>. The <abbr title=\"central processing unit\">CPU</abbr> work (15 ms per request) is the bottleneck: <span class=\"tex\">1000/15 \\approx</span> <strong>66.7 requests/s</strong> (assuming enough threads and that the disk keeps up). That&#39;s why Lab 1 asks you to make the server multithreaded and <strong>measure</strong> the difference.</p>\n</div></details></div>\n\n\n\n\n\n<aside class=\"call call-java\"><div class=\"call-label\">Thread pools in Java (Lab 1)</div><div class=\"codewrap\"><span class=\"code-lang\">java</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-type\">ExecutorService</span> <span class=\"hljs-variable\">pool</span> <span class=\"hljs-operator\">=</span> Executors.newFixedThreadPool(<span class=\"hljs-number\">8</span>);   <span class=\"hljs-comment\">// workers</span>\n<span class=\"hljs-keyword\">try</span> (<span class=\"hljs-type\">ServerSocket</span> <span class=\"hljs-variable\">server</span> <span class=\"hljs-operator\">=</span> <span class=\"hljs-keyword\">new</span> <span class=\"hljs-title class_\">ServerSocket</span>(port)) {      <span class=\"hljs-comment\">// dispatcher loop</span>\n    <span class=\"hljs-keyword\">while</span> (<span class=\"hljs-literal\">true</span>) {\n        <span class=\"hljs-type\">Socket</span> <span class=\"hljs-variable\">client</span> <span class=\"hljs-operator\">=</span> server.accept();                  <span class=\"hljs-comment\">// blocks for next connection</span>\n        pool.submit(() -&gt; handle(client));                <span class=\"hljs-comment\">// a worker handles it</span>\n    }\n}</code></pre></div>\n<p>The Lab 0 <code>EchoNode</code> already does this with <code>server.setExecutor(Executors.newFixedThreadPool(8))</code>. Shared state across workers (your key-value map) must be thread-safe: <code>ConcurrentHashMap</code>, or a <code>synchronized</code> block / lock around compound operations.</p>\n</aside>\n\n\n\n<h2 id=\"t-virtualization\">Virtualization</h2>\n<p><strong>Virtualization</strong> means extending or replacing an existing interface so it mimics the behavior of another system. A computer offers interfaces at several levels:</p>\n<ol>\n<li>The <strong>instruction set</strong>: <em>privileged</em> instructions (only the <abbr title=\"operating system\">OS</abbr> (operating system) may run them) and <em>general</em> instructions (anyone may).</li>\n<li><strong>System calls</strong> offered by the <abbr title=\"operating system\">OS</abbr>.</li>\n<li><strong>Library calls</strong> (an <abbr title=\"application programming interface\">API</abbr> (application programming interface)).</li>\n</ol>\n<p>Virtualization can happen at any of these levels:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Kind</th>\n<th>What it virtualizes</th>\n<th>Example</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Process virtual machine</strong></td>\n<td>An abstract instruction set, run by an interpreter or runtime for <em>one</em> process</td>\n<td>The <strong>Java Virtual Machine</strong>, .NET <abbr title=\"Common Language Runtime\">CLR</abbr> (Common Language Runtime)</td>\n</tr>\n<tr>\n<td><strong>Native virtual machine monitor</strong> (type 1 hypervisor)</td>\n<td>The whole hardware, running directly on it; guest <abbr title=\"operating systems\">OSes</abbr> on top</td>\n<td>Xen, VMware ESXi, the hypervisors under cloud <abbr title=\"virtual machines\">VMs</abbr> (virtual machines)</td>\n</tr>\n<tr>\n<td><strong>Hosted virtual machine monitor</strong> (type 2)</td>\n<td>The hardware, but running on top of a host <abbr title=\"operating system\">OS</abbr></td>\n<td>VirtualBox, VMware Workstation (you used VirtualBox for your <abbr title=\"operating system\">OS</abbr> course)</td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-note\"><div class=\"call-label\">Popek &amp; Goldberg, in one line</div><p>A machine can be virtualized efficiently if every <strong>sensitive</strong> instruction is also <strong>privileged</strong>, so it traps to the monitor when a guest runs it. Sensitive instructions are <strong>control-sensitive</strong> (they change the machine&#39;s configuration, like the interrupt table) or <strong>behavior-sensitive</strong> (their effect depends on the mode they run in; x86 <code>POPF</code> silently ignores the interrupt flag in user mode instead of trapping).</p>\n<p>x86 broke this rule for more than a decade. Left unresolved, that rules out efficient, safe sharing of one machine among tenants, and with it data centers and the cloud as we know them. The slides list four fixes; the first three are software and came first (VMware&#39;s binary translation, Xen&#39;s paravirtualization):</p>\n<ol>\n<li><strong>Emulate</strong> every instruction (slow).</li>\n<li><strong>Wrap</strong> the nonprivileged sensitive instructions so they divert control to the monitor (binary translation).</li>\n<li><strong>Paravirtualization:</strong> modify the guest <abbr title=\"operating system\">OS</abbr> so it avoids those instructions.</li>\n<li><strong>Hardware support:</strong> Intel from 2005, <abbr title=\"Advanced Micro Devices\">AMD</abbr> (Advanced Micro Devices)-V shortly after. The slides add &quot;<abbr title=\"a family of processor designs used in most phones\">ARM</abbr> (a family of processor designs used in most phones) from the beginning&quot;; strictly, early <abbr title=\"a family of processor designs used in most phones\">ARM</abbr> wasn&#39;t classically virtualizable either, and its hardware support came with the virtualization extensions in ARMv7-A and ARMv8.</li>\n</ol>\n</aside>\n\n\n\n<h3 id=\"t-containers\">Containers</h3>\n<p>A <strong>container</strong> virtualizes the <strong>operating system</strong> rather than the hardware. Processes get an isolated view of the system while sharing the host&#39;s kernel. On Linux it&#39;s built from three things:</p>\n<ul>\n<li><strong>Namespaces:</strong> each container gets its own view of process <abbr title=\"identifiers\">IDs</abbr> (identifiers), the network stack, mount points, hostnames and users.</li>\n<li><strong>Union file system:</strong> image layers stacked read-only, with a thin writable layer on top.</li>\n<li><strong>Control groups (cgroups):</strong> limit and account for <abbr title=\"central processing unit\">CPU</abbr> (central processing unit), memory and I/O.</li>\n</ul>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Virtual machine</th>\n<th>Container</th>\n</tr>\n</thead><tbody><tr>\n<td>Virtualizes</td>\n<td>Hardware (runs a full guest <abbr title=\"operating system\">OS</abbr>)</td>\n<td><abbr title=\"operating system\">OS</abbr> (shares the host kernel)</td>\n</tr>\n<tr>\n<td>Size and start time</td>\n<td><abbr title=\"gigabytess\">GBs</abbr> (gigabytess), seconds to minutes</td>\n<td><abbr title=\"megabytess\">MBs</abbr> (megabytess), milliseconds to seconds</td>\n</tr>\n<tr>\n<td>Isolation</td>\n<td>Strong (separate kernels)</td>\n<td>Weaker (a kernel bug affects all)</td>\n</tr>\n<tr>\n<td>Guest <abbr title=\"operating system\">OS</abbr></td>\n<td>Any</td>\n<td>Same kernel as the host (Linux containers on Linux; Docker Desktop runs a small Linux <abbr title=\"virtual machine\">VM</abbr> on Mac/Windows)</td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-lab\"><div class=\"call-label\">Lab 0 in these terms</div><p><strong>An image is not a container.</strong> An image is a packaged file system plus a start command. A container is one <strong>running instance</strong> of it. <code>--scale kvnode=3</code> runs <em>one image as three containers</em>, each with its own network namespace (its own <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) and hostname, which is why <code>/whoami</code> returns different <abbr title=\"identifiers\">IDs</abbr>). Docker&#39;s internal <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) resolves the service name <code>kvnode</code> to whichever replicas are alive. That&#39;s what nginx uses to find them.</p>\n</aside>\n\n\n\n<p><strong>Why this matters for distributed systems:</strong> clouds rent virtual machines and containers (IaaS). A <abbr title=\"virtual machine\">VM</abbr> gives customers almost complete isolation from each other, but not <strong>performance</strong> isolation: a busy tenant on the same physical machine can slow you down (the <strong>noisy neighbor</strong> problem). Live <strong><abbr title=\"virtual machine\">VM</abbr> migration</strong> moves a running machine between hosts, which is <strong>relocation transparency</strong>. Containers are the unit of deployment for microservices.</p>\n<h2 id=\"t-clients\">Clients</h2>\n<p><strong>Networked user interfaces:</strong></p>\n<ul>\n<li><em>Application-specific protocol:</em> a thick client talks its own protocol to the server (a mail client with <abbr title=\"Internet Message Access Protocol\">IMAP</abbr> (Internet Message Access Protocol)).</li>\n<li><em>Application-independent (thin-client) protocol:</em> the client just displays what the server renders. The <strong>X Window System</strong> is the classic case: confusingly, the <em>X server</em> runs on the user&#39;s machine and manages the screen and keyboard, while <em>X client</em> applications run anywhere. In practice X apps mix application logic with display commands and run tightly in step with the X server, so two alternatives grew up. One lets the application control the display down to the pixel (<strong><abbr title=\"Virtual Network Computing\">VNC</abbr> (Virtual Network Computing)</strong>, remote desktop). The other offers only a few high-level display operations and leaves the rest to local video drivers.</li>\n<li>The <strong>browser as the platform:</strong> web applications (and Chrome <abbr title=\"operating system\">OS</abbr> (operating system)) make the browser a virtual desktop.</li>\n</ul>\n<p><strong>Client-side software for distribution transparency.</strong> Much of transparency lives in the client:</p>\n<ul>\n<li>A <strong>client stub</strong> (proxy) gives <strong>access transparency</strong>: a remote call looks local.</li>\n<li>Client-side naming and rebinding give <strong>location, migration and relocation</strong> transparency.</li>\n<li>The client stub can send a call to several <strong>replicas</strong> and pass back one answer (<strong>replication</strong> transparency).</li>\n<li>It can retry or fail over (<strong>failure</strong> transparency).</li>\n</ul>\n<h2 id=\"t-servers\">Servers</h2>\n<h3 id=\"t-general-design-issues\">General design issues</h3>\n<ul>\n<li><strong>Iterative vs concurrent server:</strong> an iterative server handles one request at a time. A concurrent one hands each request to a separate thread or process (Lab 1&#39;s <abbr title=\"lab checkpoint 1\">CP1</abbr> (lab checkpoint 1) allows single-threaded; <abbr title=\"lab checkpoint 2\">CP2</abbr> (lab checkpoint 2) requires multithreaded).</li>\n<li><strong>End points (ports):</strong> clients contact a server at an (<abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol), port). Well-known services have well-known ports (<abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol) 80, <abbr title=\"Hypertext Transfer Protocol Secure\">HTTPS</abbr> (Hypertext Transfer Protocol Secure) 443, <abbr title=\"Secure Shell\">SSH</abbr> (Secure Shell) 22). Otherwise a <strong>daemon</strong> or registry maps service names to ports. The <strong><abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) registry</strong> does this for Java <abbr title=\"Remote Method Invocation\">RMI</abbr>. A <strong>superserver</strong> (Unix <code>inetd</code>) listens on many ports and forks the right server on demand.</li>\n<li><strong>Interrupting a server:</strong> the client can close the connection (crude), or send <strong>out-of-band</strong> data (<abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) urgent data, or a separate control connection).</li>\n</ul>\n<h3 id=\"t-stateless-vs-stateful-servers\">Stateless vs stateful servers</h3>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Stateless</th>\n<th>Stateful</th>\n</tr>\n</thead><tbody><tr>\n<td>Keeps info about clients between requests?</td>\n<td>No. Each request is self-contained</td>\n<td>Yes, e.g., open files, sessions, cursors</td>\n</tr>\n<tr>\n<td>After a crash</td>\n<td>Just restart; clients retry</td>\n<td>Must <strong>recover</strong> state, or clients see errors</td>\n</tr>\n<tr>\n<td>Performance</td>\n<td>Each request carries all its context</td>\n<td>Can be faster (cached context, less data per request)</td>\n</tr>\n<tr>\n<td>Example</td>\n<td>A basic web server; <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) services</td>\n<td>A file server tracking (client, file, position); a database session</td>\n</tr>\n</tbody></table></div>\n<ul>\n<li><strong>Soft state:</strong> state kept for a limited time, then discarded if not refreshed (a lease). It&#39;s a middle ground: lose it and nothing breaks.</li>\n<li><strong>Session state</strong> (lost on a crash, and that&#39;s acceptable) vs <strong>permanent state</strong> (must survive, like a database).</li>\n<li><strong>Cookies</strong> move session state to the client so the server can stay stateless.</li>\n</ul>\n<p>This is course outcome O4: <em>the trade-offs among overhead, scalability and fault tolerance when choosing a stateful vs stateless design.</em></p>\n<h3 id=\"t-object-servers\">Object servers</h3>\n<p>An object server hosts remote objects. It decides <strong>activation policies</strong> (create an object per request? keep one per client? share one?), implemented by an <strong>object adapter</strong> that routes incoming invocations to the right object. A Java <abbr title=\"Remote Method Invocation\">RMI</abbr> server is an object server.</p>\n<h3 id=\"t-example-the-apache-web-server\">Example: the Apache web server</h3>\n<p>Apache is highly configurable: request processing is split into phases, and <strong>modules</strong> hook into each phase (authentication, <abbr title=\"uniform resource locator\">URL</abbr> (uniform resource locator) translation, content generation, logging). It shows how a server can be both general and extensible.</p>\n<h3 id=\"t-server-clusters\">Server clusters</h3>\n<p>A <strong>server cluster</strong> looks like one server to clients. It&#39;s typically three tiers:</p>\n<ol>\n<li>A <strong>logical switch</strong> (the front end, possibly several) that dispatches requests.</li>\n<li><strong>Application/compute servers.</strong></li>\n<li>A <strong>distributed file system or database</strong> holding shared data.</li>\n</ol>\n<p><strong>Request dispatching:</strong></p>\n<ul>\n<li><em>Transport-layer switch:</em> forwards <abbr title=\"Transmission Control Protocol\">TCP</abbr> connections round-robin. With <strong><abbr title=\"Transmission Control Protocol\">TCP</abbr> handoff</strong>, the switch hands the connection to a server, which then replies <strong>directly</strong> to the client with the switch&#39;s address, so replies don&#39;t go back through the switch.</li>\n<li><em>Content-aware distribution:</em> the switch looks at the request (for example the <abbr title=\"uniform resource locator\">URL</abbr>) and sends it to a server that likely has that content cached.</li>\n</ul>\n<p>Lab 0&#39;s nginx proxy is a (layer-7, content-unaware) front end: it resolves <code>kvnode</code> through Docker&#39;s <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) on every request, spreads connections across replicas, and retries another replica on connection failure.</p>\n<p><strong>Wide-area clusters</strong> (servers across data centers) add <strong>request routing</strong> based on the client&#39;s location, usually through <strong><abbr title=\"Domain Name System\">DNS</abbr></strong>: the client looks up the service, and the <abbr title=\"Domain Name System\">DNS</abbr> server returns the address of the replica closest to the requester. The catch is that the request comes from the client&#39;s <strong><abbr title=\"Domain Name System\">DNS</abbr> resolver</strong> (for example its internet provider&#39;s), which may be far from the client itself.</p>\n<p><strong>Content delivery networks</strong> (the slides use a simplified <strong>Akamai</strong>) push this further. Edge caches near users hold the content, and often much of the origin server&#39;s application code as well.</p>\n<h2 id=\"t-code-migration\">Code migration</h2>\n<p>Sometimes it&#39;s better to <strong>move the code to the data</strong> (or to the client) than the data to the code:</p>\n<ul>\n<li><strong>Performance:</strong> process a big dataset where it lives; balance load.</li>\n<li><strong>Flexibility:</strong> download client software on demand, the way a browser downloads JavaScript. No pre-installing.</li>\n<li><strong>Privacy and security:</strong> when the data can&#39;t legally or safely leave where it is, send the code to the data. <strong>Federated machine learning</strong> trains on each site&#39;s data locally and only shares model updates.</li>\n</ul>\n<p>A process has three segments:</p>\n<ul>\n<li><strong>Code segment:</strong> the instructions.</li>\n<li><strong>Resource segment:</strong> references to external resources (files, devices, connections).</li>\n<li><strong>Execution segment:</strong> the current state (stack, program counter, private data).</li>\n</ul>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>What moves</th>\n<th>Example</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Weak mobility</strong></td>\n<td>Code + initialization data. The program <strong>restarts</strong> from the beginning at the target</td>\n<td>JavaScript, Java applets, a job submitted to a remote node</td>\n</tr>\n<tr>\n<td><strong>Strong mobility</strong></td>\n<td>Code + <strong>execution segment</strong>. It <strong>resumes</strong> where it stopped</td>\n<td>Migrating a running process or virtual machine; <strong>cloning</strong> starts a copy in the same execution state</td>\n</tr>\n</tbody></table></div>\n<p>The move can be <strong>sender-initiated</strong>, also called <strong>code shipping</strong> or push (upload code to a server, e.g., a database query), or <strong>receiver-initiated</strong>, also called <strong>code fetching</strong> or pull (download code, e.g., JavaScript).</p>\n<p><strong>Pitfalls the review slide names:</strong></p>\n<ul>\n<li><strong>State:</strong> a process holds references to local things (open files, sockets, devices) that can&#39;t simply move with it. They must be re-bound at the target or reached remotely.</li>\n<li><strong>Consistency:</strong> if code or data is copied rather than moved, the copies can diverge, and clients may talk to an old version.</li>\n<li><strong>Performance:</strong> moving a big state costs time and bandwidth, and the service can be down during the move.</li>\n</ul>\n<p><strong>Heterogeneity</strong> (different <abbr title=\"central processing units\">CPUs</abbr> (central processing units) and <abbr title=\"operating systems\">OSes</abbr> (operating systems)) is solved with an abstract machine that runs everywhere: interpreters or process virtual machines, or migrating <strong>whole virtual machines</strong>. <strong>Containers</strong> don&#39;t help here: they depend directly on the host <abbr title=\"operating system\">OS</abbr>, so migrating them across different systems is about as impractical as migrating a process.</p>\n<p><strong>Migrating a virtual machine&#39;s memory</strong>, three ways (from the slides):</p>\n<ol>\n<li><strong>Push (pre-copy):</strong> copy pages while the <abbr title=\"virtual machine\">VM</abbr> (virtual machine) runs, then re-send the ones it modified in the meantime.</li>\n<li><strong>Stop-and-copy:</strong> stop the <abbr title=\"virtual machine\">VM</abbr>, copy its memory, start the new one.</li>\n<li><strong>Pull on demand:</strong> start the new <abbr title=\"virtual machine\">VM</abbr> immediately and fetch pages when it first touches them.</li>\n</ol>\n<p>The slides&#39; point is that this isn&#39;t free: a complete migration can take <strong>tens of seconds</strong>, and measurements show the service <strong>unavailable for several seconds</strong> during it. (Well-tuned pre-copy gets the final pause much shorter, but don&#39;t assume it&#39;s instant.)</p>\n",
+ "vocab": [
+  {
+   "term": "Access transparency",
+   "def": "Hiding whether the thing you call is on your own machine or on another one, so a remote call is written and used exactly like a local call. The client stub is what provides it.",
+   "eg": "Your code calls store.get(&quot;x&quot;) as if the map were local, and never sees the network messages underneath."
+  },
+  {
+   "term": "Activation policy",
+   "def": "An object server&#39;s rule for when to create the objects that answer remote calls. Options include a fresh object for every request, one object per client, or one object shared by everyone.",
+   "eg": ""
+  },
+  {
+   "term": "Akamai",
+   "def": "A company that runs one of the world&#39;s largest content delivery networks. The slides use a simplified version of its design as their example.",
+   "eg": ""
+  },
+  {
+   "term": "AMD-V (AMD Virtualization)",
+   "def": "Hardware features that the chip maker <abbr title=\"Advanced Micro Devices\">AMD</abbr> (Advanced Micro Devices) added to its x86 processors shortly after Intel&#39;s in 2005. The processor itself now traps sensitive instructions to the virtual machine monitor, so efficient virtualization no longer needs software tricks.",
+   "eg": ""
+  },
+  {
+   "term": "Apache web server",
+   "def": "A widely used, free web server program. The chapter uses it to show extensible design. Handling a request is split into phases, and plug-in modules attach to each phase, for example checking passwords, mapping the web address to a file, building the page, and logging.",
+   "eg": ""
+  },
+  {
+   "term": "API (application programming interface)",
+   "def": "The set of functions a library or service offers to the programs that use it. Calling one of those functions is a &quot;library call&quot;, the highest of the three levels at which a computer can be virtualized.",
+   "eg": ""
+  },
+  {
+   "term": "ARM",
+   "def": "A family of processor designs used in nearly every phone and in Apple&#39;s recent Macs. ARMv7-A and ARMv8 are later versions, and they are the ones that added hardware support for virtualization.",
+   "eg": ""
+  },
+  {
+   "term": "Behavior-sensitive instruction",
+   "def": "A machine instruction that does something different depending on whether the processor is in kernel mode or user mode. If it doesn&#39;t trap in user mode, a virtual machine monitor never gets the chance to step in.",
+   "eg": "The x86 instruction POPF (pop flags) silently skips one of its effects in user mode instead of trapping."
+  },
+  {
+   "term": "Binary translation",
+   "def": "A software fix for processors that are hard to virtualize. The virtual machine monitor scans the guest&#39;s machine code while it runs and rewrites each sensitive instruction that wouldn&#39;t trap, so it hands control to the monitor instead. The page calls this &quot;wrapping&quot; the instructions.",
+   "eg": "VMware&#39;s approach on x86 before hardware support existed."
+  },
+  {
+   "term": "Blocking call",
+   "def": "A call that makes the calling thread stop and wait until the result is ready, such as reading the disk or waiting for a network message. With kernel-level threads only that one thread waits; the others keep running.",
+   "eg": "A waiter standing at the kitchen pass until the dish is ready. In code, server.accept() blocks until the next client connects."
+  },
+  {
+   "term": "cgroups (control groups)",
+   "def": "A Linux kernel feature that caps and measures how much processor time, memory and disk or network traffic a group of processes may use. One of the three building blocks of containers.",
+   "eg": "Limiting a container to 512 megabytes of memory uses cgroups."
+  },
+  {
+   "term": "Client stub",
+   "def": "A small piece of client-side code that looks like an ordinary local object or function. Behind the scenes it packs each call into a network message, sends it to the server and unpacks the reply. Also called a proxy. It provides access transparency and can also retry or send a call to several replicas.",
+   "eg": "In Chapter 4, <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) and <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) tools generate stubs for you."
+  },
+  {
+   "term": "Cloning",
+   "def": "Starting a copy of a running process on another machine at exactly the same point in its run, while the original keeps going. A form of strong mobility.",
+   "eg": ""
+  },
+  {
+   "term": "CLR (Common Language Runtime)",
+   "def": "The process virtual machine that runs .NET programs (C# and others). Microsoft&#39;s counterpart to the <abbr title=\"Java Virtual Machine\">JVM</abbr> (Java Virtual Machine).",
+   "eg": ""
+  },
+  {
+   "term": "Code fetching (receiver-initiated, pull)",
+   "def": "Code migration started by the machine that will run the code. It asks for the code and downloads it.",
+   "eg": "Your browser downloading a web page&#39;s JavaScript and running it."
+  },
+  {
+   "term": "Code migration",
+   "def": "Moving a program (and sometimes its running state) to another machine, instead of moving the data to the program. Done for speed, for flexibility, or because the data may not leave where it is.",
+   "eg": "Sending a small query to the database server instead of downloading the whole table."
+  },
+  {
+   "term": "Code segment",
+   "def": "The part of a process that holds its program instructions. Moving only this (plus starting data) is weak mobility.",
+   "eg": ""
+  },
+  {
+   "term": "Code shipping (sender-initiated, push)",
+   "def": "Code migration started by the machine that already has the code. It sends the code to the place where it should run.",
+   "eg": "A client sending a query to a database server so it runs next to the data."
+  },
+  {
+   "term": "Concurrency",
+   "def": "Several tasks in progress during the same period, taking turns, even if only one is running at any instant. On a single core, threads give concurrency, since one runs while another waits.",
+   "eg": "One waiter juggling five tables is concurrency. Five waiters working at once is parallelism."
+  },
+  {
+   "term": "Concurrent server",
+   "def": "A server that hands each incoming request to a separate thread or process and goes straight back to accepting the next one, so many clients are served at once.",
+   "eg": "Lab 1 <abbr title=\"lab checkpoint 2\">CP2</abbr> (checkpoint 2) requires a multithreaded, concurrent server."
+  },
+  {
+   "term": "Container",
+   "def": "An isolated box for running programs that shares the host computer&#39;s kernel instead of booting its own operating system. Much smaller and faster to start than a virtual machine, but less strongly isolated, since a kernel bug affects every container.",
+   "eg": "Each of the three kvnode replicas in your Lab 0 Docker Compose stack is a container."
+  },
+  {
+   "term": "Content delivery network",
+   "def": "A network of cache servers placed close to users around the world (edge caches) that keep copies of a website&#39;s content, and often much of its program code, so requests don&#39;t have to travel to the original (origin) server.",
+   "eg": "Akamai, the slides&#39; example."
+  },
+  {
+   "term": "Content-aware distribution",
+   "def": "A cluster front end that looks inside each request, for example at the web address asked for, and sends it to the server most likely to have that content cached already.",
+   "eg": "Lab 0&#39;s nginx proxy is content-unaware. It spreads requests across the kvnode replicas without looking at which key you want."
+  },
+  {
+   "term": "Context switch (thread context, process context)",
+   "def": "The processor pausing one thread and resuming another. Between threads of the same process it only saves and restores the thread context (registers, stack pointer, program counter). Between processes it also swaps the process context (the memory map), which is far more expensive.",
+   "eg": ""
+  },
+  {
+   "term": "Control-sensitive instruction",
+   "def": "A machine instruction that changes how the machine itself is set up, such as where the processor looks up its interrupt handlers. A virtual machine monitor must catch these, or a guest could take over the real machine.",
+   "eg": ""
+  },
+  {
+   "term": "Cookie",
+   "def": "A small piece of data a website asks your browser to store and send back with every later request. It moves session state to the client, so the server can stay stateless.",
+   "eg": "A shopping-cart number stored in a cookie."
+  },
+  {
+   "term": "CP0, CP1, CP2 (checkpoint 0, 1, 2)",
+   "def": "The course&#39;s pass/fail lab checkpoints. <abbr title=\"lab checkpoint 0\">CP0</abbr> is the Docker Compose stack with three replicas behind the proxy. <abbr title=\"lab checkpoint 1\">CP1</abbr> is Lab 1&#39;s line-based server on port 9090, one client at a time (an iterative server). <abbr title=\"lab checkpoint 2\">CP2</abbr> adds the <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) interface on port 8080 and must handle concurrent clients safely.",
+   "eg": ""
+  },
+  {
+   "term": "CPU (central processing unit)",
+   "def": "The processor, the chip that runs a program&#39;s instructions. Modern processors contain several cores, each able to run its own thread at the same moment.",
+   "eg": ""
+  },
+  {
+   "term": "Daemon",
+   "def": "A program that runs in the background with no window, waiting to provide a service. Pronounced &quot;demon&quot;.",
+   "eg": "A registry daemon that tells clients which port a service is listening on."
+  },
+  {
+   "term": "Dispatcher/worker model",
+   "def": "A server design where one dispatcher thread only accepts incoming requests and hands each to an idle worker thread, which does the actual work. A worker can block on disk or network without stopping the others.",
+   "eg": "A host seats each guest and hands the table to a free waiter, then goes back to the door. In Java, an accept() loop that calls pool.submit(...)."
+  },
+  {
+   "term": "Distribution transparency",
+   "def": "Hiding from users and programmers the fact that a system is spread over many machines, so it feels like one computer. It comes in kinds (access, location, migration, relocation, replication, failure), each hiding one thing.",
+   "eg": ""
+  },
+  {
+   "term": "DNS (Domain Name System)",
+   "def": "The internet&#39;s phone book. It turns names like example.com into <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) addresses. Wide-area clusters also use it to send each client to a nearby replica.",
+   "eg": "In Lab 0, Docker&#39;s built-in name server turns the name kvnode into the addresses of whichever replicas are alive."
+  },
+  {
+   "term": "DNS resolver",
+   "def": "The server that looks up names on your computer&#39;s behalf, usually run by your internet provider. The <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) server sees the resolver&#39;s location, not yours, so its guess at your &quot;nearest replica&quot; can be wrong when the resolver is far from you.",
+   "eg": ""
+  },
+  {
+   "term": "Emulation",
+   "def": "Running a guest by imitating every one of its instructions in software instead of letting the real processor run them. It always works but is slow. The first of the slides&#39; four fixes for x86.",
+   "eg": ""
+  },
+  {
+   "term": "End point (port)",
+   "def": "The address a client uses to reach one particular server: the machine&#39;s <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) address plus a port number. Common services have well-known ports, such as 80 for web pages, 443 for secure web pages and 22 for remote login.",
+   "eg": "Lab 1&#39;s line-based server listens on port 9090 and its web interface on port 8080."
+  },
+  {
+   "term": "Execution segment",
+   "def": "The part of a process that records where it is in its run, meaning its stack, program counter and private data. Moving this too is what lets a migrated program resume instead of restarting (strong mobility).",
+   "eg": ""
+  },
+  {
+   "term": "Failure transparency",
+   "def": "Hiding failures from the user. The system notices that a server failed and quietly retries or switches to another one (fails over). The client stub can do this.",
+   "eg": ""
+  },
+  {
+   "term": "Federated machine learning",
+   "def": "Training a model where the data lives. Each site trains on its own data and sends only model updates to a central server, never the raw data. A privacy reason to move code to the data.",
+   "eg": "Phones improving a keyboard&#39;s word suggestions without uploading what people type."
+  },
+  {
+   "term": "Finite-state machine server",
+   "def": "A server, usually single-threaded, that never waits. It uses non-blocking calls, works on whichever request is ready next, and keeps track of each request&#39;s progress itself. It gets parallelism without threads but is harder to program. Also called event-driven.",
+   "eg": "One waiter who never stands at a table waiting. Take an order, move on, and return to whichever table signals next."
+  },
+  {
+   "term": "Heterogeneity",
+   "def": "Machines that differ in processor type and operating system. It makes code migration hard, since a program built for one may not run on another. The fix is something that runs everywhere, such as an interpreter, a process virtual machine, or moving a whole virtual machine.",
+   "eg": ""
+  },
+  {
+   "term": "Hosted virtual machine monitor (type 2)",
+   "def": "A virtual machine monitor that runs as an ordinary program on top of a normal operating system, with guest operating systems inside it.",
+   "eg": "VirtualBox, which you used in your operating systems course."
+  },
+  {
+   "term": "HTML (HyperText Markup Language)",
+   "def": "The text format web pages are written in. A browser fetches the page itself first, then the images and scripts it points to.",
+   "eg": ""
+  },
+  {
+   "term": "HTTP (HyperText Transfer Protocol)",
+   "def": "The request-and-reply protocol that browsers and web servers use. Its well-known port is 80.",
+   "eg": "Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) interface on port 8080 speaks this protocol."
+  },
+  {
+   "term": "HTTPS (HTTP Secure)",
+   "def": "<abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (HyperText Transfer Protocol) with encryption, so others on the network can&#39;t read or change the traffic. Its well-known port is 443.",
+   "eg": ""
+  },
+  {
+   "term": "Hybrid threads (many-to-many, lightweight processes)",
+   "def": "A thread design that runs many cheap user-level threads on top of a few kernel-level ones (the &quot;lightweight processes&quot;). Switching stays cheap and one blocking call doesn&#39;t freeze everything, at the cost of a more complex system.",
+   "eg": "Java 21&#39;s virtual threads."
+  },
+  {
+   "term": "Hypervisor",
+   "def": "Another name for a virtual machine monitor, the software that creates and runs virtual machines. Type 1 runs directly on the hardware; type 2 runs on top of an ordinary operating system.",
+   "eg": ""
+  },
+  {
+   "term": "I/O (input/output)",
+   "def": "Any data moving into or out of a program, such as disk reads, network messages or keyboard input. It is slow compared with computing, so it is where threads usually block.",
+   "eg": ""
+  },
+  {
+   "term": "IaaS (Infrastructure as a Service)",
+   "def": "A cloud business model where you rent raw computing (virtual machines or containers, storage, networking) by the hour instead of buying hardware.",
+   "eg": ""
+  },
+  {
+   "term": "Image (container image)",
+   "def": "A packaged, read-only file system plus a start command. It is the template a container is made from, and one image can run as many containers.",
+   "eg": "--scale kvnode=3 runs one kvnode image as three containers."
+  },
+  {
+   "term": "IMAP (Internet Message Access Protocol)",
+   "def": "The protocol a mail app uses to read mail stored on a mail server. The chapter&#39;s example of a thick client talking its own application-specific protocol.",
+   "eg": ""
+  },
+  {
+   "term": "inetd (internet daemon)",
+   "def": "The classic Unix superserver. One background program listens on many ports and starts the right server only when a request arrives on one of them.",
+   "eg": ""
+  },
+  {
+   "term": "Instruction set",
+   "def": "The full list of machine instructions a processor understands, the lowest-level interface a computer offers. It splits into privileged instructions (only the operating system may run them) and general ones (any program may).",
+   "eg": ""
+  },
+  {
+   "term": "IP (Internet Protocol)",
+   "def": "The protocol that carries packets of data between machines across networks. A machine&#39;s Internet Protocol address is its number on the network, and together with a port it names an end point.",
+   "eg": "Each kvnode container gets its own Internet Protocol address."
+  },
+  {
+   "term": "IPC (interprocess communication)",
+   "def": "Ways for separate processes to exchange data, such as pipes, network connections or shared files. Slower than threads simply sharing memory, because the operating system has to be involved.",
+   "eg": ""
+  },
+  {
+   "term": "Iterative server",
+   "def": "A server that handles one request completely before taking the next. Simple, but one slow request makes everyone wait.",
+   "eg": "Your Lab 1 <abbr title=\"lab checkpoint 1\">CP1</abbr> (checkpoint 1) server, which serves one client at a time."
+  },
+  {
+   "term": "JIT (just-in-time compilation)",
+   "def": "Turning a program&#39;s portable code (such as Java bytecode) into real machine code while the program runs, so frequently used parts run fast. The <abbr title=\"Java Virtual Machine\">JVM</abbr> (Java Virtual Machine) does this.",
+   "eg": ""
+  },
+  {
+   "term": "JVM (Java Virtual Machine)",
+   "def": "The program that runs compiled Java bytecode on any computer. It is a process virtual machine, giving one program an imaginary instruction set and translating it for the real machine.",
+   "eg": ""
+  },
+  {
+   "term": "Kernel",
+   "def": "The core of the operating system. It runs with full control of the hardware and manages memory, processes and devices. Programs ask it for services through system calls.",
+   "eg": ""
+  },
+  {
+   "term": "Kernel-level threads (one-to-one)",
+   "def": "Threads that the operating system kernel knows about and schedules itself, one kernel thread for each program thread. A blocking call stops only that thread and threads can use several cores, but every thread operation is a system call, which is more expensive.",
+   "eg": "Java&#39;s ordinary (platform) threads."
+  },
+  {
+   "term": "Latency",
+   "def": "The delay between asking for something and getting it, such as the time a message takes to cross the network. Threads hide latency by doing other work during the wait.",
+   "eg": ""
+  },
+  {
+   "term": "Layer 7 (application layer)",
+   "def": "The top layer of the network model, where traffic is seen as application messages (whole web requests, for example) rather than raw connections. A layer-7 front end reads each request before forwarding it.",
+   "eg": "Lab 0&#39;s nginx proxy is a layer-7 front end, though it doesn&#39;t route by content."
+  },
+  {
+   "term": "Live VM migration",
+   "def": "Moving a running virtual machine from one physical host to another while it keeps serving, which gives relocation transparency. A full move takes tens of seconds, with the service unavailable for several seconds.",
+   "eg": ""
+  },
+  {
+   "term": "Location transparency",
+   "def": "Hiding where a resource physically is. Clients use a name, not a machine address.",
+   "eg": "Lab 0 clients ask for kvnode, not for one particular container&#39;s address."
+  },
+  {
+   "term": "Logical switch",
+   "def": "The front end of a server cluster, the single entry point every request hits first, which passes it on to one of the servers behind it. Clients see only its address. There may be several.",
+   "eg": ""
+  },
+  {
+   "term": "Microservices",
+   "def": "Building an application as many small, separate services that talk over the network, each of which can be updated and run on its own. Containers are the usual way to package and run them.",
+   "eg": ""
+  },
+  {
+   "term": "Migration transparency",
+   "def": "Hiding the fact that a resource has moved to another machine. Clients keep using it by the same name.",
+   "eg": ""
+  },
+  {
+   "term": "Multicore",
+   "def": "Several processing cores on one chip, each able to run its own thread at the same moment. To the operating system it looks the same as a multiprocessor.",
+   "eg": ""
+  },
+  {
+   "term": "Multiprocessor",
+   "def": "One computer with several separate processors that share the same memory.",
+   "eg": ""
+  },
+  {
+   "term": "Multithreaded",
+   "def": "A process with several threads. On one core they take turns (concurrency); on several cores they can run at the same time (parallelism). As a server design, one thread handles each request using simple blocking calls.",
+   "eg": ""
+  },
+  {
+   "term": "Namespaces",
+   "def": "A Linux kernel feature that gives a group of processes its own private view of process numbers, the network setup, mounted files, the machine&#39;s name and users. One of the three building blocks of containers.",
+   "eg": "Each kvnode container has its own network namespace, so each gets its own <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) address and hostname, and /whoami returns different answers."
+  },
+  {
+   "term": "Native virtual machine monitor (type 1)",
+   "def": "A virtual machine monitor that runs directly on the bare hardware, with guest operating systems on top and no host operating system underneath.",
+   "eg": "Xen, VMware ESXi, and the software under cloud virtual machines."
+  },
+  {
+   "term": "Noisy neighbor",
+   "def": "Another customer on the same physical machine whose heavy use of shared hardware slows your virtual machine down. Virtual machines isolate almost everything except performance.",
+   "eg": "Like a neighbor&#39;s party using up the building&#39;s hot water."
+  },
+  {
+   "term": "Non-blocking call",
+   "def": "A call that returns immediately even if the result isn&#39;t ready, so the thread can do other work and check back later. Event-driven (finite-state machine) servers are built on these.",
+   "eg": ""
+  },
+  {
+   "term": "Object adapter",
+   "def": "The part of an object server that receives each incoming remote call and routes it to the right object, applying the server&#39;s activation policy.",
+   "eg": ""
+  },
+  {
+   "term": "Object server",
+   "def": "A server that hosts remote objects, meaning objects whose methods programs on other machines can call.",
+   "eg": "A Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) server."
+  },
+  {
+   "term": "OS (operating system)",
+   "def": "The software that manages a computer&#39;s hardware and runs programs, such as Linux, Windows or macOS.",
+   "eg": ""
+  },
+  {
+   "term": "OSTEP (Operating Systems, Three Easy Pieces)",
+   "def": "A free, widely used operating systems textbook. The page points back to its concurrency unit (threads, locks, race conditions).",
+   "eg": ""
+  },
+  {
+   "term": "Out-of-band communication",
+   "def": "Sending urgent control messages outside the normal data stream so they aren&#39;t stuck behind ordinary traffic, either over a separate connection or with <abbr title=\"Transmission Control Protocol\">TCP</abbr>&#39;s (Transmission Control Protocol&#39;s) urgent-data feature.",
+   "eg": "Telling a server to cancel a big download it is already sending."
+  },
+  {
+   "term": "Parallelism",
+   "def": "Several tasks literally running at the same instant, on different cores or different machines. Concurrency is taking turns; parallelism is doing things at once.",
+   "eg": ""
+  },
+  {
+   "term": "Paravirtualization",
+   "def": "Modifying the guest operating system so it avoids the instructions that are hard to virtualize and asks the virtual machine monitor directly instead. Fast, but the guest must be changed.",
+   "eg": "Xen&#39;s original approach."
+  },
+  {
+   "term": "Permanent state",
+   "def": "Information that must survive a crash, so it is kept in a database or on disk. Losing it is not acceptable.",
+   "eg": "Customer accounts in a bank&#39;s database."
+  },
+  {
+   "term": "Popek–Goldberg condition",
+   "def": "The rule for when a processor can be virtualized efficiently. Every sensitive instruction must also be privileged, so that when a guest runs one it traps to the virtual machine monitor. Classic x86 broke this rule.",
+   "eg": ""
+  },
+  {
+   "term": "POPF (pop flags)",
+   "def": "An x86 instruction that loads the processor&#39;s flag bits. In user mode it silently ignores the interrupt flag instead of trapping, the classic example of a sensitive instruction that isn&#39;t privileged.",
+   "eg": ""
+  },
+  {
+   "term": "Pre-copy (push) migration",
+   "def": "Copying a virtual machine&#39;s memory while it keeps running, then re-sending the pages (chunks of memory) it changed in the meantime, and pausing only for the last few. The slides&#39; measurements still show seconds of unavailability.",
+   "eg": ""
+  },
+  {
+   "term": "Privileged instruction",
+   "def": "A machine instruction that only the operating system kernel may run. If an ordinary program tries it, the processor traps to the kernel instead of running it.",
+   "eg": ""
+  },
+  {
+   "term": "Process",
+   "def": "A running program with its own private memory (address space) that other processes can&#39;t touch.",
+   "eg": "Each kvnode container runs one Java process."
+  },
+  {
+   "term": "Process virtual machine",
+   "def": "A runtime that gives one program an imaginary, portable instruction set and runs it on the real machine through an interpreter or compiler.",
+   "eg": "The <abbr title=\"Java Virtual Machine\">JVM</abbr> (Java Virtual Machine) and .NET&#39;s <abbr title=\"Common Language Runtime\">CLR</abbr> (Common Language Runtime)."
+  },
+  {
+   "term": "Proxy",
+   "def": "A stand-in that sits between a client and the real service and passes requests along. The word covers both a client stub and a front-end server.",
+   "eg": "Lab 0&#39;s nginx proxy forwards your requests to the kvnode replicas."
+  },
+  {
+   "term": "Pull on demand",
+   "def": "Starting the virtual machine on the new host right away and fetching each memory page from the old host the first time it is touched. Fast to start, but it keeps pausing for missing pages at first.",
+   "eg": ""
+  },
+  {
+   "term": "Relocation transparency",
+   "def": "Hiding that a resource moves while it is being used. Connected clients notice nothing.",
+   "eg": "Live virtual machine migration."
+  },
+  {
+   "term": "Replica",
+   "def": "One of several copies of the same data or service, kept on different machines for speed or to survive failures.",
+   "eg": "The three kvnode containers are replicas of one service."
+  },
+  {
+   "term": "Replication transparency",
+   "def": "Hiding that there are several copies of a service. The client stub can send a call to several replicas and hand back just one answer.",
+   "eg": ""
+  },
+  {
+   "term": "Request routing",
+   "def": "Choosing which server a client should use. In wide-area clusters it is usually the one nearest the client, chosen by having <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) give different askers different addresses.",
+   "eg": ""
+  },
+  {
+   "term": "Resource segment",
+   "def": "The part of a process that refers to things outside it, such as open files, devices and network connections. These can&#39;t simply move with the process; they must be reconnected at the target or reached remotely.",
+   "eg": ""
+  },
+  {
+   "term": "REST (Representational State Transfer)",
+   "def": "A style of web service in which each piece of data has its own web address and is handled with standard <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (HyperText Transfer Protocol) methods such as GET and PUT. Each request carries everything it needs, so services built this way are stateless.",
+   "eg": "In Lab 1, a GET to /kv/name on port 8080 reads the key &quot;name&quot;."
+  },
+  {
+   "term": "RMI (Remote Method Invocation)",
+   "def": "Java&#39;s built-in way to call methods on an object that lives in another Java program, possibly on another machine. Its registry is a naming daemon where servers list objects by name and clients look them up.",
+   "eg": ""
+  },
+  {
+   "term": "Round-robin",
+   "def": "Handing out work in a fixed rotation, first to server 1, then 2, then 3, then back to 1.",
+   "eg": "Like dealing cards around a table."
+  },
+  {
+   "term": "RPC (remote procedure call)",
+   "def": "Calling a function that runs on another machine as if it were local. A client stub and a server-side skeleton turn the call into messages and back. Covered in Chapter 4.",
+   "eg": ""
+  },
+  {
+   "term": "Sensitive instruction",
+   "def": "A machine instruction a virtual machine monitor must control, either because it changes the machine&#39;s setup (control-sensitive) or because it behaves differently in kernel and user mode (behavior-sensitive).",
+   "eg": ""
+  },
+  {
+   "term": "Server cluster",
+   "def": "A group of machines on a fast local network that looks like one server to clients. Usually three tiers, namely a front-end switch, application servers, and shared storage (a distributed file system or database).",
+   "eg": ""
+  },
+  {
+   "term": "Session state",
+   "def": "Information about a client&#39;s current interaction that is acceptable to lose in a crash, because the client can just redo it.",
+   "eg": "Which step of a sign-up form you are on."
+  },
+  {
+   "term": "Soft state",
+   "def": "State a server keeps only for a limited time and throws away unless the client refreshes it, like a lease (a promise that expires unless renewed). Losing it breaks nothing, so it sits between stateless and stateful.",
+   "eg": ""
+  },
+  {
+   "term": "SSH (Secure Shell)",
+   "def": "An encrypted way to log in to and run commands on a remote machine. Its well-known port is 22.",
+   "eg": ""
+  },
+  {
+   "term": "Stateful server",
+   "def": "A server that remembers information about each client between requests, such as open files, sessions or read positions. Often faster, but after a crash it must recover that information or clients see errors.",
+   "eg": "A file server tracking which file each client has open and how far it has read."
+  },
+  {
+   "term": "Stateless server",
+   "def": "A server that remembers nothing about clients between requests, so each request carries everything needed. After a crash it just restarts and clients retry.",
+   "eg": "A basic web server."
+  },
+  {
+   "term": "Stop-and-copy",
+   "def": "Pausing the virtual machine, copying all of its memory to the new host, then starting it there. Simple, but the service is down for the whole copy.",
+   "eg": ""
+  },
+  {
+   "term": "Strong mobility",
+   "def": "Moving a running program together with its execution segment (its current state), so it resumes exactly where it stopped.",
+   "eg": "Migrating a running process or a whole virtual machine."
+  },
+  {
+   "term": "Superserver",
+   "def": "One background program that listens on many ports at once and starts the right server only when a request arrives for it.",
+   "eg": "Unix&#39;s inetd (internet daemon)."
+  },
+  {
+   "term": "System call",
+   "def": "A request from a program to the operating system kernel to do something the program isn&#39;t allowed to do itself, like reading a file or sending on the network. It costs much more than an ordinary function call.",
+   "eg": ""
+  },
+  {
+   "term": "TCP (Transmission Control Protocol)",
+   "def": "The internet protocol that gives two programs a reliable, in-order stream of bytes over a connection, resending anything that gets lost.",
+   "eg": "Lab 1&#39;s line-based server on port 9090 uses it."
+  },
+  {
+   "term": "TCP handoff",
+   "def": "A cluster trick where the front-end switch accepts a <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection and passes it to a back-end server. That server then replies straight to the client using the switch&#39;s address, so replies skip the switch.",
+   "eg": ""
+  },
+  {
+   "term": "Tenant",
+   "def": "A customer sharing a cloud provider&#39;s physical machines with other customers, each inside their own virtual machines or containers.",
+   "eg": "Like renters sharing one apartment building."
+  },
+  {
+   "term": "Thick client",
+   "def": "A client program that does much of the application&#39;s work itself and talks to the server in its own protocol.",
+   "eg": "A mail app using <abbr title=\"Internet Message Access Protocol\">IMAP</abbr> (Internet Message Access Protocol)."
+  },
+  {
+   "term": "Thin client",
+   "def": "A client that does little more than show what the server sends and pass back keystrokes and clicks. The application really runs on the server.",
+   "eg": "Remote desktop software such as <abbr title=\"Virtual Network Computing\">VNC</abbr> (Virtual Network Computing)."
+  },
+  {
+   "term": "Thread",
+   "def": "One independent sequence of execution inside a process. Threads of the same process share its memory, so they communicate cheaply but must be careful not to corrupt shared data.",
+   "eg": ""
+  },
+  {
+   "term": "Thread pool",
+   "def": "A fixed set of worker threads created once and reused. Tasks wait in a queue until a thread is free, which avoids creating a thread per request and caps how many run at once.",
+   "eg": "Executors.newFixedThreadPool(8) in Lab 0&#39;s EchoNode."
+  },
+  {
+   "term": "Thread-safe",
+   "def": "Safe to use from several threads at the same time without corrupting data or losing updates.",
+   "eg": "ConcurrentHashMap is thread-safe; a plain HashMap is not."
+  },
+  {
+   "term": "Throughput",
+   "def": "How much work a system finishes per unit of time, such as requests per second.",
+   "eg": "The chapter&#39;s file server handles 25 requests per second single-threaded and about 66.7 multithreaded."
+  },
+  {
+   "term": "TLB (translation lookaside buffer)",
+   "def": "A small cache inside the processor that remembers recent translations from a program&#39;s memory addresses to physical memory. A process switch usually empties it, one reason process switches are slow.",
+   "eg": ""
+  },
+  {
+   "term": "TLP (thread-level parallelism)",
+   "def": "The average number of threads actually running at the same moment, counted only over the time when at least one is running. Measured desktop applications typically reach only about 1.5 to 2.5.",
+   "eg": ""
+  },
+  {
+   "term": "Trap",
+   "def": "An automatic jump into the kernel (or the virtual machine monitor) that the processor makes when a program tries something it isn&#39;t allowed to do, so the controlling software can decide what happens.",
+   "eg": ""
+  },
+  {
+   "term": "UDP (User Datagram Protocol)",
+   "def": "A simple internet protocol that sends individual messages with no connection and no guarantee that they arrive, or arrive in order. Lighter than <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol).",
+   "eg": ""
+  },
+  {
+   "term": "Union file system (union FS)",
+   "def": "A file system that stacks several read-only layers into one combined view, with a thin writable layer on top. Container images are built this way, so layers can be shared and reused. One of the three building blocks of containers.",
+   "eg": ""
+  },
+  {
+   "term": "URL (Uniform Resource Locator)",
+   "def": "A web address, such as <a href=\"http://localhost:8080/kv/name\">http://localhost:8080/kv/name</a>. A content-aware switch can read it to choose a server.",
+   "eg": ""
+  },
+  {
+   "term": "User-level threads (many-to-one)",
+   "def": "Threads managed entirely by a library inside the program, so the kernel sees only one process. Very cheap to create and switch, but one blocking system call freezes them all, and they can&#39;t use several cores.",
+   "eg": ""
+  },
+  {
+   "term": "Virtual threads (Java 21)",
+   "def": "Java&#39;s very cheap threads. Millions of them can run on a small pool of ordinary kernel threads (carrier threads). When one blocks on I/O (input/output), it steps off its carrier so the carrier can run another. A many-to-many (hybrid) design.",
+   "eg": ""
+  },
+  {
+   "term": "Virtualization",
+   "def": "Making one system imitate the interface of another, most often so one physical machine can act like many separate ones. It can be done at the instruction-set, system-call or library level.",
+   "eg": ""
+  },
+  {
+   "term": "VM (virtual machine)",
+   "def": "A complete imaginary computer created by software, running its own operating system on shared real hardware.",
+   "eg": "The Linux machine you ran inside VirtualBox for your operating systems course."
+  },
+  {
+   "term": "VMM (virtual machine monitor)",
+   "def": "The software layer that creates and runs virtual machines and steps in whenever a guest does something sensitive. Also called a hypervisor. It comes as type 1 (native) or type 2 (hosted).",
+   "eg": ""
+  },
+  {
+   "term": "VNC (Virtual Network Computing)",
+   "def": "Remote-desktop software that sends a computer&#39;s screen, pixel by pixel, to another computer and sends keyboard and mouse input back.",
+   "eg": ""
+  },
+  {
+   "term": "Weak mobility",
+   "def": "Moving only a program&#39;s code (plus starting data), so it restarts from the beginning at the destination.",
+   "eg": "A browser downloading JavaScript and running it from the top."
+  },
+  {
+   "term": "Wide-area cluster",
+   "def": "A server cluster spread over data centers in different places. Each client is routed, usually through <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System), to a nearby replica.",
+   "eg": ""
+  },
+  {
+   "term": "X Window System",
+   "def": "The classic Unix system for showing program windows, possibly over a network. Confusingly, the &quot;X server&quot; runs on the machine with the screen and keyboard, while the applications (X clients) can run anywhere.",
+   "eg": ""
+  },
+  {
+   "term": "x86",
+   "def": "The processor family in most personal computers and servers, made by Intel and <abbr title=\"Advanced Micro Devices\">AMD</abbr> (Advanced Micro Devices). For over a decade it broke the Popek–Goldberg condition, which is why virtualizing it needed software tricks until hardware support arrived from 2005.",
+   "eg": ""
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch3:qiEKpYQK",
+   "q": "<p>Process vs thread (one sentence each)?</p>\n",
+   "a": "<p>Process: a running program with its own address space. Thread: an independent flow of control within a process, sharing its address space with the other threads.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:fQR0Pg_2",
+   "q": "<p>Why is a thread switch cheaper than a process switch?</p>\n",
+   "a": "<p>A thread switch saves and restores only registers, stack and program counter. A process switch also changes memory-management state (page tables, <abbr title=\"translation lookaside buffer\">TLB</abbr> (translation lookaside buffer) flush).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch3:idb7Bb0l",
+   "q": "<p>Main drawback of pure user-level threads?</p>\n",
+   "a": "<p>A blocking system call blocks the whole process, so all its threads. And there&#39;s no multicore parallelism.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch3:egIW8ZXf",
+   "q": "<p>Three ways to construct a server, with their characteristics?</p>\n",
+   "a": "<p>Multithreading: parallelism, blocking system calls. Single-threaded process: no parallelism, blocking calls. Finite-state machine: parallelism, non-blocking calls.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch3:phz1-YpP",
+   "q": "<p>Dispatcher/worker model?</p>\n",
+   "a": "<p>A dispatcher thread accepts requests and hands each to an idle worker thread; workers can block independently.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch3:_0OAiiZn",
+   "q": "<p>Formula for thread-level parallelism?</p>\n",
+   "a": "<p><span class=\"tex\">\\text{TLP} = \\frac{\\sum_{i=1}^N i\\,c_i}{1-c_0}</span>, with <span class=\"tex\">c_i</span> the fraction of time exactly <span class=\"tex\">i</span> threads run.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch3:BbzWsPkx",
+   "q": "<p>How do multithreaded clients hide latency?</p>\n",
+   "a": "<p>By issuing several requests in parallel (browser fetching page parts over several connections) and using results as they arrive.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch3:Tory3MzF",
+   "q": "<p>Three interface levels a computer offers (for virtualization)?</p>\n",
+   "a": "<p>Instruction set (privileged + general instructions), system calls, library calls (<abbr title=\"application programming interface\">API</abbr> (application programming interface)).</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch3:6urE3m4c",
+   "q": "<p>Process <abbr title=\"virtual machine\">VM</abbr> (virtual machine) vs native <abbr title=\"virtual machine monitor\">VMM</abbr> (virtual machine monitor) vs hosted <abbr title=\"virtual machine monitor\">VMM</abbr>?</p>\n",
+   "a": "<p>Process <abbr title=\"virtual machine\">VM</abbr>: runtime for one program&#39;s abstract instruction set (<abbr title=\"Java Virtual Machine\">JVM</abbr> (Java Virtual Machine)). Native (type 1): hypervisor on bare hardware (Xen, ESXi). Hosted (type 2): <abbr title=\"virtual machine monitor\">VMM</abbr> on a host <abbr title=\"operating system\">OS</abbr> (operating system: VirtualBox).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:aTp14ewm",
+   "q": "<p>Popek–Goldberg condition for efficient virtualization?</p>\n",
+   "a": "<p>Every sensitive instruction must be privileged, so it traps to the <abbr title=\"virtual machine monitor\">VMM</abbr> (virtual machine monitor).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch3:i6-us_pr",
+   "q": "<p>Three Linux building blocks of containers?</p>\n",
+   "a": "<p>Namespaces (isolated views), union file systems (layered images), control groups (resource limits).</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch3:PnSerKfG",
+   "q": "<p><abbr title=\"virtual machine\">VM</abbr> (virtual machine) vs container, three differences?</p>\n",
+   "a": "<p>A <abbr title=\"virtual machine\">VM</abbr> virtualizes hardware and runs its own <abbr title=\"operating system\">OS</abbr> (operating system) kernel; a container shares the host kernel. Containers are smaller and start faster. <abbr title=\"virtual machines\">VMs</abbr> isolate more strongly.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:shxu1HUQ",
+   "q": "<p>Image vs container (Docker)?</p>\n",
+   "a": "<p>Image: a packaged file system plus a start command, built once. Container: one running instance of an image. <code>--scale kvnode=3</code> = one image, three containers.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:QuUKK5CR",
+   "q": "<p>In the X Window System, where does the &quot;X server&quot; run?</p>\n",
+   "a": "<p>On the user&#39;s machine (it owns the display, keyboard, mouse). Applications are X clients, possibly remote.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "ds-ch3:TJVUMzas",
+   "q": "<p>Iterative vs concurrent server?</p>\n",
+   "a": "<p>Iterative: handles one request at a time. Concurrent: passes each request to a separate thread or process and immediately accepts the next.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:uN_Hokaa",
+   "q": "<p>What&#39;s a superserver?</p>\n",
+   "a": "<p>A daemon (like inetd) that listens on many ports and starts the right server process when a request arrives.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch3:ZmH6vGnO",
+   "q": "<p>Stateless vs stateful server: recovery difference?</p>\n",
+   "a": "<p>Stateless: restart and continue; clients just retry. Stateful: must recover its client state, or clients see inconsistencies and errors.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:HLuLAlv0",
+   "q": "<p>What is soft state?</p>\n",
+   "a": "<p>State a server keeps only for a limited time (like a lease), dropped unless refreshed, so losing it is harmless.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch3:t-lhXHvu",
+   "q": "<p>Session state vs permanent state?</p>\n",
+   "a": "<p>Session state: tied to a client&#39;s ongoing interaction; acceptable to lose on a crash (the client redoes it). Permanent state: must survive crashes (e.g., a database).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:mBFDuK0x",
+   "q": "<p>Three tiers of a server cluster?</p>\n",
+   "a": "<p>Logical switch (dispatcher), application/compute servers, distributed file/database system.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch3:ZaVUb7tp",
+   "q": "<p>What is <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) handoff?</p>\n",
+   "a": "<p>The front-end switch passes an accepted <abbr title=\"Transmission Control Protocol\">TCP</abbr> connection to a back-end server, which replies directly to the client (using the switch&#39;s address), so responses bypass the switch.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch3:Eygkl0JQ",
+   "q": "<p>Weak vs strong mobility?</p>\n",
+   "a": "<p>Weak: move code (plus init data); it restarts from the beginning. Strong: move code plus execution state; it resumes where it stopped.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch3:PQPtEMNx",
+   "q": "<p>Three segments of a migrating process?</p>\n",
+   "a": "<p>Code segment, resource segment, execution segment.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch3:DBwEqybk",
+   "q": "<p>How does pre-copy <abbr title=\"virtual machine\">VM</abbr> (virtual machine) migration try to minimize downtime?</p>\n",
+   "a": "<p>It copies memory pages while the <abbr title=\"virtual machine\">VM</abbr> keeps running, re-sends pages that were dirtied, then pauses briefly to copy the last few. Even so, the slides&#39; measurements show several seconds of unavailability and tens of seconds for the whole migration.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch3:dwl1OtXq",
+   "q": "<p>Why move code instead of data?</p>\n",
+   "a": "<p>Performance (process data where it lives, balance load, cut transfers) and flexibility (download client code on demand).</p>\n",
+   "tag": "concept"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch3:vmmig",
+   "type": "mc",
+   "q": "<p>Which <abbr title=\"virtual machine\">VM</abbr> (virtual machine) migration approach starts the <abbr title=\"virtual machine\">VM</abbr> on the new host right away and copies memory pages only when they&#39;re first touched?</p>\n",
+   "level": 2,
+   "solution": "<p>Pull on demand: the new <abbr title=\"virtual machine\">VM</abbr> runs immediately and faults pages in from the old host. Pre-copy pushes pages while the old <abbr title=\"virtual machine\">VM</abbr> runs; stop-and-copy pauses it for the whole copy.</p>\n",
+   "choices": [
+    "Push (pre-copy)",
+    "Stop-and-copy",
+    "Pull on demand",
+    "Cloning"
+   ],
+   "answer": 2,
+   "qText": "Which VM migration approach starts the VM on the new host right away and copies memory pages only when they're first touched?"
+  },
+  {
+   "id": "ds-ch3:popek",
+   "type": "free",
+   "q": "<p>Why did classic x86 make efficient virtualization hard, and name two ways it was worked around.</p>\n",
+   "level": 2,
+   "solution": "<p>The slides tie this to the cloud: left unfixed, tenants couldn&#39;t efficiently and safely share one machine. Software workarounds (binary translation, paravirtualization) came first; hardware support followed from 2005.</p>\n",
+   "answer": "<p>Some <strong>sensitive</strong> instructions weren&#39;t <strong>privileged</strong>: run in user mode, they silently behaved differently (e.g., <code>POPF</code>) instead of trapping to the monitor, so the monitor never got a chance to intervene. That violates the Popek–Goldberg condition. Workarounds: emulate all instructions, wrap/translate the problem instructions so they divert to the monitor, paravirtualize the guest <abbr title=\"operating system\">OS</abbr> (operating system), or use the hardware extensions Intel and <abbr title=\"Advanced Micro Devices\">AMD</abbr> (Advanced Micro Devices) added from 2005.</p>\n",
+   "qText": "Why did classic x86 make efficient virtualization hard, and name two ways it was worked around."
+  },
+  {
+   "id": "ds-ch3:39zWh3kL",
+   "type": "num",
+   "q": "<p>A file server needs 15 ms of <abbr title=\"central processing unit\">CPU</abbr> (central processing unit) per request. One-third of requests also need a 75 ms disk read during which the handling thread sleeps. How many requests per second can a <strong>single-threaded</strong> server handle?</p>\n",
+   "level": 2,
+   "solution": "<p>Average time per request <span class=\"tex\">= 15 + \\frac13 \\cdot 75 = 40</span> ms. One request at a time: <span class=\"tex\">1000/40 = 25</span> requests/s.</p>\n",
+   "answer": "25",
+   "value": 25,
+   "tol": 0.005,
+   "unit": "req/s",
+   "answerHtml": "25",
+   "qText": "A file server needs 15 ms of CPU per request. One-third of requests also need a 75 ms disk read during which the handling thread sleeps. How many requests per second can a single-threaded server handle?"
+  },
+  {
+   "id": "ds-ch3:YAY2t8g0",
+   "type": "num",
+   "q": "<p>Same server, now <strong>multithreaded</strong> with plenty of threads and a disk that is never the bottleneck. How many requests per second? (Give a decimal.)</p>\n",
+   "level": 2,
+   "solution": "<p>Disk waits overlap with other threads&#39; <abbr title=\"central processing unit\">CPU</abbr> (central processing unit) work, so only the 15 ms of <abbr title=\"central processing unit\">CPU</abbr> per request limits throughput: <span class=\"tex\">1000/15 \\approx 66.7</span> requests/s.</p>\n",
+   "answer": "66.67",
+   "value": 66.6667,
+   "tol": 0.01,
+   "unit": "req/s",
+   "answerHtml": "66.67",
+   "qText": "Same server, now multithreaded with plenty of threads and a disk that is never the bottleneck. How many requests per second? (Give a decimal.)"
+  },
+  {
+   "id": "ds-ch3:EfHlrt1m",
+   "type": "num",
+   "q": "<p>A program is measured: no thread running 20% of the time, exactly 1 running 40%, exactly 2 running 30%, exactly 3 running 10%. What is its thread-level parallelism (<abbr title=\"thread-level parallelism\">TLP</abbr>)?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\text{TLP} = \\frac{1(0.4) + 2(0.3) + 3(0.1)}{1 - 0.2} = \\frac{1.3}{0.8} = 1.625</span>.</p>\n",
+   "answer": "1.625",
+   "value": 1.625,
+   "tol": 0.001,
+   "unit": "",
+   "answerHtml": "1.625",
+   "qText": "A program is measured: no thread running 20% of the time, exactly 1 running 40%, exactly 2 running 30%, exactly 3 running 10%. What is its thread-level parallelism (TLP)?"
+  },
+  {
+   "id": "ds-ch3:q6RRjVGu",
+   "type": "mc",
+   "q": "<p>Which server design achieves parallelism <em>without</em> multiple threads?</p>\n",
+   "level": 1,
+   "solution": "<p>A finite-state machine (event-driven) server issues non-blocking calls and handles whichever request is ready next, keeping each request&#39;s state itself.</p>\n",
+   "choices": [
+    "Iterative single-threaded server",
+    "Finite-state machine with non-blocking calls",
+    "Dispatcher/worker",
+    "Superserver"
+   ],
+   "answer": 1,
+   "qText": "Which server design achieves parallelism without multiple threads?"
+  },
+  {
+   "id": "ds-ch3:VMy6_YAe",
+   "type": "mc",
+   "q": "<p>A thread library runs entirely in user space. One thread calls a blocking <code>read()</code> on a socket. What happens?</p>\n",
+   "level": 2,
+   "solution": "<p>The kernel only knows about the process, not the user-level threads, so a blocking system call blocks the whole process. That&#39;s the main drawback of pure user-level threads.</p>\n",
+   "choices": [
+    "Only that thread blocks",
+    "The whole process, and all its threads, blocks",
+    "The call fails with an error",
+    "The kernel creates a new kernel thread for it"
+   ],
+   "answer": 1,
+   "qText": "A thread library runs entirely in user space. One thread calls a blocking read() on a socket. What happens?"
+  },
+  {
+   "id": "ds-ch3:m97tK0JI",
+   "type": "mc",
+   "q": "<p>The Java Virtual Machine is an example of a…</p>\n",
+   "level": 1,
+   "solution": "<p>It provides an abstract instruction set (bytecode) for a single program, run by an interpreter or <abbr title=\"just-in-time compilation\">JIT</abbr> (just-in-time compilation) on top of the <abbr title=\"operating system\">OS</abbr> (operating system). That&#39;s a <strong>process</strong> <abbr title=\"virtual machine\">VM</abbr> (virtual machine).</p>\n",
+   "choices": [
+    "Native virtual machine monitor",
+    "Hosted virtual machine monitor",
+    "Process virtual machine",
+    "Container runtime"
+   ],
+   "answer": 2,
+   "qText": "The Java Virtual Machine is an example of a…"
+  },
+  {
+   "id": "ds-ch3:CtKfHtiO",
+   "type": "free",
+   "q": "<p>Lab 0 tells you never to set <code>container_name:</code> or publish a host port for <code>kvnode</code>. Explain both rules using what containers are.</p>\n",
+   "level": 2,
+   "solution": "<p>The graders scale your stack, so these two lines are exactly what <abbr title=\"lab checkpoint 0\">CP0</abbr> (lab checkpoint 0) checks.</p>\n",
+   "answer": "<p><code>--scale kvnode=3</code> starts three containers from one image. A container name must be unique, so a fixed <code>container_name</code> can belong to only one container, and replicas 2 and 3 fail to start. A published host port (<code>ports: 8080:8080</code>) binds a port on your one host machine, and only one container can hold it, so the other replicas can&#39;t start either. Each container has its own network namespace, so all of them can listen on port 8080 <em>inside</em> the Compose network (<code>expose:</code>). The proxy reaches them there through Docker&#39;s <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System).</p>\n",
+   "qText": "Lab 0 tells you never to set container_name: or publish a host port for kvnode . Explain both rules using what containers are."
+  },
+  {
+   "id": "ds-ch3:ejf6Z18t",
+   "type": "mc",
+   "q": "<p>Which statement about stateless servers is FALSE?</p>\n",
+   "level": 2,
+   "solution": "<p>Stateless servers are simpler to recover and scale, but not always faster. A stateful server can cache per-client context (open file position, session) and avoid resending or recomputing it.</p>\n",
+   "choices": [
+    "After a crash they can simply restart without a recovery phase",
+    "Each request must carry all the information needed to process it",
+    "They are always faster than stateful servers",
+    "Cookies let a web application keep session state on the client instead"
+   ],
+   "answer": 2,
+   "qText": "Which statement about stateless servers is FALSE?"
+  },
+  {
+   "id": "ds-ch3:bYqo46pC",
+   "type": "mc",
+   "q": "<p>Your browser downloads JavaScript from a site and runs it from the start. This is…</p>\n",
+   "level": 1,
+   "solution": "<p>Only code moves and it starts from the beginning (<strong>weak</strong>); the client requested it (<strong>receiver-initiated</strong>).</p>\n",
+   "choices": [
+    "Strong mobility, sender-initiated",
+    "Weak mobility, receiver-initiated",
+    "Strong mobility, receiver-initiated",
+    "Weak mobility, sender-initiated"
+   ],
+   "answer": 1,
+   "qText": "Your browser downloads JavaScript from a site and runs it from the start. This is…"
+  },
+  {
+   "id": "ds-ch3:rvncuRkQ",
+   "type": "free",
+   "q": "<p>Give one advantage and one disadvantage of containers compared to virtual machines for running the three nodes of your lab.</p>\n",
+   "level": 2,
+   "solution": "<p>Other valid points include image layering and caching (advantage) and less realistic failure modes (disadvantage, since all nodes share one machine and network).</p>\n",
+   "answer": "<p>Advantage: much lighter. They share the host kernel, so three nodes start in seconds with little memory, which is why one laptop can run the whole cluster. Disadvantage: weaker isolation (a kernel problem or a misbehaving container affects the host and the others), and every container must use the host&#39;s kernel type (on a Mac, Docker Desktop hides a Linux <abbr title=\"virtual machine\">VM</abbr> (virtual machine) for this).</p>\n",
+   "qText": "Give one advantage and one disadvantage of containers compared to virtual machines for running the three nodes of your lab."
+  },
+  {
+   "id": "ds-ch3:ztk0wxTW",
+   "type": "mc",
+   "q": "<p>In a server cluster using <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) handoff, how do responses reach the client?</p>\n",
+   "level": 2,
+   "solution": "<p>After handoff the chosen server sends replies straight to the client, spoofing the switch&#39;s <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) address, so the switch doesn&#39;t become a bottleneck for response traffic.</p>\n",
+   "choices": [
+    "Back through the front-end switch, which forwards them",
+    "Directly from the back-end server, which uses the switch&#39;s address as the source",
+    "Via a separate <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol) channel",
+    "Through the distributed file system tier"
+   ],
+   "answer": 1,
+   "qText": "In a server cluster using TCP handoff, how do responses reach the client?"
+  },
+  {
+   "id": "ds-ch3:xI0czT6d",
+   "type": "free",
+   "q": "<p>Your Lab 1 server keeps the key-value map in a <code>HashMap</code> and you move from one thread to a pool of 8. Name two concrete bugs that can now appear and how you&#39;d prevent each.</p>\n",
+   "level": 3,
+   "solution": "<p>Same race conditions and atomic operations as your <abbr title=\"operating system\">OS</abbr> (operating system) course&#39;s concurrency unit, now with network clients generating the interleavings.</p>\n",
+   "answer": "<ol>\n<li><strong>Corrupted map or lost updates:</strong> concurrent <code>put</code>s to a plain <code>HashMap</code> can corrupt its internal structure or lose entries. Use <code>ConcurrentHashMap</code>, or guard access with a lock.</li>\n<li><strong>Check-then-act races:</strong> something like &quot;if the key is absent, put it&quot; or &quot;read, modify, write&quot; done as two separate calls can interleave with another thread. Use atomic operations (<code>putIfAbsent</code>, <code>compute</code>, <code>merge</code>) or hold one lock across the whole compound operation.</li>\n</ol>\n<p>Also possible: shared, non-thread-safe helpers (a shared <code>SimpleDateFormat</code>, or an output stream written by two threads); unbounded thread creation (use a bounded pool); and deadlock if you take two locks in different orders.</p>\n",
+   "qText": "Your Lab 1 server keeps the key-value map in a HashMap and you move from one thread to a pool of 8. Name two concrete bugs that can now appear and how you'd prevent each."
+  }
+ ],
+ "text": "This chapter is your operating systems course, pointed at distributed systems. Threads let one process wait on the network without freezing everything else, which is why every serious server and most clients are multithreaded. Virtualization (virtual machines and containers) lets one physical machine pretend to be many, and that's how the cloud rents computers and how your lab runs three nodes on one laptop. Then come clients and servers : how a server is organized (iterative or concurrent, stateless or stateful), how clusters of servers look like one, and when it makes sense to move code instead of data. Threads From your OS course A process is a running program with its own address space. A thread is an independent flow of control inside a process; threads share the address space. A context switch between threads only swaps the thread context (registers, stack pointer, program counter). A process switch also swaps memory-management state (the process context ), which is far more expensive. You already built this intuition with mysh and your multi-threaded Java file search. Why threads matter even without distribution: A blocking call (disk, network) only blocks one thread, not the whole program. Threads can use multiple cores in parallel. Cooperating threads share memory, so they avoid expensive interprocess communication (IPC) and context switches. Many applications are simply easier to structure as cooperating threads. How threads are implemented Model How Upside Downside User-level threads (many-to-one) Thread library in user space; kernel sees one process Very cheap create, switch and destroy A blocking system call blocks all threads; no multicore parallelism Kernel-level threads (one-to-one) Kernel schedules each thread Blocking calls are fine; true parallelism Every thread operation is a system call (more expensive) Hybrid (many-to-many, \"lightweight processes\") User threads multiplexed over several kernel-level entities Cheap switches and non-blocking behavior More complex Java's platform threads are one-to-one kernel threads. Java 21's virtual threads are many-to-many: millions of cheap user-level threads multiplexed onto a small pool of carrier (kernel) threads, and blocking I/O unmounts the virtual thread instead of blocking the carrier. How much parallelism do threads actually give? Thread-level parallelism (TLP): if c_i is the fraction of time exactly i threads run simultaneously, then \\text{TLP} = \\frac{\\sum_{i=1}^{N} i \\cdot c_i}{1 - c_0} The average number of threads running at once, over the time anything is running. The book cites measurements of desktop applications, web browsers for example, with TLP typically around 1.5 to 2.5: many threads exist, but only about two run at the same time. Multiprocessor, multicore, multithreaded The review slide asks you to tell these apart: Multiprocessor: several CPUs in one machine, sharing memory. Multicore: several cores on one chip. To the OS it looks the same as a multiprocessor. Multithreaded: one process with several threads. On one core the threads take turns (concurrency: one blocks, another runs). On several cores they can run at the same time (parallelism). A distributed system adds a fourth level, several machines , and the network between them. Following one request end to end The review slide says you should be able to explain how a request gets processed across machines, network, processes and threads , where it blocks , and where parallelism comes from. Trace a client fetching a key from a multithreaded server: Client thread builds the request and calls send , then blocks in recv waiting for the reply. A multithreaded client can keep other threads working meanwhile (a browser loading images in parallel). Network: the request crosses the wire as TCP segments. This takes far longer than anything on either machine. Server, dispatcher thread: blocked in accept (or reading the connection) until the request arrives, then hands the connection to a worker and goes straight back to waiting. Worker thread: parses the request and reads the data. If that means disk or another server, the worker blocks , but only it does: other workers keep serving other clients. Parallelism: several workers run at once on several cores, and many requests overlap their waiting. A single-threaded server would do steps 3–4 for one client at a time. Reply travels back; the client's recv returns and its thread unblocks. Out-of-band communication fits here: to interrupt a request the server is already working on (cancel a big download), the client sends urgent data on a separate connection or uses TCP's urgent-data feature, so the server needs a thread listening for it. Multithreaded clients Threads hide network latency . A web browser opens several connections and fetches the HTML, images and scripts in parallel , displaying what has arrived while the rest loads. With replicated servers, the parallel requests can even go to different replicas. Multithreaded servers The main use. The classic organization is dispatcher/worker : a dispatcher thread accepts requests and hands each one to an idle worker thread, which does the work and may block on disk or network without stopping the others. There are three ways to build a server: Model Parallelism System calls Multithreading Yes Blocking (easy to program: sequential code per request) Single-threaded process No Blocking (simple, but one slow request stalls everyone) Finite-state machine (event-driven) Yes Non-blocking (fast, but you must save and restore each request's state yourself, like callbacks or select / epoll ) Worked example Single-threaded vs multithreaded throughput (classic textbook exercise) A file server needs 15 ms of CPU to receive, dispatch and process a request when the data are cached. One-third of requests also need a disk read that takes 75 ms , during which the thread sleeps. How many requests per second can a single-threaded server handle? A multithreaded one? Show solution Single-threaded: the server waits for the disk. Average time per request = 15 + \\tfrac13 \\cdot 75 = 15 + 25 = 40 ms, so 1000/40 = 25 requests/s . Multithreaded: while one thread sleeps on the disk, another uses the CPU. The CPU work (15 ms per request) is the bottleneck: 1000/15 \\approx 66.7 requests/s (assuming enough threads and that the disk keeps up). That's why Lab 1 asks you to make the server multithreaded and measure the difference. Thread pools in Java (Lab 1) java Copy ExecutorService pool = Executors.newFixedThreadPool( 8 ); // workers try ( ServerSocket server = new ServerSocket (port)) { // dispatcher loop while ( true ) { Socket client = server.accept(); // blocks for next connection pool.submit(() -> handle(client)); // a worker handles it } } The Lab 0 EchoNode already does this with server.setExecutor(Executors.newFixedThreadPool(8)) . Shared state across workers (your key-value map) must be thread-safe: ConcurrentHashMap , or a synchronized block / lock around compound operations. Virtualization Virtualization means extending or replacing an existing interface so it mimics the behavior of another system. A computer offers interfaces at several levels: The instruction set : privileged instructions (only the OS may run them) and general instructions (anyone may). System calls offered by the OS. Library calls (an API). Virtualization can happen at any of these levels: Kind What it virtualizes Example Process virtual machine An abstract instruction set, run by an interpreter or runtime for one process The Java Virtual Machine , .NET CLR Native virtual machine monitor (type 1 hypervisor) The whole hardware, running directly on it; guest OSes on top Xen, VMware ESXi, the hypervisors under cloud VMs Hosted virtual machine monitor (type 2) The hardware, but running on top of a host OS VirtualBox, VMware Workstation (you used VirtualBox for your OS course) Popek & Goldberg, in one line A machine can be virtualized efficiently if every sensitive instruction is also privileged , so it traps to the monitor when a guest runs it. Sensitive instructions are control-sensitive (they change the machine's configuration, like the interrupt table) or behavior-sensitive (their effect depends on the mode they run in; x86 POPF silently ignores the interrupt flag in user mode instead of trapping). x86 broke this rule for more than a decade. Left unresolved, that rules out efficient, safe sharing of one machine among tenants, and with it data centers and the cloud as we know them. The slides list four fixes; the first three are software and came first (VMware's binary translation, Xen's paravirtualization): Emulate every instruction (slow). Wrap the nonprivileged sensitive instructions so they divert control to the monitor (binary translation). Paravirtualization: modify the guest OS so it avoids those instructions. Hardware support: Intel from 2005, AMD-V shortly after. The slides add \"ARM from the beginning\"; strictly, early ARM wasn't classically virtualizable either, and its hardware support came with the virtualization extensions in ARMv7-A and ARMv8. Containers A container virtualizes the operating system rather than the hardware. Processes get an isolated view of the system while sharing the host's kernel. On Linux it's built from three things: Namespaces: each container gets its own view of process IDs, the network stack, mount points, hostnames and users. Union file system: image layers stacked read-only, with a thin writable layer on top. Control groups (cgroups): limit and account for CPU, memory and I/O. Virtual machine Container Virtualizes Hardware (runs a full guest OS) OS (shares the host kernel) Size and start time GBs, seconds to minutes MBs, milliseconds to seconds Isolation Strong (separate kernels) Weaker (a kernel bug affects all) Guest OS Any Same kernel as the host (Linux containers on Linux; Docker Desktop runs a small Linux VM on Mac/Windows) Lab 0 in these terms An image is not a container. An image is a packaged file system plus a start command. A container is one running instance of it. --scale kvnode=3 runs one image as three containers , each with its own network namespace (its own IP and hostname, which is why /whoami returns different IDs). Docker's internal DNS resolves the service name kvnode to whichever replicas are alive. That's what nginx uses to find them. Why this matters for distributed systems: clouds rent virtual machines and containers (IaaS). A VM gives customers almost complete isolation from each other, but not performance isolation: a busy tenant on the same physical machine can slow you down (the noisy neighbor problem). Live VM migration moves a running machine between hosts, which is relocation transparency . Containers are the unit of deployment for microservices. Clients Networked user interfaces: Application-specific protocol: a thick client talks its own protocol to the server (a mail client with IMAP). Application-independent (thin-client) protocol: the client just displays what the server renders. The X Window System is the classic case: confusingly, the X server runs on the user's machine and manages the screen and keyboard, while X client applications run anywhere. In practice X apps mix application logic with display commands and run tightly in step with the X server, so two alternatives grew up. One lets the application control the display down to the pixel ( VNC , remote desktop). The other offers only a few high-level display operations and leaves the rest to local video drivers. The browser as the platform: web applications (and Chrome OS) make the browser a virtual desktop. Client-side software for distribution transparency. Much of transparency lives in the client: A client stub (proxy) gives access transparency : a remote call looks local. Client-side naming and rebinding give location, migration and relocation transparency. The client stub can send a call to several replicas and pass back one answer ( replication transparency). It can retry or fail over ( failure transparency). Servers General design issues Iterative vs concurrent server: an iterative server handles one request at a time. A concurrent one hands each request to a separate thread or process (Lab 1's CP1 allows single-threaded; CP2 requires multithreaded). End points (ports): clients contact a server at an (IP, port). Well-known services have well-known ports (HTTP 80, HTTPS 443, SSH 22). Otherwise a daemon or registry maps service names to ports. The RMI registry does this for Java RMI. A superserver (Unix inetd ) listens on many ports and forks the right server on demand. Interrupting a server: the client can close the connection (crude), or send out-of-band data (TCP urgent data, or a separate control connection). Stateless vs stateful servers Stateless Stateful Keeps info about clients between requests? No. Each request is self-contained Yes, e.g., open files, sessions, cursors After a crash Just restart; clients retry Must recover state, or clients see errors Performance Each request carries all its context Can be faster (cached context, less data per request) Example A basic web server; REST services A file server tracking (client, file, position); a database session Soft state: state kept for a limited time, then discarded if not refreshed (a lease). It's a middle ground: lose it and nothing breaks. Session state (lost on a crash, and that's acceptable) vs permanent state (must survive, like a database). Cookies move session state to the client so the server can stay stateless. This is course outcome O4: the trade-offs among overhead, scalability and fault tolerance when choosing a stateful vs stateless design. Object servers An object server hosts remote objects. It decides activation policies (create an object per request? keep one per client? share one?), implemented by an object adapter that routes incoming invocations to the right object. A Java RMI server is an object server. Example: the Apache web server Apache is highly configurable: request processing is split into phases, and modules hook into each phase (authentication, URL translation, content generation, logging). It shows how a server can be both general and extensible. Server clusters A server cluster looks like one server to clients. It's typically three tiers: A logical switch (the front end, possibly several) that dispatches requests. Application/compute servers. A distributed file system or database holding shared data. Request dispatching: Transport-layer switch: forwards TCP connections round-robin. With TCP handoff , the switch hands the connection to a server, which then replies directly to the client with the switch's address, so replies don't go back through the switch. Content-aware distribution: the switch looks at the request (for example the URL) and sends it to a server that likely has that content cached. Lab 0's nginx proxy is a (layer-7, content-unaware) front end: it resolves kvnode through Docker's DNS on every request, spreads connections across replicas, and retries another replica on connection failure. Wide-area clusters (servers across data centers) add request routing based on the client's location, usually through DNS : the client looks up the service, and the DNS server returns the address of the replica closest to the requester. The catch is that the request comes from the client's DNS resolver (for example its internet provider's), which may be far from the client itself. Content delivery networks (the slides use a simplified Akamai ) push this further. Edge caches near users hold the content, and often much of the origin server's application code as well. Code migration Sometimes it's better to move the code to the data (or to the client) than the data to the code: Performance: process a big dataset where it lives; balance load. Flexibility: download client software on demand, the way a browser downloads JavaScript. No pre-installing. Privacy and security: when the data can't legally or safely leave where it is, send the code to the data. Federated machine learning trains on each site's data locally and only shares model updates. A process has three segments: Code segment: the instructions. Resource segment: references to external resources (files, devices, connections). Execution segment: the current state (stack, program counter, private data). What moves Example Weak mobility Code + initialization data. The program restarts from the beginning at the target JavaScript, Java applets, a job submitted to a remote node Strong mobility Code + execution segment . It resumes where it stopped Migrating a running process or virtual machine; cloning starts a copy in the same execution state The move can be sender-initiated , also called code shipping or push (upload code to a server, e.g., a database query), or receiver-initiated , also called code fetching or pull (download code, e.g., JavaScript). Pitfalls the review slide names: State: a process holds references to local things (open files, sockets, devices) that can't simply move with it. They must be re-bound at the target or reached remotely. Consistency: if code or data is copied rather than moved, the copies can diverge, and clients may talk to an old version. Performance: moving a big state costs time and bandwidth, and the service can be down during the move. Heterogeneity (different CPUs and OSes) is solved with an abstract machine that runs everywhere: interpreters or process virtual machines, or migrating whole virtual machines . Containers don't help here: they depend directly on the host OS, so migrating them across different systems is about as impractical as migrating a process. Migrating a virtual machine's memory , three ways (from the slides): Push (pre-copy): copy pages while the VM runs, then re-send the ones it modified in the meantime. Stop-and-copy: stop the VM, copy its memory, start the new one. Pull on demand: start the new VM immediately and fetch pages when it first touches them. The slides' point is that this isn't free: a complete migration can take tens of seconds , and measurements show the service unavailable for several seconds during it. (Well-tuned pre-copy gets the final pause much shorter, but don't assume it's instant.) Access transparency Hiding whether the thing you call is on your own machine or on another one, so a remote call is written and used exactly like a local call. The client stub is what provides it. Activation policy An object server's rule for when to create the objects that answer remote calls. Options include a fresh object for every request, one object per client, or one object shared by everyone. Akamai A company that runs one of the world's largest content delivery networks. The slides use a simplified version of its design as their example. AMD-V (AMD Virtualization) Hardware features that the chip maker AMD (Advanced Micro Devices) added to its x86 processors shortly after Intel's in 2005. The processor itself now traps sensitive instructions to the virtual machine monitor, so efficient virtualization no longer needs software tricks. Apache web server A widely used, free web server program. The chapter uses it to show extensible design. Handling a request is split into phases, and plug-in modules attach to each phase, for example checking passwords, mapping the web address to a file, building the page, and logging. API (application programming interface) The set of functions a library or service offers to the programs that use it. Calling one of those functions is a \"library call\", the highest of the three levels at which a computer can be virtualized. ARM A family of processor designs used in nearly every phone and in Apple's recent Macs. ARMv7-A and ARMv8 are later versions, and they are the ones that added hardware support for virtualization. Behavior-sensitive instruction A machine instruction that does something different depending on whether the processor is in kernel mode or user mode. If it doesn't trap in user mode, a virtual machine monitor never gets the chance to step in. Binary translation A software fix for processors that are hard to virtualize. The virtual machine monitor scans the guest's machine code while it runs and rewrites each sensitive instruction that wouldn't trap, so it hands control to the monitor instead. The page calls this \"wrapping\" the instructions. Blocking call A call that makes the calling thread stop and wait until the result is ready, such as reading the disk or waiting for a network message. With kernel-level threads only that one thread waits; the others keep running. cgroups (control groups) A Linux kernel feature that caps and measures how much processor time, memory and disk or network traffic a group of processes may use. One of the three building blocks of containers. Client stub A small piece of client-side code that looks like an ordinary local object or function. Behind the scenes it packs each call into a network message, sends it to the server and unpacks the reply. Also called a proxy. It provides access transparency and can also retry or send a call to several replicas. Cloning Starting a copy of a running process on another machine at exactly the same point in its run, while the original keeps going. A form of strong mobility. CLR (Common Language Runtime) The process virtual machine that runs .NET programs (C# and others). Microsoft's counterpart to the JVM (Java Virtual Machine). Code fetching (receiver-initiated, pull) Code migration started by the machine that will run the code. It asks for the code and downloads it. Code migration Moving a program (and sometimes its running state) to another machine, instead of moving the data to the program. Done for speed, for flexibility, or because the data may not leave where it is. Code segment The part of a process that holds its program instructions. Moving only this (plus starting data) is weak mobility. Code shipping (sender-initiated, push) Code migration started by the machine that already has the code. It sends the code to the place where it should run. Concurrency Several tasks in progress during the same period, taking turns, even if only one is running at any instant. On a single core, threads give concurrency, since one runs while another waits. Concurrent server A server that hands each incoming request to a separate thread or process and goes straight back to accepting the next one, so many clients are served at once. Container An isolated box for running programs that shares the host computer's kernel instead of booting its own operating system. Much smaller and faster to start than a virtual machine, but less strongly isolated, since a kernel bug affects every container. Content delivery network A network of cache servers placed close to users around the world (edge caches) that keep copies of a website's content, and often much of its program code, so requests don't have to travel to the original (origin) server. Content-aware distribution A cluster front end that looks inside each request, for example at the web address asked for, and sends it to the server most likely to have that content cached already. Context switch (thread context, process context) The processor pausing one thread and resuming another. Between threads of the same process it only saves and restores the thread context (registers, stack pointer, program counter). Between processes it also swaps the process context (the memory map), which is far more expensive. Control-sensitive instruction A machine instruction that changes how the machine itself is set up, such as where the processor looks up its interrupt handlers. A virtual machine monitor must catch these, or a guest could take over the real machine. Cookie A small piece of data a website asks your browser to store and send back with every later request. It moves session state to the client, so the server can stay stateless. CP0, CP1, CP2 (checkpoint 0, 1, 2) The course's pass/fail lab checkpoints. CP0 is the Docker Compose stack with three replicas behind the proxy. CP1 is Lab 1's line-based server on port 9090, one client at a time (an iterative server). CP2 adds the REST (Representational State Transfer) interface on port 8080 and must handle concurrent clients safely. CPU (central processing unit) The processor, the chip that runs a program's instructions. Modern processors contain several cores, each able to run its own thread at the same moment. Daemon A program that runs in the background with no window, waiting to provide a service. Pronounced \"demon\". Dispatcher/worker model A server design where one dispatcher thread only accepts incoming requests and hands each to an idle worker thread, which does the actual work. A worker can block on disk or network without stopping the others. Distribution transparency Hiding from users and programmers the fact that a system is spread over many machines, so it feels like one computer. It comes in kinds (access, location, migration, relocation, replication, failure), each hiding one thing. DNS (Domain Name System) The internet's phone book. It turns names like example.com into IP (Internet Protocol) addresses. Wide-area clusters also use it to send each client to a nearby replica. DNS resolver The server that looks up names on your computer's behalf, usually run by your internet provider. The DNS (Domain Name System) server sees the resolver's location, not yours, so its guess at your \"nearest replica\" can be wrong when the resolver is far from you. Emulation Running a guest by imitating every one of its instructions in software instead of letting the real processor run them. It always works but is slow. The first of the slides' four fixes for x86. End point (port) The address a client uses to reach one particular server: the machine's IP (Internet Protocol) address plus a port number. Common services have well-known ports, such as 80 for web pages, 443 for secure web pages and 22 for remote login. Execution segment The part of a process that records where it is in its run, meaning its stack, program counter and private data. Moving this too is what lets a migrated program resume instead of restarting (strong mobility). Failure transparency Hiding failures from the user. The system notices that a server failed and quietly retries or switches to another one (fails over). The client stub can do this. Federated machine learning Training a model where the data lives. Each site trains on its own data and sends only model updates to a central server, never the raw data. A privacy reason to move code to the data. Finite-state machine server A server, usually single-threaded, that never waits. It uses non-blocking calls, works on whichever request is ready next, and keeps track of each request's progress itself. It gets parallelism without threads but is harder to program. Also called event-driven. Heterogeneity Machines that differ in processor type and operating system. It makes code migration hard, since a program built for one may not run on another. The fix is something that runs everywhere, such as an interpreter, a process virtual machine, or moving a whole virtual machine. Hosted virtual machine monitor (type 2) A virtual machine monitor that runs as an ordinary program on top of a normal operating system, with guest operating systems inside it. HTML (HyperText Markup Language) The text format web pages are written in. A browser fetches the page itself first, then the images and scripts it points to. HTTP (HyperText Transfer Protocol) The request-and-reply protocol that browsers and web servers use. Its well-known port is 80. HTTPS (HTTP Secure) HTTP (HyperText Transfer Protocol) with encryption, so others on the network can't read or change the traffic. Its well-known port is 443. Hybrid threads (many-to-many, lightweight processes) A thread design that runs many cheap user-level threads on top of a few kernel-level ones (the \"lightweight processes\"). Switching stays cheap and one blocking call doesn't freeze everything, at the cost of a more complex system. Hypervisor Another name for a virtual machine monitor, the software that creates and runs virtual machines. Type 1 runs directly on the hardware; type 2 runs on top of an ordinary operating system. I/O (input/output) Any data moving into or out of a program, such as disk reads, network messages or keyboard input. It is slow compared with computing, so it is where threads usually block. IaaS (Infrastructure as a Service) A cloud business model where you rent raw computing (virtual machines or containers, storage, networking) by the hour instead of buying hardware. Image (container image) A packaged, read-only file system plus a start command. It is the template a container is made from, and one image can run as many containers. IMAP (Internet Message Access Protocol) The protocol a mail app uses to read mail stored on a mail server. The chapter's example of a thick client talking its own application-specific protocol. inetd (internet daemon) The classic Unix superserver. One background program listens on many ports and starts the right server only when a request arrives on one of them. Instruction set The full list of machine instructions a processor understands, the lowest-level interface a computer offers. It splits into privileged instructions (only the operating system may run them) and general ones (any program may). IP (Internet Protocol) The protocol that carries packets of data between machines across networks. A machine's Internet Protocol address is its number on the network, and together with a port it names an end point. IPC (interprocess communication) Ways for separate processes to exchange data, such as pipes, network connections or shared files. Slower than threads simply sharing memory, because the operating system has to be involved. Iterative server A server that handles one request completely before taking the next. Simple, but one slow request makes everyone wait. JIT (just-in-time compilation) Turning a program's portable code (such as Java bytecode) into real machine code while the program runs, so frequently used parts run fast. The JVM (Java Virtual Machine) does this. JVM (Java Virtual Machine) The program that runs compiled Java bytecode on any computer. It is a process virtual machine, giving one program an imaginary instruction set and translating it for the real machine. Kernel The core of the operating system. It runs with full control of the hardware and manages memory, processes and devices. Programs ask it for services through system calls. Kernel-level threads (one-to-one) Threads that the operating system kernel knows about and schedules itself, one kernel thread for each program thread. A blocking call stops only that thread and threads can use several cores, but every thread operation is a system call, which is more expensive. Latency The delay between asking for something and getting it, such as the time a message takes to cross the network. Threads hide latency by doing other work during the wait. Layer 7 (application layer) The top layer of the network model, where traffic is seen as application messages (whole web requests, for example) rather than raw connections. A layer-7 front end reads each request before forwarding it. Live VM migration Moving a running virtual machine from one physical host to another while it keeps serving, which gives relocation transparency. A full move takes tens of seconds, with the service unavailable for several seconds. Location transparency Hiding where a resource physically is. Clients use a name, not a machine address. Logical switch The front end of a server cluster, the single entry point every request hits first, which passes it on to one of the servers behind it. Clients see only its address. There may be several. Microservices Building an application as many small, separate services that talk over the network, each of which can be updated and run on its own. Containers are the usual way to package and run them. Migration transparency Hiding the fact that a resource has moved to another machine. Clients keep using it by the same name. Multicore Several processing cores on one chip, each able to run its own thread at the same moment. To the operating system it looks the same as a multiprocessor. Multiprocessor One computer with several separate processors that share the same memory. Multithreaded A process with several threads. On one core they take turns (concurrency); on several cores they can run at the same time (parallelism). As a server design, one thread handles each request using simple blocking calls. Namespaces A Linux kernel feature that gives a group of processes its own private view of process numbers, the network setup, mounted files, the machine's name and users. One of the three building blocks of containers. Native virtual machine monitor (type 1) A virtual machine monitor that runs directly on the bare hardware, with guest operating systems on top and no host operating system underneath. Noisy neighbor Another customer on the same physical machine whose heavy use of shared hardware slows your virtual machine down. Virtual machines isolate almost everything except performance. Non-blocking call A call that returns immediately even if the result isn't ready, so the thread can do other work and check back later. Event-driven (finite-state machine) servers are built on these. Object adapter The part of an object server that receives each incoming remote call and routes it to the right object, applying the server's activation policy. Object server A server that hosts remote objects, meaning objects whose methods programs on other machines can call. OS (operating system) The software that manages a computer's hardware and runs programs, such as Linux, Windows or macOS. OSTEP (Operating Systems, Three Easy Pieces) A free, widely used operating systems textbook. The page points back to its concurrency unit (threads, locks, race conditions). Out-of-band communication Sending urgent control messages outside the normal data stream so they aren't stuck behind ordinary traffic, either over a separate connection or with TCP 's (Transmission Control Protocol's) urgent-data feature. Parallelism Several tasks literally running at the same instant, on different cores or different machines. Concurrency is taking turns; parallelism is doing things at once. Paravirtualization Modifying the guest operating system so it avoids the instructions that are hard to virtualize and asks the virtual machine monitor directly instead. Fast, but the guest must be changed. Permanent state Information that must survive a crash, so it is kept in a database or on disk. Losing it is not acceptable. Popek–Goldberg condition The rule for when a processor can be virtualized efficiently. Every sensitive instruction must also be privileged, so that when a guest runs one it traps to the virtual machine monitor. Classic x86 broke this rule. POPF (pop flags) An x86 instruction that loads the processor's flag bits. In user mode it silently ignores the interrupt flag instead of trapping, the classic example of a sensitive instruction that isn't privileged. Pre-copy (push) migration Copying a virtual machine's memory while it keeps running, then re-sending the pages (chunks of memory) it changed in the meantime, and pausing only for the last few. The slides' measurements still show seconds of unavailability. Privileged instruction A machine instruction that only the operating system kernel may run. If an ordinary program tries it, the processor traps to the kernel instead of running it. Process A running program with its own private memory (address space) that other processes can't touch. Process virtual machine A runtime that gives one program an imaginary, portable instruction set and runs it on the real machine through an interpreter or compiler. Proxy A stand-in that sits between a client and the real service and passes requests along. The word covers both a client stub and a front-end server. Pull on demand Starting the virtual machine on the new host right away and fetching each memory page from the old host the first time it is touched. Fast to start, but it keeps pausing for missing pages at first. Relocation transparency Hiding that a resource moves while it is being used. Connected clients notice nothing. Replica One of several copies of the same data or service, kept on different machines for speed or to survive failures. Replication transparency Hiding that there are several copies of a service. The client stub can send a call to several replicas and hand back just one answer. Request routing Choosing which server a client should use. In wide-area clusters it is usually the one nearest the client, chosen by having DNS (Domain Name System) give different askers different addresses. Resource segment The part of a process that refers to things outside it, such as open files, devices and network connections. These can't simply move with the process; they must be reconnected at the target or reached remotely. REST (Representational State Transfer) A style of web service in which each piece of data has its own web address and is handled with standard HTTP (HyperText Transfer Protocol) methods such as GET and PUT. Each request carries everything it needs, so services built this way are stateless. RMI (Remote Method Invocation) Java's built-in way to call methods on an object that lives in another Java program, possibly on another machine. Its registry is a naming daemon where servers list objects by name and clients look them up. Round-robin Handing out work in a fixed rotation, first to server 1, then 2, then 3, then back to 1. RPC (remote procedure call) Calling a function that runs on another machine as if it were local. A client stub and a server-side skeleton turn the call into messages and back. Covered in Chapter 4. Sensitive instruction A machine instruction a virtual machine monitor must control, either because it changes the machine's setup (control-sensitive) or because it behaves differently in kernel and user mode (behavior-sensitive). Server cluster A group of machines on a fast local network that looks like one server to clients. Usually three tiers, namely a front-end switch, application servers, and shared storage (a distributed file system or database). Session state Information about a client's current interaction that is acceptable to lose in a crash, because the client can just redo it. Soft state State a server keeps only for a limited time and throws away unless the client refreshes it, like a lease (a promise that expires unless renewed). Losing it breaks nothing, so it sits between stateless and stateful. SSH (Secure Shell) An encrypted way to log in to and run commands on a remote machine. Its well-known port is 22. Stateful server A server that remembers information about each client between requests, such as open files, sessions or read positions. Often faster, but after a crash it must recover that information or clients see errors. Stateless server A server that remembers nothing about clients between requests, so each request carries everything needed. After a crash it just restarts and clients retry. Stop-and-copy Pausing the virtual machine, copying all of its memory to the new host, then starting it there. Simple, but the service is down for the whole copy. Strong mobility Moving a running program together with its execution segment (its current state), so it resumes exactly where it stopped. Superserver One background program that listens on many ports at once and starts the right server only when a request arrives for it. System call A request from a program to the operating system kernel to do something the program isn't allowed to do itself, like reading a file or sending on the network. It costs much more than an ordinary function call. TCP (Transmission Control Protocol) The internet protocol that gives two programs a reliable, in-order stream of bytes over a connection, resending anything that gets lost. TCP handoff A cluster trick where the front-end switch accepts a TCP (Transmission Control Protocol) connection and passes it to a back-end server. That server then replies straight to the client using the switch's address, so replies skip the switch. Tenant A customer sharing a cloud provider's physical machines with other customers, each inside their own virtual machines or containers. Thick client A client program that does much of the application's work itself and talks to the server in its own protocol. Thin client A client that does little more than show what the server sends and pass back keystrokes and clicks. The application really runs on the server. Thread One independent sequence of execution inside a process. Threads of the same process share its memory, so they communicate cheaply but must be careful not to corrupt shared data. Thread pool A fixed set of worker threads created once and reused. Tasks wait in a queue until a thread is free, which avoids creating a thread per request and caps how many run at once. Thread-safe Safe to use from several threads at the same time without corrupting data or losing updates. Throughput How much work a system finishes per unit of time, such as requests per second. TLB (translation lookaside buffer) A small cache inside the processor that remembers recent translations from a program's memory addresses to physical memory. A process switch usually empties it, one reason process switches are slow. TLP (thread-level parallelism) The average number of threads actually running at the same moment, counted only over the time when at least one is running. Measured desktop applications typically reach only about 1.5 to 2.5. Trap An automatic jump into the kernel (or the virtual machine monitor) that the processor makes when a program tries something it isn't allowed to do, so the controlling software can decide what happens. UDP (User Datagram Protocol) A simple internet protocol that sends individual messages with no connection and no guarantee that they arrive, or arrive in order. Lighter than TCP (Transmission Control Protocol). Union file system (union FS) A file system that stacks several read-only layers into one combined view, with a thin writable layer on top. Container images are built this way, so layers can be shared and reused. One of the three building blocks of containers. URL (Uniform Resource Locator) A web address, such as http://localhost:8080/kv/name . A content-aware switch can read it to choose a server. User-level threads (many-to-one) Threads managed entirely by a library inside the program, so the kernel sees only one process. Very cheap to create and switch, but one blocking system call freezes them all, and they can't use several cores. Virtual threads (Java 21) Java's very cheap threads. Millions of them can run on a small pool of ordinary kernel threads (carrier threads). When one blocks on I/O (input/output), it steps off its carrier so the carrier can run another. A many-to-many (hybrid) design. Virtualization Making one system imitate the interface of another, most often so one physical machine can act like many separate ones. It can be done at the instruction-set, system-call or library level. VM (virtual machine) A complete imaginary computer created by software, running its own operating system on shared real hardware. VMM (virtual machine monitor) The software layer that creates and runs virtual machines and steps in whenever a guest does something sensitive. Also called a hypervisor. It comes as type 1 (native) or type 2 (hosted). VNC (Virtual Network Computing) Remote-desktop software that sends a computer's screen, pixel by pixel, to another computer and sends keyboard and mouse input back. Weak mobility Moving only a program's code (plus starting data), so it restarts from the beginning at the destination. Wide-area cluster A server cluster spread over data centers in different places. Each client is routed, usually through DNS (Domain Name System), to a nearby replica. X Window System The classic Unix system for showing program windows, possibly over a network. Confusingly, the \"X server\" runs on the machine with the screen and keyboard, while the applications (X clients) can run anywhere. x86 The processor family in most personal computers and servers, made by Intel and AMD (Advanced Micro Devices). For over a decade it broke the Popek–Goldberg condition, which is why virtualizing it needed software tricks until hardware support arrived from 2005.",
+ "sheetText": "Threads: share the address space; a thread switch is cheaper than a process switch. User-level (cheap, but a blocking call blocks all) vs kernel-level (parallel, each operation is a syscall) vs hybrid. Java 21 virtual threads = many-to-many. \\text{TLP} = \\frac{\\sum_{i\\ge1} i\\,c_i}{1-c_0} Server models: multithreaded (parallel, blocking calls) · single-threaded (no parallelism, blocking) · finite-state machine (parallel, non-blocking, event-driven). Dispatcher/worker. Throughput example: 15 ms CPU , ⅓ of requests +75 ms disk → single-threaded 15+25=40 ms → 25/s; multithreaded CPU -bound → 1000/15≈66.7 /s. Virtualization levels: instruction set (privileged vs general) · system calls · library/ API . Process VM ( JVM ) · native VMM (type 1) · hosted VMM (type 2, VirtualBox). Efficient if sensitive ⊆ privileged instructions. Containers = OS -level virtualization: namespaces + union FS + cgroups; share the host kernel; light and fast, weaker isolation. Image = template; container = running instance. Clients: X Window (X server on the user's machine), thin clients. Client stub → access transparency; rebinding → location/migration; multicast to replicas → replication; retry → failure. Servers: iterative vs concurrent; end points (well-known ports, daemon/registry, superserver inetd); out-of-band interrupts. Stateless (crash = restart; each request self-contained) vs stateful (faster, must recover). Soft state (leases). Session vs permanent state. Cookies. Object server + adapter + activation policy. Cluster: switch → app servers → distributed storage. TCP handoff (server replies directly). Content-aware dispatch. Wide-area: route by client location. Code migration: reasons: load, flexibility, privacy (federated learning). Code / resource / execution segments. Weak (code only, restart) vs strong (code + execution state, resume; migration or cloning). Shipping (push, sender) vs fetching (pull, receiver). VM memory: push/pre-copy, stop-and-copy, pull on demand; tens of seconds total, seconds unavailable. Containers don't migrate across OSes . Virtualization fixes for x86: emulate · wrap sensitive instructions · paravirtualize · hardware support. Noisy neighbors: VMs isolate everything except performance.",
+ "course": "ds"
+}

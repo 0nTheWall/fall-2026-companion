@@ -1,0 +1,214 @@
+# Figures for the CS 450 Chapter 9 (Security) teaching page.
+# Run: python3 ch9-figs.py  -> writes ch9-figs.out, one figure per line (key<TAB>figure); paste a line into 09-ds-ch9.md.
+# Keep acronyms (KDC, CA, DH, TLS, ID...) out of SVG <text>: the page's acronym pass would wrap them in <abbr>, which SVG does not render.
+import math, re
+SVG = 'width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit'
+TXT = 'fill:var(--muted);font-size:13px'
+INK = 'fill:var(--body);font-size:13px'
+INKB = 'fill:var(--ink);font-size:13px;font-weight:700'
+ACC = 'fill:var(--ds-ink);font-size:13px;font-weight:700'
+MONO = 'fill:var(--ink);font-size:12.5px;font-family:var(--f-mono)'
+MONOA = 'fill:var(--ds-ink);font-size:12.5px;font-family:var(--f-mono);font-weight:700'
+GOOD = 'fill:var(--good);font-size:13px;font-weight:700'
+BAD = 'fill:var(--bad);font-size:13px;font-weight:700'
+def f(x): return f'{x:.1f}'
+
+def sub(t):
+    """K_{A,B} -> K with lowered A,B; g^{xy} -> raised xy. Only braced forms, so VOTE_REQUEST stays as it is."""
+    t = re.sub(r'_\{([^}]*)\}', lambda m: f'<tspan dy="4" style="font-size:10px">{m.group(1)}</tspan><tspan dy="-4">​</tspan>', t)
+    t = re.sub(r'\^\{([^}]*)\}', lambda m: f'<tspan dy="-5" style="font-size:10px">{m.group(1)}</tspan><tspan dy="5">​</tspan>', t)
+    return t
+
+
+# Acronyms in SVG text would be wrapped in <abbr> by the page's acronym pass. Break them with a zero-width space.
+NOABBR = ['KDC', 'DH', 'CA', 'TLS', 'ID', 'ACK', 'RPC', 'IP', 'TP', 'HTTPS', 'DNS']
+_sub = sub
+def sub(t):
+    for a in NOABBR:
+        t = re.sub(r'(?<![A-Za-z0-9])' + a + r'(?![A-Za-z0-9])', a[0] + '\u200b' + a[1:], t)
+    return _sub(t)
+
+def text(x, y, t, st=INK, anchor='start'):
+    a = '' if anchor == 'start' else f' text-anchor="{anchor}"'
+    return f'<text x="{f(x)}" y="{f(y)}"{a} style="{st}">{sub(t)}</text>'
+
+def marker(mid, color):
+    return (f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            f'<path d="M0,1 L10,5 L0,9 Z" style="fill:{color}"/></marker>')
+
+def box(x, y, w, h, lines, kind='plain', rx=8):
+    st = {'plain': 'fill:var(--surface);stroke:var(--rule);stroke-width:1.2',
+          'acc': 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.4',
+          'sunk': 'fill:var(--raise);stroke:var(--rule);stroke-width:1',
+          'bad': 'fill:var(--surface);stroke:var(--bad);stroke-width:1.4;stroke-dasharray:4 3'}[kind]
+    out = f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" rx="{rx}" style="{st}"/>'
+    n = len(lines); cy = y + h / 2 - (n - 1) * 8.5
+    for i, (t, s) in enumerate(lines):
+        out += f'<text x="{f(x + w / 2)}" y="{f(cy + i * 17 + 4.5)}" text-anchor="middle" style="{s}">{sub(t)}</text>'
+    return out
+
+def arrow(x1, y1, x2, y2, mid, color='var(--ds)', w=1.8, dash=None, curve=0):
+    d = f' stroke-dasharray:{dash};' if dash else ''
+    if curve:
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1
+        cx, cy = mx - dy / L * curve, my + dx / L * curve
+        return f'<path d="M{f(x1)},{f(y1)} Q{f(cx)},{f(cy)} {f(x2)},{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}fill:none"/>'
+    return f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}"/>'
+
+def lost(x1, y1, x2, y2, color='var(--muted)'):
+    # a message that never arrives: line ending in a short perpendicular bar
+    dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1
+    px, py = -dy / L * 6, dx / L * 6
+    return (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" style="stroke:{color};stroke-width:1.5;stroke-dasharray:4 3"/>'
+            f'<line x1="{f(x2 - px)}" y1="{f(y2 - py)}" x2="{f(x2 + px)}" y2="{f(y2 + py)}" style="stroke:{color};stroke-width:1.8"/>')
+
+def crash(x, y):
+    s = ''
+    for a in range(0, 360, 45):
+        r1, r2 = (11, 5) if a % 90 == 0 else (8, 5)
+        s += f'<line x1="{f(x + r2 * math.cos(math.radians(a)))}" y1="{f(y + r2 * math.sin(math.radians(a)))}" x2="{f(x + r1 * math.cos(math.radians(a)))}" y2="{f(y + r1 * math.sin(math.radians(a)))}" style="stroke:var(--bad);stroke-width:2"/>'
+    return s
+
+def exec_box(x, y, label=''):
+    s = f'<rect x="{f(x - 7)}" y="{f(y - 7)}" width="14" height="14" rx="2" style="fill:var(--raise);stroke:var(--body);stroke-width:1.2"/>'
+    if label: s += text(x, y + 24, label, MONO, 'middle')
+    return s
+
+def figure(svg, cap, label, vb):
+    return (f'<figure class="fig" style="margin:22px 0"><svg viewBox="{vb}" role="img" aria-label="{label}" style="{SVG}">{svg}</svg>'
+            f'<figcaption style="font-size:13px;color:var(--muted);margin-top:6px">{cap}</figcaption></figure>')
+
+
+figs = {}
+LBL = 'fill:var(--ink);font-size:12px;font-family:var(--f-mono)'
+
+def seq(actors, msgs, top=30, bottom=None, mid='m', notes=()):
+    """actors: list of (x, [label lines]); msgs: (x_from, x_to, y, label, num, style) style in {'', 'dash', 'bad', 'thin'}"""
+    o = ''
+    bottom = bottom or (max(m[2] for m in msgs) + 26)
+    for x, lines in actors:
+        for i, l in enumerate(lines):
+            o += text(x, top - 8 - (len(lines) - 1 - i) * 15, l, INKB if i == 0 else TXT, 'middle')
+        o += f'<rect x="{f(x - 6)}" y="{top}" width="12" height="{f(bottom - top)}" rx="2" style="fill:var(--raise);stroke:var(--rule);stroke-width:1"/>'
+    for (xa, xb, y, lab, num, sty) in msgs:
+        sgn = 1 if xb > xa else -1
+        x1, x2 = xa + sgn * 7, xb - sgn * 7
+        color = 'var(--bad)' if sty == 'bad' else 'var(--ds)'
+        o += arrow(x1, y, x2, y, mid, color, 1.6, '5 3' if sty == 'dash' else None)
+        lx = (xa + xb) / 2
+        w = max(28, len(re.sub(r'[_^]\{|\}', '', lab)) * 7.2 + 12)
+        o += f'<rect x="{f(lx - w / 2)}" y="{f(y - 22)}" width="{f(w)}" height="18" rx="3" style="fill:var(--surface);stroke:var(--rule);stroke-width:1"/>'
+        o += text(lx, y - 9, lab, LBL, 'middle')
+        if num:
+            nx = x1 + sgn * 4 if sgn > 0 else x1 - 4
+            o += text(lx - w / 2 - 6, y - 9, str(num), 'fill:var(--muted);font-size:11px', 'end')
+    for (x, y, t, st, anc) in notes:
+        o += text(x, y, t, st, anc)
+    return o
+
+# ---------- Figure 1: Diffie-Hellman and the man in the middle ----------
+s = '<defs>' + marker('c9f1a', 'var(--ds)') + marker('c9f1b', 'var(--bad)') + '</defs>'
+s += text(150, 16, 'Diffie–Hellman', INKB, 'middle') + text(150, 32, 'public: p and g', TXT, 'middle')
+s += seq([(40, ['Alice', 'picks x']), (260, ['Bob', 'picks y'])],
+         [(40, 260, 96, 'p, g, g^{x} mod p', 1, ''), (260, 40, 140, 'g^{y} mod p', 2, '')], top=66, bottom=170, mid='c9f1a')
+s += text(4, 192, 'computes (g^{y})^{x}', INK) + text(300, 192, 'computes (g^{x})^{y}', INK, 'end')
+s += text(150, 214, 'both hold g^{xy} mod p', ACC, 'middle')
+s += text(150, 230, 'an eavesdropper sees only g^{x} and g^{y}', TXT, 'middle')
+s += '<line x1="306" y1="8" x2="306" y2="236" style="stroke:var(--rule);stroke-width:1"/>'
+s += text(456, 16, 'Chuck in the middle', BAD, 'middle') + text(456, 32, 'nothing ties g^{x} to Alice', TXT, 'middle')
+s += seq([(336, ['Alice']), (456, ['Chuck']), (576, ['Bob'])],
+         [(336, 456, 96, 'g^{x}', 0, ''), (456, 576, 96, 'g^{c}', 0, 'bad'), (576, 456, 140, 'g^{y}', 0, ''), (456, 336, 140, 'g^{c}', 0, 'bad')], top=66, bottom=170, mid='c9f1b')
+s += text(456, 192, 'Alice shares g^{xc} with Chuck,', INK, 'middle') + text(456, 208, 'Bob shares g^{yc} with Chuck;', INK, 'middle')
+s += text(456, 226, 'Chuck reads and rewrites all of it', BAD, 'middle')
+figs['f1'] = figure(s, 'Left: Diffie–Hellman. p and g are large public numbers. Alice keeps x secret and sends g^x mod p; Bob keeps y secret and sends g^y mod p. Each raises what it received to its own secret, and both get g^xy mod p. Getting x from g^x mod p (the discrete logarithm) is infeasible, so an eavesdropper learns nothing. Right: the same exchange gives no authentication. Chuck runs one exchange with Alice and another with Bob, ends up holding both keys, and relays (or rewrites) everything while each side believes its channel is secure.',
+                    'Left: Alice sends p, g, g to the x mod p to Bob; Bob sends g to the y mod p back; both compute g to the xy. Right: Alice sends g to the x to Chuck, Chuck sends g to the c to Bob, Bob sends g to the y to Chuck, Chuck sends g to the c to Alice; Alice and Bob each share a key with Chuck.', '0 0 600 238')
+
+# ---------- Figure 2: challenge-response and the 'optimized' version ----------
+s = '<defs>' + marker('c9f2a', 'var(--ds)') + '</defs>'
+s += text(150, 16, 'Challenge–response, five messages', INKB, 'middle')
+s += seq([(40, ['Alice']), (260, ['Bob'])],
+         [(40, 260, 74, 'A', 1, ''), (260, 40, 112, 'R_{B}', 2, ''), (40, 260, 150, 'K_{A,B}(R_{B})', 3, ''), (40, 260, 188, 'R_{A}', 4, ''), (260, 40, 226, 'K_{A,B}(R_{A})', 5, '')], top=44, bottom=242, mid='c9f2a')
+s += '<line x1="306" y1="8" x2="306" y2="250" style="stroke:var(--rule);stroke-width:1"/>'
+s += text(456, 16, 'The “optimized” three messages', INKB, 'middle')
+s += seq([(336, ['Alice']), (576, ['Bob'])],
+         [(336, 576, 74, 'A, R_{A}', 1, ''), (576, 336, 122, 'R_{B}, K_{A,B}(R_{A})', 2, ''), (336, 576, 170, 'K_{A,B}(R_{B})', 3, '')], top=44, bottom=190, mid='c9f2a')
+s += text(456, 214, 'same checks, fewer messages,', INK, 'middle') + text(456, 230, 'and now it can be broken', BAD, 'middle')
+figs['f2'] = figure(s, 'Authentication with a shared secret key K_A,B. Left: Alice names herself; Bob sends a fresh nonce R_B; Alice returns it encrypted with K_A,B, which only she (and Bob) could do, so Bob knows he is talking to Alice. Then the same in the other direction, so Alice knows she is talking to Bob. Right: packing the challenges into fewer messages looks equivalent, but Bob now encrypts a challenge chosen by whoever opened the session, which is exactly what the reflection attack below exploits.',
+                    'Left: five messages between Alice and Bob: A; R_B; K_A,B of R_B; R_A; K_A,B of R_A. Right: three messages: A, R_A; R_B and K_A,B of R_A; K_A,B of R_B.', '0 0 600 252')
+
+# ---------- Figure 3: reflection attack ----------
+s = '<defs>' + marker('c9f3a', 'var(--ds)') + marker('c9f3b', 'var(--bad)') + '</defs>'
+s += seq([(80, ['Chuck', 'pretends to be Alice']), (420, ['Bob', ''])],
+         [(80, 420, 66, 'A, R_{C}', 1, 'bad'), (420, 80, 100, 'R_{B}, K_{A,B}(R_{C})', 2, ''), (80, 420, 146, 'A, R_{B}', 3, 'bad'), (420, 80, 180, 'R_{B2}, K_{A,B}(R_{B})', 4, ''), (80, 420, 226, 'K_{A,B}(R_{B})', 5, 'bad')], top=40, bottom=242, mid='c9f3b')
+for (y1, y2, t) in ((50, 108, 'first session'), (130, 188, 'second session'), (210, 236, 'first session')):
+    s += f'<path d="M440,{y1} q8,0 8,8 L448,{(y1 + y2) / 2 - 4} l6,4 l-6,4 L448,{y2 - 8} q0,8 -8,8" style="stroke:var(--muted);stroke-width:1.2;fill:none"/>'
+    s += text(462, (y1 + y2) / 2 + 4.5, t, TXT)
+figs['f3'] = figure(s, 'The reflection attack on the “optimized” protocol. Chuck doesn’t know K_A,B. He opens a session as Alice (1), and Bob replies with his challenge R_B (2). Chuck opens a second session and sends R_B back as if it were his own challenge (3); Bob obligingly encrypts it (4). Chuck abandons the second session and uses Bob’s own answer to finish the first (5). Bob now believes he is talking to Alice. The fix is to make the two directions distinguishable, which the five-message version does by having the initiator prove itself first.',
+                    'Chuck and Bob. Message 1 A, R_C; message 2 R_B and K_A,B of R_C; message 3 A, R_B in a second session; message 4 R_B2 and K_A,B of R_B; message 5 K_A,B of R_B back into the first session.', '0 0 600 250')
+
+# ---------- Figure 4: key distribution center with a ticket ----------
+s = '<defs>' + marker('c9f4a', 'var(--ds)') + '</defs>'
+s += seq([(40, ['Alice']), (330, ['Key distribution', 'center']), (560, ['Bob'])],
+         [(40, 330, 76, 'A, B', 1, ''), (330, 40, 120, 'K_{A,KDC}(K_{A,B}), K_{B,KDC}(K_{A,B})', 2, ''), (40, 560, 170, 'A, K_{B,KDC}(K_{A,B})', 3, '')], top=46, bottom=190, mid='c9f4a')
+s += text(330, 210, 'the ticket K_{B,KDC}(K_{A,B}): only Bob can open it,', INK, 'middle')
+s += text(330, 226, 'and the center doesn’t have to reach Bob itself', TXT, 'middle')
+figs['f4'] = figure(s, 'A key distribution center (KDC) shares one long-term key with each party, so N parties need N keys instead of N(N−1)/2. Alice asks for a key to talk to Bob (1). The center makes a fresh session key K_A,B and returns it twice: once encrypted for Alice, once encrypted for Bob (2). Alice forwards Bob’s copy, the ticket, herself (3). Without the ticket, the center would have to send Bob his copy directly, and Bob might receive it before or after Alice’s first message.',
+                    'Alice sends A, B to the key distribution center; the center returns K_A,KDC of K_A,B and K_B,KDC of K_A,B; Alice sends A and the ticket K_B,KDC of K_A,B to Bob.', '0 0 600 236')
+
+# ---------- Figure 5: Needham-Schroeder ----------
+s = '<defs>' + marker('c9f5a', 'var(--ds)') + '</defs>'
+s += seq([(40, ['Alice']), (430, ['Key distribution', 'center']), (570, ['Bob'])],
+         [(40, 430, 76, 'R_{A1}, A, B', 1, ''), (430, 40, 116, 'K_{A,KDC}(R_{A1}, B, K_{A,B}, K_{B,KDC}(A, K_{A,B}))', 2, ''),
+          (40, 570, 160, 'K_{A,B}(R_{A2}), K_{B,KDC}(A, K_{A,B})', 3, ''), (570, 40, 200, 'K_{A,B}(R_{A2} − 1, R_{B})', 4, ''), (40, 570, 240, 'K_{A,B}(R_{B} − 1)', 5, '')], top=46, bottom=256, mid='c9f5a')
+figs['f5'] = figure(s, 'The Needham–Schroeder protocol. Nonce R_A1 ties the center’s answer (2) to Alice’s request (1), so an old answer can’t be replayed at her; and message 2 names B, so Chuck can’t swap in a key for someone else. Alice then gives Bob the ticket plus a challenge R_A2 (3). Bob proves he could open the ticket by returning R_A2 − 1 and challenges her with R_B (4); Alice answers R_B − 1 (5). Its weakness: nothing in message 3 is fresh for Bob, so whoever learns an old K_A,B can replay last week’s ticket.',
+                    'Five messages. 1: Alice to center, R_A1, A, B. 2: center to Alice, K_A,KDC of R_A1, B, K_A,B and the ticket. 3: Alice to Bob, K_A,B of R_A2 and the ticket. 4: Bob to Alice, K_A,B of R_A2 minus 1 and R_B. 5: Alice to Bob, K_A,B of R_B minus 1.', '0 0 600 262')
+
+# ---------- Figure 6: Kerberos ----------
+s = '<defs>' + marker('c9f6a', 'var(--ds)') + '</defs>'
+s += seq([(30, ['Alice']), (120, ['Alice’s', 'workstation']), (455, ['AS', 'authentication']), (555, ['TGS', 'grants tickets'])],
+         [(30, 120, 76, 'login', 1, ''), (120, 455, 110, 'A', 2, ''), (455, 120, 150, 'K_{A,AS}(K_{A,TGS}, K_{AS,TGS}(A, K_{A,TGS}))', 3, ''),
+          (120, 30, 184, 'password?', 4, ''), (30, 120, 218, 'pwd', 5, ''), (120, 555, 258, 'K_{AS,TGS}(A, K_{A,TGS}), B, K_{A,TGS}(t)', 6, ''),
+          (555, 120, 298, 'K_{A,TGS}(B, K_{A,B}), K_{B,TGS}(A, K_{A,B})', 7, '')], top=46, bottom=314, mid='c9f6a')
+figs['f6'] = figure(s, 'Kerberos sign-on, as on the slides. The authentication service (AS) answers Alice’s login name with a ticket for the ticket granting service (TGS), all encrypted with a key derived from her password, K_A,AS (3). The workstation asks for the password (4, 5) only to decrypt that reply; the password never crosses the network. From then on, Alice asks the TGS for a session key with each server she wants (6, 7), sending the TGS ticket plus a timestamp t encrypted with K_A,TGS. The ticket for Bob must name Alice, K_B,TGS(A, K_A,B): the book prints B in that slot, which the slides flag as an error, since Bob needs to learn who is talking to him.',
+                    'Seven messages among Alice, her workstation, the authentication service and the ticket granting service: login; A; the encrypted session key and TGS ticket; password prompt; password; the TGS ticket, B and an encrypted timestamp; and the session key K_A,B with a ticket for Bob naming A.', '0 0 600 320')
+
+# ---------- Figure 7: TLS handshake ----------
+s = '<defs>' + marker('c9f7a', 'var(--ds)') + '</defs>'
+s += seq([(70, ['Client', 'picks x']), (530, ['Server', 'picks y; key pair certified'])],
+         [(70, 530, 86, 'm1: PK_{C}^{DH} = g^{x} mod p, R_{C}, G', 0, ''), (530, 70, 130, 'm2: PK_{S}^{DH} = g^{y} mod p, R_{S}', 0, ''),
+          (530, 70, 186, 'm3: SK*_{C,S}(server certificate)', 0, ''), (70, 530, 230, 'SK**_{C,S}(data)', 0, '')], top=48, bottom=246, mid='c9f7a')
+s += text(300, 152, 'both compute g^{xy} mod p, then the two session keys', TXT, 'middle')
+s += text(160, 268, 'SK* = f(H(m1 | m2), g^{xy})', MONO, 'middle') + text(430, 268, 'SK** = f(H(m1 | m2 | m3), g^{xy})', MONO, 'middle')
+figs['f7'] = figure(s, 'The TLS handshake as the slides draw it (TLS 1.3 in outline). G names the group: which p and g to use. Each side sends its Diffie–Hellman value and a fresh nonce (m1, m2), so both can compute g^xy mod p; the nonces mean an old handshake can’t be replayed. The server then sends its certificate, signed by a certification authority, already encrypted under the first derived key SK* (m3); the slides add that the server signs its Diffie–Hellman value with its certified key, which is what stops a man in the middle. Data then flows under SK**, which also hashes in m3. When the connection closes, the keys are thrown away.',
+                    'Client and server. m1: client Diffie-Hellman value, nonce R_C and group G. m2: server Diffie-Hellman value and nonce R_S. m3: server certificate encrypted with SK*. Then data encrypted with SK**. SK* is derived from the hash of m1 and m2 and the shared secret; SK** from the hash of m1, m2 and m3 and the shared secret.', '0 0 600 280')
+
+# ---------- Figure 8: OAuth ----------
+s = '<defs>' + marker('c9f8a', 'var(--ds)') + '</defs>'
+X = {'cl': 60, 'al': 210, 'au': 380, 'rs': 545}
+s += seq([(X['cl'], ['Mail client', 'registered, has id cid']), (X['al'], ['Alice', 'her browser']), (X['au'], ['Authorization', 'server']), (X['rs'], ['Resource server', 'her mailbox'])],
+         [(X['al'], X['cl'], 80, 'act for me, rights R', 1, ''), (X['cl'], X['au'], 120, '[cid, R, H(S)]', 2, ''), (X['al'], X['au'], 160, 'logs in, confirms R', 3, ''),
+          (X['au'], X['cl'], 200, 'AC: authorization code', 4, ''), (X['cl'], X['au'], 240, '[cid, AC, S]', 5, 'dash'), (X['au'], X['cl'], 280, 'AT: access token', 6, 'dash'),
+          (X['cl'], X['rs'], 320, 'presents AT, gets mail', 7, 'dash')], top=48, bottom=336, mid='c9f8a')
+for y in (120, 200):
+    s += f'<circle cx="{X["al"]}" cy="{y}" r="5" style="fill:var(--ink)"/>'
+s += text(300, 358, 'dot: passes through Alice’s browser · dashed: client and servers directly, never via the browser', TXT, 'middle')
+figs['f8'] = figure(s, 'The slides’ OAuth flow: delegating Alice’s rights to her mail client without giving it her password. The client picks a secret S and sends only its hash H(S) along with its id and the requested rights (2). Alice logs in at the authorization server herself and confirms (3). The authorization code AC comes back through her browser (4), but AC alone is useless: the client must present it together with S (5), and the server checks H(S) against step 2 before issuing the access token AT (6). S and AT never pass through the browser, and the resource server only ever sees AT (7).',
+                    'Seven steps among the mail client, Alice’s browser, the authorization server and the resource server, as described in the caption.', '0 0 600 368')
+
+# ---------- Figure 9: ACL vs capability ----------
+s = '<defs>' + marker('c9f9a', 'var(--ds)') + '</defs>'
+for (oy, title, req, srv1, srv2, cap) in ((10, 'Access control list', '(s, r)', 'if s is in the list and', 'r is in its entry: grant', False),
+                                       (130, 'Capability', '(o, r) + C', 'if the client holds C and', 'r appears in C: grant', True)):
+    s += text(300, oy + 14, title, INKB, 'middle')
+    s += box(20, oy + 26, 200, 70, [('client', INKB), ('request r', TXT), ('as subject s' if not cap else 'on object o, passing C', TXT)], 'plain', 6)
+    s += arrow(222, oy + 61, 352, oy + 61, 'c9f9a')
+    s += text(287, oy + 54, req, MONOA, 'middle')
+    s += box(356, oy + 26, 224, 70, [('server', INKB), (srv1, TXT), (srv2, TXT)], 'acc', 6)
+figs['f9'] = figure(s, 'The access control matrix M[s, o] (rights of subject s on object o) is too big and sparse to store, so it is stored by column or by row. An access control list is a column: kept with the object, it lists who may do what, and the server checks the requester against it. A capability is a row entry: an unforgeable token the subject carries, naming an object and rights, and the server only checks the token.',
+                    'Top: a client sends request r as subject s; the server checks its access control list. Bottom: a client sends a request on object o together with capability C; the server checks that C is genuine and contains r.', '0 0 600 236')
+
+with open('ch9-figs.out', 'w') as fo:
+    for k, v in figs.items():
+        fo.write(k + '\t' + v + '\n')
+print('wrote', len(figs), 'figures')

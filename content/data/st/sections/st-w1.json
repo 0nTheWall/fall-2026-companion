@@ -1,0 +1,380 @@
+{
+ "id": "st-w1",
+ "week": 1,
+ "mark": "W1",
+ "title": "Probability foundations & counting",
+ "subtitle": "Sample spaces and events, set operations and De Morgan's laws, the multiplication principle, inclusion–exclusion, permutations and combinations",
+ "dates": "Lessons 1.1–1.4",
+ "book": "MIT 18.05 Class 1 (prep a, b)",
+ "exams": [
+  "On Exam 1 (Thu 10/22)"
+ ],
+ "sheet": "<p><strong>Probability vs statistics:</strong> model → data vs data → model.</p>\n<p><span class=\"tex\">\\Omega</span> = sample space; event = subset; equally likely ⇒ <span class=\"tex\">P(A) = |A|/|\\Omega|</span>.</p>\n<p><strong>Sets:</strong> <span class=\"tex\">\\cup</span> or, <span class=\"tex\">\\cap</span> and, <span class=\"tex\">A^c</span> not, <span class=\"tex\">A-B = A\\cap B^c</span>; disjoint <span class=\"tex\">A\\cap B = \\emptyset</span>. Power set has <span class=\"tex\">2^n</span> elements.\n<strong>De Morgan:</strong> <span class=\"tex\">(A\\cup B)^c = A^c\\cap B^c</span>; <span class=\"tex\">(A\\cap B)^c = A^c\\cup B^c</span>. Exactly one: <span class=\"tex\">(A\\cap B^c)\\cup(A^c\\cap B)</span>.</p>\n<p><strong>Multiplication principle:</strong> <span class=\"tex\">a\\cdot b\\cdot c</span>. <strong>Inclusion–exclusion:</strong> <span class=\"tex\">|A\\cup B| = |A|+|B|-|A\\cap B|</span>; three sets: <span class=\"tex\">+</span>singles <span class=\"tex\">-</span>pairs <span class=\"tex\">+</span>triple.</p>\n<p><span class=\"tex\">P(n,k) = \\frac{n!}{(n-k)!}</span> (ordered) · <span class=\"tex\">\\binom nk = \\frac{n!}{k!(n-k)!}</span> (unordered) · <span class=\"tex\">n^k</span> (ordered, repeats allowed) · <span class=\"tex\">\\frac{n!}{n_1!n_2!\\cdots}</span> (letters with repeats).\n<span class=\"tex\">\\binom nk = \\binom n{n-k}</span>, <span class=\"tex\">\\binom n2 = \\frac{n(n-1)}2</span>, <span class=\"tex\">\\sum_k \\binom nk = 2^n</span>. <span class=\"tex\">\\binom{52}{5} = 2{,}598{,}960</span>.</p>\n<p><strong>Birthday:</strong> <span class=\"tex\">1 - \\frac{P(365,n)}{365^n}</span>; 50% at 23, ≈83% at 36.</p>\n",
+ "overview": "<p><strong>Probability</strong> starts from a known model and asks how likely an outcome is (&quot;the coin is fair; what are the odds of 3 heads?&quot;). <strong>Statistics</strong> goes the other way, from data back to the model (&quot;I saw 3 heads; is the coin fair?&quot;).</p>\n<p>Week 1 builds the language for both. An <strong>experiment</strong> has a set of possible <strong>outcomes</strong> (the <strong>sample space</strong>, <span class=\"tex\">\\Omega</span>). An <strong>event</strong> is a set of outcomes. When all outcomes are equally likely, probability is just <strong>counting</strong>: favorable outcomes ÷ total outcomes. So most of this week is learning to count without listing everything: the <strong>multiplication principle</strong>, <strong>inclusion–exclusion</strong> for overlapping groups, and <strong>permutations</strong> (order matters) vs <strong>combinations</strong> (order doesn&#39;t).</p>\n",
+ "pitfalls": "<ul>\n<li>Using combinations when order matters (officers, rankings, passwords) or permutations when it doesn&#39;t (committees, hands of cards).</li>\n<li>Treating non-equally-likely outcomes as equally likely (dice <em>sums</em>).</li>\n<li>Forgetting the &quot;+ triple&quot; term in three-set inclusion–exclusion.</li>\n<li>Writing <span class=\"tex\">(A \\cup B) \\cap (A \\cup B)^c</span> for &quot;exactly one&quot;. That&#39;s always empty. You want <span class=\"tex\">(A \\cup B) \\cap (A \\cap B)^c</span>.</li>\n<li>Computing &quot;at least one&quot; directly instead of <span class=\"tex\">1 - P(\\text{none})</span>.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>CS:</strong> the power set&#39;s <span class=\"tex\">2^n</span> is why brute-forcing subsets is exponential. <span class=\"tex\">\\binom{n}{2}</span> pairs is why all-pairs comparisons are <span class=\"tex\">O(n^2)</span>. Hash collisions are the birthday problem (<span class=\"tex\">\\sim 2^{b/2}</span> tries for a <span class=\"tex\">b</span>-bit hash).</li>\n<li><strong>Distributed Systems:</strong> &quot;any two majorities overlap&quot; (quorums) is a counting argument: two sets of size <span class=\"tex\">&gt; N/2</span> drawn from <span class=\"tex\">N</span> must intersect.</li>\n<li><strong>Next week:</strong> these counts become probabilities with rules for &quot;and,&quot; &quot;or,&quot; &quot;given.&quot;</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-experiments-outcomes-events",
+   "l": 2,
+   "h": "Experiments, outcomes, events",
+   "t": "Experiments, outcomes, events"
+  },
+  {
+   "id": "t-sets",
+   "l": 2,
+   "h": "Sets",
+   "t": "Sets"
+  },
+  {
+   "id": "t-de-morgan-s-laws",
+   "l": 3,
+   "h": "De Morgan&#39;s laws",
+   "t": "De Morgan's laws"
+  },
+  {
+   "id": "t-counting",
+   "l": 2,
+   "h": "Counting",
+   "t": "Counting"
+  },
+  {
+   "id": "t-multiplication-principle",
+   "l": 3,
+   "h": "Multiplication principle",
+   "t": "Multiplication principle"
+  },
+  {
+   "id": "t-inclusion-exclusion",
+   "l": 3,
+   "h": "Inclusion–exclusion",
+   "t": "Inclusion–exclusion"
+  },
+  {
+   "id": "t-permutations-and-combinations",
+   "l": 3,
+   "h": "Permutations and combinations",
+   "t": "Permutations and combinations"
+  },
+  {
+   "id": "t-the-birthday-problem",
+   "l": 3,
+   "h": "The birthday problem",
+   "t": "The birthday problem"
+  }
+ ],
+ "body": "<h2 id=\"t-experiments-outcomes-events\">Experiments, outcomes, events</h2>\n<ul>\n<li><strong>Experiment:</strong> a repeatable procedure with an uncertain result (roll a die, deal 5 cards). Some videos say &quot;trial.&quot;</li>\n<li><strong>Sample space</strong> <span class=\"tex\">\\Omega</span> (sometimes <span class=\"tex\">S</span>): the set of <strong>all possible outcomes</strong>. Rolling a d6 and a d4 gives <span class=\"tex\">\\Omega = \\{(x,y): x \\in 1..6,\\ y \\in 1..4\\}</span>, with <span class=\"tex\">|\\Omega| = 24</span>.</li>\n<li><strong>Event:</strong> a <strong>subset</strong> of <span class=\"tex\">\\Omega</span>. &quot;The sum is 7&quot; is <span class=\"tex\">\\{(3,4),(4,3),(5,2),(6,1)\\}</span>.</li>\n<li>If all outcomes are <strong>equally likely</strong>:<div class=\"tex-d\">P(A) = \\frac{|A|}{|\\Omega|}</div>\n</li>\n</ul>\n<aside class=\"call call-warn\"><div class=\"call-label\">Equally likely is an assumption</div><p>Two dice summing to 7 or to 12: the <em>sums</em> 2–12 are <strong>not</strong> equally likely, but the 36 ordered pairs are. Always count in a sample space whose outcomes really are equally likely. For sums, that means ordered pairs.</p>\n</aside>\n\n\n\n<h2 id=\"t-sets\">Sets</h2>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Notation</th>\n<th>Meaning</th>\n<th>Words</th>\n</tr>\n</thead><tbody><tr>\n<td><span class=\"tex\">A \\cup B</span></td>\n<td>union</td>\n<td>A <strong>or</strong> B (or both)</td>\n</tr>\n<tr>\n<td><span class=\"tex\">A \\cap B</span></td>\n<td>intersection</td>\n<td>A <strong>and</strong> B</td>\n</tr>\n<tr>\n<td><span class=\"tex\">A^c</span> (also <span class=\"tex\">A'</span>, <span class=\"tex\">\\bar A</span>)</td>\n<td>complement</td>\n<td><strong>not</strong> A (everything in <span class=\"tex\">\\Omega</span> outside A)</td>\n</tr>\n<tr>\n<td><span class=\"tex\">A - B</span></td>\n<td>difference</td>\n<td>in A but not B, <span class=\"tex\">= A \\cap B^c</span></td>\n</tr>\n<tr>\n<td><span class=\"tex\">A \\cap B = \\emptyset</span></td>\n<td>disjoint</td>\n<td>can&#39;t both happen</td>\n</tr>\n<tr>\n<td><span class=\"tex\">A \\subseteq B</span></td>\n<td>subset</td>\n<td>A implies B</td>\n</tr>\n</tbody></table></div>\n<p><strong>Power set</strong> <span class=\"tex\">\\mathcal P(A)</span>: the set of <strong>all subsets</strong> of A. If <span class=\"tex\">|A| = n</span> then <span class=\"tex\">|\\mathcal P(A)| = 2^n</span>, because each element is either in a subset or not.\nFor <span class=\"tex\">A = \\{1,2,3\\}</span>: <span class=\"tex\">\\{\\emptyset, \\{1\\}, \\{2\\}, \\{3\\}, \\{1,2\\}, \\{1,3\\}, \\{2,3\\}, \\{1,2,3\\}\\}</span>, which is <span class=\"tex\">2^3 = 8</span>.</p>\n<h3 id=\"t-de-morgan-s-laws\">De Morgan&#39;s laws</h3>\n<div class=\"tex-d\">(A \\cup B)^c = A^c \\cap B^c \\qquad (A \\cap B)^c = A^c \\cup B^c</div>\n<p>In words: &quot;not (A or B)&quot; = &quot;not A and not B&quot;; &quot;not (A and B)&quot; = &quot;not A or not B.&quot; The complement flips ∪ ↔ ∩.</p>\n<p><strong>&quot;Exactly one of A, B&quot;</strong> (the symmetric difference) is <span class=\"tex\">(A \\cap B^c) \\cup (A^c \\cap B)</span>, or equivalently <span class=\"tex\">(A \\cup B) \\cap (A \\cap B)^c</span>.</p>\n<h2 id=\"t-counting\">Counting</h2>\n<h3 id=\"t-multiplication-principle\">Multiplication principle</h3>\n<p>If a process has <span class=\"tex\">a</span> choices for step 1, then <span class=\"tex\">b</span> for step 2, then <span class=\"tex\">c</span> for step 3, there are <span class=\"tex\">a \\cdot b \\cdot c</span> outcomes. The number of choices at each step must not depend on <em>which</em> earlier choice was made, only on how many.</p>\n<ul>\n<li>License plates, 3 letters then 3 digits: <span class=\"tex\">26^3 \\cdot 10^3 = 17{,}576{,}000</span>.</li>\n<li>The same, with no repeated letters or digits: <span class=\"tex\">26 \\cdot 25 \\cdot 24 \\cdot 10 \\cdot 9 \\cdot 8 = 11{,}232{,}000</span>.</li>\n</ul>\n<h3 id=\"t-inclusion-exclusion\">Inclusion–exclusion</h3>\n<div class=\"tex-d\">|A \\cup B| = |A| + |B| - |A \\cap B|</div>\n<div class=\"tex-d\">|A \\cup B \\cup C| = |A| + |B| + |C| - |A \\cap B| - |A \\cap C| - |B \\cap C| + |A \\cap B \\cap C|</div>\n<p>Add the singles, subtract the pairs (counted twice), add back the triple (subtracted once too often). The same pattern holds for probabilities: <span class=\"tex\">P(A \\cup B) = P(A) + P(B) - P(A \\cap B)</span>.</p>\n<h3 id=\"t-permutations-and-combinations\">Permutations and combinations</h3>\n<ul>\n<li><span class=\"tex\">n! = n(n-1)\\cdots 1</span>, with <span class=\"tex\">0! = 1</span>. It counts orderings of <span class=\"tex\">n</span> distinct objects.</li>\n<li><strong>Permutations</strong> (ordered selections of <span class=\"tex\">k</span> from <span class=\"tex\">n</span>, no repeats):<div class=\"tex-d\">P(n,k) = \\frac{n!}{(n-k)!} = n(n-1)\\cdots(n-k+1)</div>\n</li>\n<li><strong>Combinations</strong> (unordered selections of <span class=\"tex\">k</span> from <span class=\"tex\">n</span>):<div class=\"tex-d\">C(n,k) = \\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!} = \\frac{P(n,k)}{k!}</div>\n</li>\n</ul>\n<p>Dividing by <span class=\"tex\">k!</span> removes the orderings of the <span class=\"tex\">k</span> chosen items, since each unordered group was counted <span class=\"tex\">k!</span> times.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Books: shelf vs pile</span></div><div class=\"ex-q\"><p>You own 10 books. How many ways to (a) choose 3 and place them on a shelf, (b) choose 3 and toss them in a pile?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>(a) Order matters (left to right on the shelf): <span class=\"tex\">P(10,3) = 10 \\cdot 9 \\cdot 8 = 720</span>.\n(b) Order doesn&#39;t matter: <span class=\"tex\">C(10,3) = 720 / 3! = 120</span>. Each pile corresponds to <span class=\"tex\">3! = 6</span> shelf arrangements.</p>\n</div></details></div>\n\n\n\n<p>Useful facts:</p>\n<ul>\n<li><span class=\"tex\">\\binom{n}{k} = \\binom{n}{n-k}</span>: choosing who&#39;s in is the same as choosing who&#39;s out.</li>\n<li><span class=\"tex\">\\binom{n}{0} = \\binom{n}{n} = 1</span>, <span class=\"tex\">\\binom{n}{1} = n</span>, <span class=\"tex\">\\binom{n}{2} = \\frac{n(n-1)}{2}</span>.</li>\n<li><span class=\"tex\">\\sum_{k=0}^n \\binom{n}{k} = 2^n</span> (the power set again).</li>\n<li><strong>With repetition allowed</strong>, ordered sequences of length <span class=\"tex\">k</span> from <span class=\"tex\">n</span> symbols number <span class=\"tex\">n^k</span> (<abbr title=\"deoxyribonucleic acid\">DNA</abbr> (deoxyribonucleic acid) sequences of length 3: <span class=\"tex\">4^3 = 64</span>).</li>\n<li><strong>Arrangements of letters with repeats:</strong> <span class=\"tex\">\\frac{n!}{n_1!\\,n_2!\\cdots}</span>. For example, MISSISSIPPI: <span class=\"tex\">\\frac{11!}{1!\\,4!\\,4!\\,2!} = 34{,}650</span>.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Card hand by counting</span></div><div class=\"ex-q\"><p>What&#39;s the probability a 5-card hand is exactly two aces and three kings?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Equally likely outcomes are all <span class=\"tex\">\\binom{52}{5} = 2{,}598{,}960</span> hands. Favorable: choose 2 of the 4 aces and 3 of the 4 kings: <span class=\"tex\">\\binom42\\binom43 = 6 \\cdot 4 = 24</span>.\n<span class=\"tex\">P = \\frac{24}{2{,}598{,}960} \\approx 9.2 \\times 10^{-6}</span>.</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-the-birthday-problem\">The birthday problem</h3>\n<p>With <span class=\"tex\">n</span> people and 365 equally likely birthdays, use the complement:</p>\n<div class=\"tex-d\">P(\\text{some shared birthday}) = 1 - \\frac{365 \\cdot 364 \\cdots (365 - n + 1)}{365^n} = 1 - \\frac{P(365, n)}{365^n}</div>\n<p>It passes 50% at <span class=\"tex\">n = 23</span>, and reaches about 83% at <span class=\"tex\">n = 36</span>. That&#39;s the &quot;83.2%&quot; from the Week 2 homework for a class of 36. It&#39;s surprising because the number of <strong>pairs</strong>, <span class=\"tex\">\\binom{n}{2}</span>, grows fast: 36 people make 630 pairs.</p>\n",
+ "vocab": [],
+ "cards": [
+  {
+   "id": "st-w1:xLu2nkpt",
+   "q": "<p>Probability vs statistics (instructor&#39;s framing)?</p>\n",
+   "a": "<p>Probability: given the model, how likely is the data? (Is this flip heads?) Statistics: given the data, what&#39;s the model? (Given heads, was the coin fair?)</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w1:FFLojCEW",
+   "q": "<p>Sample space <span class=\"tex\">\\Omega</span> and event?</p>\n",
+   "a": "<p><span class=\"tex\">\\Omega</span> = set of all possible outcomes of the experiment. Event = a subset of <span class=\"tex\">\\Omega</span>.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w1:ubzkdPQj",
+   "q": "<p>When is <span class=\"tex\">P(A) = |A|/|\\Omega|</span> valid?</p>\n",
+   "a": "<p>Only when all outcomes in <span class=\"tex\">\\Omega</span> are equally likely.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w1:ROJhTtKo",
+   "q": "<p>How many elements in the power set of an <span class=\"tex\">n</span>-element set?</p>\n",
+   "a": "<p><span class=\"tex\">2^n</span>: each element is either in or out of a subset.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:7CMnppaa",
+   "q": "<p>De Morgan&#39;s laws?</p>\n",
+   "a": "<p><span class=\"tex\">(A\\cup B)^c = A^c \\cap B^c</span> and <span class=\"tex\">(A \\cap B)^c = A^c \\cup B^c</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:8eUxX5a5",
+   "q": "<p>Set expression for &quot;exactly one of A or B&quot;?</p>\n",
+   "a": "<p><span class=\"tex\">(A \\cap B^c) \\cup (A^c \\cap B)</span>, equivalently <span class=\"tex\">(A\\cup B) \\cap (A \\cap B)^c</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:s_wqZmbx",
+   "q": "<p>Multiplication principle?</p>\n",
+   "a": "<p>If step 1 has <span class=\"tex\">a</span> options, step 2 has <span class=\"tex\">b</span>, step 3 has <span class=\"tex\">c</span> (counts not depending on earlier choices), the total is <span class=\"tex\">abc</span>.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w1:3PvSD_iM",
+   "q": "<p>Inclusion–exclusion for two sets?</p>\n",
+   "a": "<p><span class=\"tex\">|A \\cup B| = |A| + |B| - |A\\cap B|</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:usOhBfg5",
+   "q": "<p>Inclusion–exclusion for three sets?</p>\n",
+   "a": "<p><span class=\"tex\">|A\\cup B\\cup C| = |A|+|B|+|C| - |A\\cap B| - |A\\cap C| - |B \\cap C| + |A\\cap B\\cap C|</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:Aoe5vg9M",
+   "q": "<p><span class=\"tex\">P(n,k)</span> formula and meaning?</p>\n",
+   "a": "<p><span class=\"tex\">P(n,k) = \\frac{n!}{(n-k)!}</span>: ordered selections of <span class=\"tex\">k</span> distinct items from <span class=\"tex\">n</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:AXZ9pn7u",
+   "q": "<p><span class=\"tex\">\\binom{n}{k}</span> formula and meaning?</p>\n",
+   "a": "<p><span class=\"tex\">\\binom nk = \\frac{n!}{k!(n-k)!}</span>: unordered selections of <span class=\"tex\">k</span> from <span class=\"tex\">n</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:YwNHdOYQ",
+   "q": "<p>Relationship between <span class=\"tex\">P(n,k)</span> and <span class=\"tex\">\\binom nk</span>?</p>\n",
+   "a": "<p><span class=\"tex\">\\binom nk = P(n,k)/k!</span>. Each unordered group is counted <span class=\"tex\">k!</span> times among ordered selections.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:e3HeJ6Aw",
+   "q": "<p>Ordered sequences of length <span class=\"tex\">k</span> from <span class=\"tex\">n</span> symbols with repetition?</p>\n",
+   "a": "<p><span class=\"tex\">n^k</span> (e.g., <abbr title=\"deoxyribonucleic acid\">DNA</abbr> (deoxyribonucleic acid) length 3: <span class=\"tex\">4^3 = 64</span>).</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:1dPKji1r",
+   "q": "<p>Number of distinct arrangements of MISSISSIPPI?</p>\n",
+   "a": "<p><span class=\"tex\">\\frac{11!}{1!\\,4!\\,4!\\,2!} = 34{,}650</span> (divide by the repeats of each letter).</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w1:vMOfwZyn",
+   "q": "<p><span class=\"tex\">\\binom{n}{2}</span> in closed form?</p>\n",
+   "a": "<p><span class=\"tex\">\\frac{n(n-1)}{2}</span>, the number of pairs.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:FrS37a_o",
+   "q": "<p>Why is <span class=\"tex\">\\binom{n}{k} = \\binom{n}{n-k}</span>?</p>\n",
+   "a": "<p>Choosing the <span class=\"tex\">k</span> who are in is the same as choosing the <span class=\"tex\">n-k</span> who are out.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w1:AzON-CAL",
+   "q": "<p>Birthday problem formula?</p>\n",
+   "a": "<p><span class=\"tex\">P(\\text{shared}) = 1 - \\frac{365\\cdot364\\cdots(365-n+1)}{365^n}</span>. It exceeds 50% at <span class=\"tex\">n=23</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w1:hu7FqhY4",
+   "q": "<p>Best way to compute &quot;at least one&quot;?</p>\n",
+   "a": "<p>Complement: <span class=\"tex\">1 - P(\\text{none})</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w1:vfQRQSKZ",
+   "q": "<p>Number of 5-card hands from 52?</p>\n",
+   "a": "<p><span class=\"tex\">\\binom{52}{5} = 2{,}598{,}960</span>.</p>\n",
+   "tag": "fact"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-w1:plates",
+   "type": "num",
+   "q": "<p>How many license plates have 3 letters followed by 3 digits, with <strong>no repeated letter and no repeated digit</strong>?</p>\n",
+   "level": 1,
+   "solution": "<p>Multiplication principle: <span class=\"tex\">26 \\cdot 25 \\cdot 24</span> for the letters times <span class=\"tex\">10 \\cdot 9 \\cdot 8</span> for the digits <span class=\"tex\">= 15{,}600 \\cdot 720 = 11{,}232{,}000</span>.</p>\n",
+   "answer": "11232000",
+   "value": 11232000,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "26·25·24·10·9·8 = 11,232,000",
+   "qText": "How many license plates have 3 letters followed by 3 digits, with no repeated letter and no repeated digit ?"
+  },
+  {
+   "id": "st-w1:officers",
+   "type": "num",
+   "q": "<p>A club of 12 people elects a president, a vice president and a treasurer (three different people). How many outcomes?</p>\n",
+   "level": 1,
+   "solution": "<p>Order matters (distinct roles): <span class=\"tex\">P(12,3) = 12 \\cdot 11 \\cdot 10 = 1320</span>.</p>\n",
+   "answer": "1320",
+   "value": 1320,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1320",
+   "qText": "A club of 12 people elects a president, a vice president and a treasurer (three different people). How many outcomes?"
+  },
+  {
+   "id": "st-w1:committee",
+   "type": "num",
+   "q": "<p>The same 12 people form a 3-person committee (no roles). How many committees?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">\\binom{12}{3} = \\frac{1320}{3!} = 220</span>.</p>\n",
+   "answer": "220",
+   "value": 220,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "220",
+   "qText": "The same 12 people form a 3-person committee (no roles). How many committees?"
+  },
+  {
+   "id": "st-w1:ie3",
+   "type": "num",
+   "q": "<p>In a class, 30 students take Java, 25 take Python, 20 take C. 10 take Java and Python, 8 take Java and C, 5 take Python and C, and 3 take all three. How many take at least one of these languages?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">30 + 25 + 20 - 10 - 8 - 5 + 3 = 55</span>.</p>\n",
+   "answer": "55",
+   "value": 55,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "55",
+   "qText": "In a class, 30 students take Java, 25 take Python, 20 take C. 10 take Java and Python, 8 take Java and C, 5 take Python and C, and 3 take all three. How many take at least one of these languages?"
+  },
+  {
+   "id": "st-w1:atleast6",
+   "type": "num",
+   "q": "<p>Roll a fair die 4 times. What is the probability of at least one 6? (Give a decimal; you may type an expression like 1-(5/6)^4.)</p>\n",
+   "level": 2,
+   "solution": "<p>Complement: <span class=\"tex\">P(\\text{no 6 in 4 rolls}) = (5/6)^4 = 625/1296</span>. So <span class=\"tex\">P(\\ge 1 \\text{ six}) = 1 - 625/1296 = 671/1296 \\approx 0.518</span>.</p>\n",
+   "answer": "1-(5/6)^4",
+   "value": 0.517746913580247,
+   "tol": 0.001,
+   "unit": "",
+   "answerHtml": "1 − (5/6)⁴ = 671/1296 ≈ 0.5177",
+   "qText": "Roll a fair die 4 times. What is the probability of at least one 6? (Give a decimal; you may type an expression like 1-(5/6)^4.)"
+  },
+  {
+   "id": "st-w1:twoheads",
+   "type": "num",
+   "q": "<p>Flip a fair coin 4 times. What is the probability of exactly 2 heads?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">|\\Omega| = 2^4 = 16</span> equally likely sequences; <span class=\"tex\">\\binom42 = 6</span> have exactly two heads. <span class=\"tex\">6/16 = 3/8</span>.</p>\n",
+   "answer": "0.375",
+   "value": 0.375,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "6/16 = 3/8",
+   "qText": "Flip a fair coin 4 times. What is the probability of exactly 2 heads?"
+  },
+  {
+   "id": "st-w1:hearts5",
+   "type": "num",
+   "q": "<p>What is the probability that a 5-card hand is all hearts? (Expression allowed, e.g. using fractions.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\binom{13}{5} = 1287</span> all-heart hands out of <span class=\"tex\">\\binom{52}{5} = 2{,}598{,}960</span>: <span class=\"tex\">\\approx 0.000495</span>.</p>\n",
+   "answer": "1287/2598960",
+   "value": 0.000495198,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "C(13,5)/C(52,5) = 1287/2,598,960 ≈ 0.000495",
+   "qText": "What is the probability that a 5-card hand is all hearts? (Expression allowed, e.g. using fractions.)"
+  },
+  {
+   "id": "st-w1:miss",
+   "type": "num",
+   "q": "<p>How many distinct arrangements of the letters in <strong>BANANA</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p>6 letters: A×3, N×2, B×1. <span class=\"tex\">\\frac{6!}{3!\\,2!\\,1!} = \\frac{720}{12} = 60</span>.</p>\n",
+   "answer": "60",
+   "value": 60,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "60",
+   "qText": "How many distinct arrangements of the letters in BANANA ?"
+  },
+  {
+   "id": "st-w1:handshake",
+   "type": "num",
+   "q": "<p>8 people each shake hands once with every other person. How many handshakes?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">\\binom82 = \\frac{8 \\cdot 7}{2} = 28</span>.</p>\n",
+   "answer": "28",
+   "value": 28,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "28",
+   "qText": "8 people each shake hands once with every other person. How many handshakes?"
+  },
+  {
+   "id": "st-w1:bday4",
+   "type": "num",
+   "q": "<p>Four people&#39;s birthdays are independent and uniform over 365 days. Probability that at least two share a birthday? (Type an expression if you like.)</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">1 - \\frac{365 \\cdot 364 \\cdot 363 \\cdot 362}{365^4} = 1 - \\frac{364}{365}\\cdot\\frac{363}{365}\\cdot\\frac{362}{365} \\approx 1 - 0.9836 = 0.0164</span>.</p>\n",
+   "answer": "1 - 365*364*363*362/365^4",
+   "value": 0.016355912466550326,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "1 − (365·364·363·362)/365⁴ ≈ 0.0164",
+   "qText": "Four people's birthdays are independent and uniform over 365 days. Probability that at least two share a birthday? (Type an expression if you like.)"
+  },
+  {
+   "id": "st-w1:dna",
+   "type": "num",
+   "q": "<p>How many <abbr title=\"deoxyribonucleic acid\">DNA</abbr> (deoxyribonucleic acid) sequences of length 5 (letters A, C, G, T) have <strong>no repeated letter</strong>?</p>\n",
+   "level": 1,
+   "solution": "<p>You can&#39;t: there are only 4 distinct letters, so a length-5 sequence must repeat one. <span class=\"tex\">P(4,5) = 0</span>. (Length 4 would give <span class=\"tex\">4! = 24</span>.)</p>\n",
+   "answer": "0",
+   "value": 0,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0",
+   "qText": "How many DNA sequences of length 5 (letters A, C, G, T) have no repeated letter ?"
+  },
+  {
+   "id": "st-w1:AbVzKrDz",
+   "type": "mc",
+   "q": "<p>Which set equals <span class=\"tex\">(A \\cup B)^c</span>?</p>\n",
+   "level": 1,
+   "solution": "<p>De Morgan: &quot;not (A or B)&quot; = &quot;not A and not B&quot;.</p>\n",
+   "choices": [
+    "<span class=\"tex\">A^c \\cup B^c</span>",
+    "<span class=\"tex\">A^c \\cap B^c</span>",
+    "<span class=\"tex\">A \\cap B</span>",
+    "<span class=\"tex\">(A \\cap B)^c</span>"
+   ],
+   "answer": 1,
+   "qText": "Which set equals (A \\cup B)^c ?"
+  },
+  {
+   "id": "st-w1:ZuqAARrK",
+   "type": "mc",
+   "q": "<p>Which expression describes &quot;exactly one of A and B happens&quot;?</p>\n",
+   "level": 2,
+   "solution": "<p>In A but not B, or in B but not A. The first choice is always empty. The last includes &quot;neither&quot;.</p>\n",
+   "choices": [
+    "<span class=\"tex\">(A \\cup B) \\cap (A \\cup B)^c</span>",
+    "<span class=\"tex\">(A \\cap B^c) \\cup (A^c \\cap B)</span>",
+    "<span class=\"tex\">A^c \\cap B^c</span>",
+    "<span class=\"tex\">(A \\cap B)^c</span>"
+   ],
+   "answer": 1,
+   "qText": "Which expression describes \"exactly one of A and B happens\"?"
+  },
+  {
+   "id": "st-w1:VlDWeMmp",
+   "type": "free",
+   "q": "<p>Rolling two fair dice, a classmate says P(sum = 7) = 1/11 because there are 11 possible sums. Explain the error and give the right answer.</p>\n",
+   "level": 2,
+   "solution": "<p>Always count in a sample space of equally likely outcomes.</p>\n",
+   "answer": "<p>The 11 sums (2–12) are not equally likely, so counting them as equal outcomes is invalid. The equally likely outcomes are the 36 ordered pairs. Six of them sum to 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). So P = 6/36 = 1/6.</p>\n",
+   "qText": "Rolling two fair dice, a classmate says P(sum = 7) = 1/11 because there are 11 possible sums. Explain the error and give the right answer."
+  },
+  {
+   "id": "st-w1:NTrFJgv_",
+   "type": "free",
+   "q": "<p>Show that the number of subsets of an <span class=\"tex\">n</span>-element set is <span class=\"tex\">2^n</span> in two ways: by the multiplication principle, and by summing binomial coefficients.</p>\n",
+   "level": 2,
+   "solution": "<p>Counting the same thing two ways is a standard proof technique.</p>\n",
+   "answer": "<p><strong>Multiplication principle:</strong> decide for each of the <span class=\"tex\">n</span> elements, one at a time, whether it&#39;s in the subset: 2 choices each, so <span class=\"tex\">2 \\cdot 2 \\cdots 2 = 2^n</span>.</p>\n<p><strong>Binomial sum:</strong> the number of subsets of size <span class=\"tex\">k</span> is <span class=\"tex\">\\binom nk</span>, so the total is <span class=\"tex\">\\sum_{k=0}^n \\binom nk</span>. By the binomial theorem with <span class=\"tex\">x=y=1</span>, <span class=\"tex\">(1+1)^n = \\sum_k \\binom nk</span>, so it&#39;s <span class=\"tex\">2^n</span>.</p>\n",
+   "qText": "Show that the number of subsets of an n -element set is 2^n in two ways: by the multiplication principle, and by summing binomial coefficients."
+  }
+ ],
+ "text": "Probability starts from a known model and asks how likely an outcome is (\"the coin is fair; what are the odds of 3 heads?\"). Statistics goes the other way, from data back to the model (\"I saw 3 heads; is the coin fair?\"). Week 1 builds the language for both. An experiment has a set of possible outcomes (the sample space , \\Omega ). An event is a set of outcomes. When all outcomes are equally likely, probability is just counting : favorable outcomes ÷ total outcomes. So most of this week is learning to count without listing everything: the multiplication principle , inclusion–exclusion for overlapping groups, and permutations (order matters) vs combinations (order doesn't). Experiments, outcomes, events Experiment: a repeatable procedure with an uncertain result (roll a die, deal 5 cards). Some videos say \"trial.\" Sample space \\Omega (sometimes S ): the set of all possible outcomes . Rolling a d6 and a d4 gives \\Omega = \\{(x,y): x \\in 1..6,\\ y \\in 1..4\\} , with |\\Omega| = 24 . Event: a subset of \\Omega . \"The sum is 7\" is \\{(3,4),(4,3),(5,2),(6,1)\\} . If all outcomes are equally likely : P(A) = \\frac{|A|}{|\\Omega|} Equally likely is an assumption Two dice summing to 7 or to 12: the sums 2–12 are not equally likely, but the 36 ordered pairs are. Always count in a sample space whose outcomes really are equally likely. For sums, that means ordered pairs. Sets Notation Meaning Words A \\cup B union A or B (or both) A \\cap B intersection A and B A^c (also A' , \\bar A ) complement not A (everything in \\Omega outside A) A - B difference in A but not B, = A \\cap B^c A \\cap B = \\emptyset disjoint can't both happen A \\subseteq B subset A implies B Power set \\mathcal P(A) : the set of all subsets of A. If |A| = n then |\\mathcal P(A)| = 2^n , because each element is either in a subset or not. For A = \\{1,2,3\\} : \\{\\emptyset, \\{1\\}, \\{2\\}, \\{3\\}, \\{1,2\\}, \\{1,3\\}, \\{2,3\\}, \\{1,2,3\\}\\} , which is 2^3 = 8 . De Morgan's laws (A \\cup B)^c = A^c \\cap B^c \\qquad (A \\cap B)^c = A^c \\cup B^c In words: \"not (A or B)\" = \"not A and not B\"; \"not (A and B)\" = \"not A or not B.\" The complement flips ∪ ↔ ∩. \"Exactly one of A, B\" (the symmetric difference) is (A \\cap B^c) \\cup (A^c \\cap B) , or equivalently (A \\cup B) \\cap (A \\cap B)^c . Counting Multiplication principle If a process has a choices for step 1, then b for step 2, then c for step 3, there are a \\cdot b \\cdot c outcomes. The number of choices at each step must not depend on which earlier choice was made, only on how many. License plates, 3 letters then 3 digits: 26^3 \\cdot 10^3 = 17{,}576{,}000 . The same, with no repeated letters or digits: 26 \\cdot 25 \\cdot 24 \\cdot 10 \\cdot 9 \\cdot 8 = 11{,}232{,}000 . Inclusion–exclusion |A \\cup B| = |A| + |B| - |A \\cap B| |A \\cup B \\cup C| = |A| + |B| + |C| - |A \\cap B| - |A \\cap C| - |B \\cap C| + |A \\cap B \\cap C| Add the singles, subtract the pairs (counted twice), add back the triple (subtracted once too often). The same pattern holds for probabilities: P(A \\cup B) = P(A) + P(B) - P(A \\cap B) . Permutations and combinations n! = n(n-1)\\cdots 1 , with 0! = 1 . It counts orderings of n distinct objects. Permutations (ordered selections of k from n , no repeats): P(n,k) = \\frac{n!}{(n-k)!} = n(n-1)\\cdots(n-k+1) Combinations (unordered selections of k from n ): C(n,k) = \\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!} = \\frac{P(n,k)}{k!} Dividing by k! removes the orderings of the k chosen items, since each unordered group was counted k! times. Worked example Books: shelf vs pile You own 10 books. How many ways to (a) choose 3 and place them on a shelf, (b) choose 3 and toss them in a pile? Show solution (a) Order matters (left to right on the shelf): P(10,3) = 10 \\cdot 9 \\cdot 8 = 720 . (b) Order doesn't matter: C(10,3) = 720 / 3! = 120 . Each pile corresponds to 3! = 6 shelf arrangements. Useful facts: \\binom{n}{k} = \\binom{n}{n-k} : choosing who's in is the same as choosing who's out. \\binom{n}{0} = \\binom{n}{n} = 1 , \\binom{n}{1} = n , \\binom{n}{2} = \\frac{n(n-1)}{2} . \\sum_{k=0}^n \\binom{n}{k} = 2^n (the power set again). With repetition allowed , ordered sequences of length k from n symbols number n^k (DNA sequences of length 3: 4^3 = 64 ). Arrangements of letters with repeats: \\frac{n!}{n_1!\\,n_2!\\cdots} . For example, MISSISSIPPI: \\frac{11!}{1!\\,4!\\,4!\\,2!} = 34{,}650 . Worked example Card hand by counting What's the probability a 5-card hand is exactly two aces and three kings? Show solution Equally likely outcomes are all \\binom{52}{5} = 2{,}598{,}960 hands. Favorable: choose 2 of the 4 aces and 3 of the 4 kings: \\binom42\\binom43 = 6 \\cdot 4 = 24 . P = \\frac{24}{2{,}598{,}960} \\approx 9.2 \\times 10^{-6} . The birthday problem With n people and 365 equally likely birthdays, use the complement: P(\\text{some shared birthday}) = 1 - \\frac{365 \\cdot 364 \\cdots (365 - n + 1)}{365^n} = 1 - \\frac{P(365, n)}{365^n} It passes 50% at n = 23 , and reaches about 83% at n = 36 . That's the \"83.2%\" from the Week 2 homework for a class of 36. It's surprising because the number of pairs , \\binom{n}{2} , grows fast: 36 people make 630 pairs.",
+ "sheetText": "Probability vs statistics: model → data vs data → model. \\Omega = sample space; event = subset; equally likely ⇒ P(A) = |A|/|\\Omega| . Sets: \\cup or, \\cap and, A^c not, A-B = A\\cap B^c ; disjoint A\\cap B = \\emptyset . Power set has 2^n elements. De Morgan: (A\\cup B)^c = A^c\\cap B^c ; (A\\cap B)^c = A^c\\cup B^c . Exactly one: (A\\cap B^c)\\cup(A^c\\cap B) . Multiplication principle: a\\cdot b\\cdot c . Inclusion–exclusion: |A\\cup B| = |A|+|B|-|A\\cap B| ; three sets: + singles - pairs + triple. P(n,k) = \\frac{n!}{(n-k)!} (ordered) · \\binom nk = \\frac{n!}{k!(n-k)!} (unordered) · n^k (ordered, repeats allowed) · \\frac{n!}{n_1!n_2!\\cdots} (letters with repeats). \\binom nk = \\binom n{n-k} , \\binom n2 = \\frac{n(n-1)}2 , \\sum_k \\binom nk = 2^n . \\binom{52}{5} = 2{,}598{,}960 . Birthday: 1 - \\frac{P(365,n)}{365^n} ; 50% at 23, ≈83% at 36.",
+ "course": "st"
+}

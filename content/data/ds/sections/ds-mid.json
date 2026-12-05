@@ -1,0 +1,275 @@
+{
+ "id": "ds-mid",
+ "week": 5,
+ "order": 5.8,
+ "mark": "Mid",
+ "title": "Midterm review",
+ "subtitle": "Monday 10/26, 11:30–1:20 in R210. Chapters 1–4 plus Chapter 5 clocks, CP0–CP1, quizzes 1–5 and every reflection question. Two double-sided note sheets",
+ "dates": "Midterm was Mon 10/26",
+ "book": "Scope from the 10/19 lab slides; objectives from the Canvas module pages",
+ "exams": [
+  "Midterm",
+  "Final"
+ ],
+ "sheet": "<p><strong>Midterm Mon 10/26, 11:30–1:20, R210.</strong> Ch 1–4 + Ch 5 clocks (incl. Lamport mutex), <abbr title=\"lab checkpoint 0\">CP0</abbr>–<abbr title=\"lab checkpoint 1\">CP1</abbr>, quizzes 1–5, reflection questions. Multiple choice + pseudo-code + conceptual + problem solving. 2 double-sided sheets.</p>\n<p><strong>Reflection answers in one line each:</strong></p>\n<ul>\n<li>Location transparency: good for <abbr title=\"uniform resource locators\">URLs</abbr>/<abbr title=\"Domain Name System\">DNS</abbr>/<abbr title=\"content delivery network\">CDN</abbr>/replicas; bad for data residency, latency, <abbr title=\"disaster recovery\">DR</abbr>, debugging.</li>\n<li>Middleware forwarding: needs a membership + placement catalog that&#39;s kept current (heartbeats, replicated metadata).</li>\n<li>Concurrency transparency: lost update on the last seat; fix with a lock, transaction or version check.</li>\n<li>Chord: lookup(7)@18 = 18→4→9; a join at 25 takes keys 22–25 from 28.</li>\n<li>Cloud: layered vertically + horizontal within layers + <abbr title=\"Representational State Transfer\">REST</abbr> services = hybrid.</li>\n<li>COM+: <strong>interception</strong> + 2PC through a transaction coordinator.</li>\n</ul>\n<p><strong>Retry safety:</strong> after a timeout you can&#39;t know whether it ran. At-least-once = retry (duplicates); at-most-once = request <abbr title=\"identifiers\">IDs</abbr>. Idempotent PUT/GET/DELETE are safe; POST/increment aren&#39;t.</p>\n",
+ "overview": "<p>Dr. Grabs&#39;s 10/19 slides define the midterm as <strong>everything covered up to and including this week</strong>:</p>\n<ul>\n<li>all lectures, <strong>Chapters 1–5</strong> (for Chapter 5, that means the clocks part lectured on 10/21)</li>\n<li>the labs through <strong><abbr title=\"lab checkpoint 0\">CP0</abbr> (lab checkpoint 0) and <abbr title=\"lab checkpoint 1\">CP1</abbr></strong> (not <abbr title=\"lab checkpoint 2\">CP2</abbr> (lab checkpoint 2), not the Lab 1 write-up)</li>\n<li><strong>quizzes 1–5</strong></li>\n<li><strong>all reflection questions</strong></li>\n</ul>\n<p>Expect a <strong>mix of multiple choice, pseudo-code, conceptual questions and problem solving</strong>, on paper. You may bring <strong>two sheets of notes, both sides</strong>, and nothing else: no books, no devices.</p>\n<p>This page collects what the chapter pages don&#39;t:</p>\n<ul>\n<li>the logistics</li>\n<li>the scope change</li>\n<li>the module objectives as a checklist</li>\n<li>worked discussions of all six reflection questions</li>\n<li>the calculations and pseudo-code you should be able to produce cold</li>\n</ul>\n<p>The <strong>Practice</strong> tab is a cross-chapter mock in the exam&#39;s formats.</p>\n",
+ "pitfalls": "<ul>\n<li>Studying only Chapters 1–4 because the syllabus said so. The <strong>clocks part of Chapter 5</strong> is in scope, including mutual exclusion with Lamport clocks.</li>\n<li>Skipping the reflection questions because they were ungraded. They&#39;re named as exam material.</li>\n<li>Using the textbook&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) table (PUT creates, POST modifies) instead of the slides&#39; (POST creates, PUT modifies).</li>\n<li>Writing &quot;the server didn&#39;t get it&quot; after a timeout. You can&#39;t know that.</li>\n<li>Losing the Chord wrap-around: on a 32-position ring, <span class=\"tex\">18 + 16 = 34</span> is position 2, whose successor is node 4.</li>\n</ul>\n",
+ "connect": "<ul>\n<li>The Today tab&#39;s <strong>Review</strong> and <strong>Quiz</strong> views have a &quot;Midterm&quot; scope preset covering Chapters 1–4, the Chapter 5 clocks page and this page.</li>\n<li>Your note sheets: the <strong>Reference</strong> tab&#39;s printable sheet is the raw material. Cut it to two double-sided pages of what you actually forget.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-logistics",
+   "l": 2,
+   "h": "Logistics",
+   "t": "Logistics"
+  },
+  {
+   "id": "t-the-review-slide-s-questions-chapter-by-chapter",
+   "l": 2,
+   "h": "The review slide&#39;s questions, chapter by chapter",
+   "t": "The review slide's questions, chapter by chapter"
+  },
+  {
+   "id": "t-the-reflection-questions-worked",
+   "l": 2,
+   "h": "The reflection questions, worked",
+   "t": "The reflection questions, worked"
+  },
+  {
+   "id": "t-calculations-to-be-able-to-do-by-hand",
+   "l": 2,
+   "h": "Calculations to be able to do by hand",
+   "t": "Calculations to be able to do by hand"
+  },
+  {
+   "id": "t-pseudo-code-to-be-able-to-write",
+   "l": 2,
+   "h": "Pseudo-code to be able to write",
+   "t": "Pseudo-code to be able to write"
+  },
+  {
+   "id": "t-lab-concepts-in-scope-cp0-cp1",
+   "l": 2,
+   "h": "Lab concepts in scope (CP0, CP1)",
+   "t": "Lab concepts in scope (CP0, CP1)"
+  }
+ ],
+ "body": "<h2 id=\"t-logistics\">Logistics</h2>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Midterm</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>When</strong></td>\n<td><strong>Monday Oct 26, 11:30–1:20</strong>, in place of the lab session</td>\n</tr>\n<tr>\n<td><strong>Where</strong></td>\n<td><strong>R210</strong>. The room changed from B264; check Canvas a couple of days before for last-minute changes</td>\n</tr>\n<tr>\n<td><strong>Allowed</strong></td>\n<td>Two sheets of notes, <strong>double-sided</strong>, plus pen and paper. No books, no devices, no <abbr title=\"artificial intelligence\">AI</abbr> (artificial intelligence)</td>\n</tr>\n<tr>\n<td><strong>Format</strong></td>\n<td>Multiple choice, pseudo-code, conceptual, problem solving</td>\n</tr>\n<tr>\n<td><strong>Final</strong></td>\n<td>Wed Dec 9, 11:30–1:20, room <strong>B262</strong> (the 10/7 slides still said &quot;<abbr title=\"to be determined\">TBD</abbr> (to be determined)&quot;)</td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-key\"><div class=\"call-label\">Chapter 5 is the clocks part only</div><p>The 10/21 lecture was <strong>Chapter 5, Part 1</strong>, and the midterm review slide titles Chapter 5 <strong>&quot;Coordination (Clocks)&quot;</strong>. So the midterm&#39;s Chapter 5 is the <a href=\"#ds.sec.ds-ch5a.notes\">clocks page</a>:</p>\n<ul>\n<li>physical clocks, drift and synchronization</li>\n<li>Lamport clocks and totally ordered multicast</li>\n<li><strong>mutual exclusion built from Lamport clocks</strong></li>\n<li>vector clocks and causal multicast</li>\n</ul>\n<p>The other mutual exclusion algorithms and elections (<a href=\"#ds.sec.ds-ch5b.notes\">Chapter 5b</a>) come after the midterm. One caveat: Quiz 5 (due Sunday) is in scope too, so if it asks about something beyond clocks, treat that as fair game.</p>\n</aside>\n\n\n\n<h2 id=\"t-the-review-slide-s-questions-chapter-by-chapter\">The review slide&#39;s questions, chapter by chapter</h2>\n<p>Dr. Grabs&#39;s midterm review slides list what to be able to answer. Here they are as a checklist, in short form. If you can answer each one out loud without notes, you&#39;re covered.</p>\n<p><strong><a href=\"#ds.sec.ds-ch1.notes\">Chapter 1</a>: Introduction</strong></p>\n<ul>\n<li>Why build distributed systems at all?</li>\n<li>The kinds and degrees of distribution transparency</li>\n<li>Defining and reasoning about reliability and availability</li>\n<li>Basic methods for securing data</li>\n<li>Ways to scale a system</li>\n<li>The kinds of designs and architectures</li>\n<li>Common misconceptions and pitfalls (the fallacies)</li>\n</ul>\n<p><strong><a href=\"#ds.sec.ds-ch2.notes\">Chapter 2</a>: Architectures</strong></p>\n<ul>\n<li>Classify programming models: layered, service-oriented, symmetric, publish-subscribe, hybrid, vertical, horizontal. How do the parts interact? Give an example of each.</li>\n<li>Coupling strategies, with examples</li>\n<li>Client–server vs peer-to-peer <strong>for the same service</strong>: differences, performance, cost</li>\n<li><strong>Stateless vs stateful</strong> communication and services, <strong>e.g. <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) vs <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer)</strong>: differences, pros and cons</li>\n<li>What middleware is and how it&#39;s used: <strong>wrappers, interception</strong></li>\n<li>Unstructured vs structured peer-to-peer; how you give a peer-to-peer network structure; cloud and edge computing</li>\n</ul>\n<p><strong><a href=\"#ds.sec.ds-ch3.notes\">Chapter 3</a>: Processes and threads</strong></p>\n<ul>\n<li>Multiprocessor vs multicore vs multithreaded, and why they matter for client–server</li>\n<li><strong>In detail:</strong> how a request is processed across machines, network, processes and threads, where it blocks, and how to get parallelism (and where out-of-band communication fits)</li>\n<li>Virtualization: virtual machines vs containers; why they matter for the cloud and for the labs</li>\n<li>Code migration: kinds, why, and pitfalls (state, consistency, performance)</li>\n</ul>\n<p><strong><a href=\"#ds.sec.ds-ch4.notes\">Chapter 4</a>: Communication</strong></p>\n<ul>\n<li>Transient vs persistent; synchronous vs asynchronous</li>\n<li>What makes communication between machines harder than on one machine</li>\n<li><abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call): what it is, when it&#39;s useful</li>\n<li>Message-oriented communication: what it is, when it&#39;s useful; <strong>queues vs message brokers</strong></li>\n<li>Multicast: what it is, when it&#39;s useful; <strong>broadcast vs multicast</strong>; performance considerations</li>\n<li>Name protocols, systems or examples for each</li>\n</ul>\n<p><strong><a href=\"#ds.sec.ds-ch5a.notes\">Chapter 5</a>: Coordination (clocks)</strong></p>\n<ul>\n<li>Why time matters and why it&#39;s hard: clocks, synchronization, drift</li>\n<li>Logical clocks: what problem they solve, their key property</li>\n<li>Building and maintaining a Lamport clock as requests pass between machines</li>\n<li><strong>Totally ordered multicast</strong> from logical clocks</li>\n<li><strong>A global mutex</strong> from logical clocks</li>\n<li>The underlying assumptions, and how they&#39;re handled in practice</li>\n<li>Vector clocks vs logical clocks; telling concurrency apart from potential causal dependency</li>\n</ul>\n<h2 id=\"t-the-reflection-questions-worked\">The reflection questions, worked</h2>\n<p>All six were posted as ungraded discussions and are <strong>explicitly in scope</strong>. Here&#39;s what a complete answer covers. Try each one yourself before opening it.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">9/23 Q1. Where is location transparency good, and where does it hurt?</span></div><div class=\"ex-q\"><p>Name services where hiding <em>where</em> a resource lives is desirable, and services where it&#39;s counterproductive.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>Desirable:</strong> anywhere the user only cares about the result.</p>\n<ul>\n<li>Web services and <abbr title=\"uniform resource locators\">URLs</abbr> (uniform resource locators); <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) names instead of <abbr title=\"Internet Protocol\">IP</abbr> (Internet Protocol) addresses</li>\n<li>Cloud storage like <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Amazon Simple Storage Service) and Dropbox</li>\n<li><abbr title=\"content delivery networks\">CDNs</abbr> (content delivery networks) serving the nearest copy</li>\n<li>Load-balanced replicas, such as Lab 0&#39;s three <code>kvnode</code>s behind one proxy name</li>\n</ul>\n<p><strong>Counterproductive:</strong> anywhere location carries meaning or cost.</p>\n<ul>\n<li><strong>Legal data residency.</strong> <abbr title=\"General Data Protection Regulation, the European privacy law\">GDPR</abbr> (General Data Protection Regulation, the European privacy law)-style rules require knowing the data stays in a jurisdiction.</li>\n<li><strong>Latency-sensitive choices.</strong> A game or video-call server; the GeoDR question below.</li>\n<li><strong>Disaster recovery.</strong> You must know the backup is in a <em>different</em> place.</li>\n<li><strong>Debugging and operations.</strong> You need to know which node misbehaved.</li>\n<li><strong>Cost and egress billing.</strong></li>\n</ul>\n<p>The general point: transparency is a trade-off, and full transparency hides information users or operators sometimes need (Chapter 1&#39;s &quot;degree of transparency&quot;).</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">9/23 Q2. Middleware for a request whose data lives partly on another node</span></div><div class=\"ex-q\"><p>Sketch it: what must nodes know, what are you assuming, and who keeps those assumptions true?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>The sketch:</strong></p>\n<ul>\n<li>The client sends the request to any node, typically through middleware or a proxy.</li>\n<li>That node checks a <strong>catalog</strong> (a partition map: which node holds which key range).</li>\n<li>It forwards a sub-request to the node holding the rest of the data, merges the results, and replies to the client.</li>\n</ul>\n<p><strong>What nodes need to know:</strong></p>\n<ul>\n<li>the <strong>membership</strong> (who&#39;s in the system and their addresses)</li>\n<li>the <strong>data placement</strong> (partition and replica map)</li>\n<li>the <strong>protocol and format</strong> for asking each other</li>\n</ul>\n<p><strong>What&#39;s being assumed:</strong> that this knowledge is up to date, that the other node is reachable and alive, and that the data hasn&#39;t moved.</p>\n<p><strong>Who keeps it true:</strong> a membership or coordination service and heartbeats, which are failure detectors (Ch 8). The catalog itself is replicated so it isn&#39;t a single point of failure (Ch 7). Something also has to update the map on rebalancing, as when Chord moves keys on a join. When these assumptions break, you get stale routing, timeouts and partial failures: the fallacies of Chapter 1.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">9/23 Q3. Break concurrency transparency, then restore it</span></div><div class=\"ex-q\"></div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>The example:</strong> two users book the <strong>last seat</strong> at the same time.</p>\n<ul>\n<li>Each reads &quot;1 seat left,&quot; each writes &quot;0 left,&quot; and both get a confirmation.</li>\n<li>That&#39;s a <strong>lost update</strong>: each user can tell someone else is on the system, because the outcome is impossible for a lone user.</li>\n<li>Other versions of the same failure: two people editing one document and one person&#39;s changes vanishing, or a shared counter that loses increments.</li>\n</ul>\n<p><strong>The fix:</strong> make the read-check-write one <strong>atomic</strong> step. Options:</p>\n<ul>\n<li><strong>Lock</strong> the seat</li>\n<li>Run it as a <strong>transaction</strong> with serializable isolation</li>\n<li><strong>Optimistic concurrency control:</strong> a version check that fails the second write so the user retries</li>\n</ul>\n<p>That&#39;s Lab 1 <abbr title=\"lab checkpoint 2\">CP2</abbr> (lab checkpoint 2)&#39;s concurrent store, and Lab 2&#39;s per-key lock.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">9/30 Q1. Chord: lookup(7)@18, then a node joins at 25</span></div><div class=\"ex-q\"><p>Ring with <span class=\"tex\">m = 5</span> and nodes 1, 4, 9, 11, 14, 18, 20, 21, 28.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>The lookup:</strong></p>\n<ul>\n<li>Node 18&#39;s finger table is 20, 20, 28, 28, 4.</li>\n<li>Key 7 isn&#39;t between 18 and its successor 20, so 18 forwards to its farthest finger that doesn&#39;t pass 7: <strong>node 4</strong>.</li>\n<li>At node 4, key 7 lies between 4 and its successor 9, so <strong>node 9 holds it</strong>.</li>\n<li>Path: <strong>18 → 4 → 9</strong>.</li>\n</ul>\n<p><strong>The join at 25:</strong> the new node takes over keys <strong>22–25</strong> from node 28, their previous successor. Node 21, which holds only key 21, is untouched, and node 28 keeps keys 26–28. Only the new node&#39;s successor gives up keys, which is why consistent hashing scales. Practice more with the <a href=\"#ds.tool.chord\">Chord tool</a>.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">9/30 Q2. Why is the cloud stack a hybrid architecture?</span></div><div class=\"ex-q\"></div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>Vertically, it&#39;s layered:</strong> hardware → infrastructure (IaaS: <abbr title=\"virtual machines\">VMs</abbr> (virtual machines), storage) → platform (PaaS) → application (SaaS). Each layer only uses the one below through an interface.</p>\n<p><strong>Within each layer it&#39;s distributed horizontally:</strong> many identical servers, replicas across data centers, and storage spread over many nodes. Some services are internally peer-to-peer, like Dynamo-style rings.</p>\n<p><strong>Customers use it through service-oriented, mostly RESTful <abbr title=\"application programming interfaces\">APIs</abbr> (application programming interfaces),</strong> such as <abbr title=\"Amazon Simple Storage Service\">S3</abbr>&#39;s <code>PUT</code>/<code>GET</code>.</p>\n<p><strong>Middleware glues it together:</strong> load balancers, message queues, publish-subscribe, and edge servers at the boundary.</p>\n<p>Layered + horizontally distributed + service-oriented together is exactly the &quot;hybrid&quot; category of section 2.5.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">9/30 Q3. COM+ declarative transactions</span></div><div class=\"ex-q\"><p>(1) What lets middleware add behavior like this? (2) How is atomicity guaranteed across the databases?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>(1) Interception.</strong> The middleware sits between caller and component, through proxies and wrappers, and runs its own code before and after each call. That code starts or joins a transaction, then commits or aborts. The component&#39;s code doesn&#39;t change; you configure it <strong>declaratively</strong>. Same idea: <abbr title=\"Common Object Request Broker Architecture\">CORBA</abbr> (Common Object Request Broker Architecture) interceptors and Java <abbr title=\"Enterprise Edition\">EE</abbr> (Enterprise Edition: Beans) container-managed transactions.</p>\n<p><strong>(2) A distributed transaction.</strong> A <strong>transaction coordinator</strong> (on Windows, the Distributed Transaction Coordinator) enlists each database as a participant and runs <strong>two-phase commit</strong>:</p>\n<ol>\n<li><strong>Prepare / vote:</strong> every database durably logs its changes and votes.</li>\n<li><strong>Commit only if all vote yes;</strong> otherwise abort everywhere.</li>\n</ol>\n<p>Write-ahead logs let each database redo or undo after a crash. 2PC is Chapter 8, and Lab 2&#39;s <abbr title=\"lab checkpoint 5\">CP5</abbr> (lab checkpoint 5). Practice with the <a href=\"#ds.tool.twopc\">2PC stepper</a>.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-calculations-to-be-able-to-do-by-hand\">Calculations to be able to do by hand</h2>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>What</th>\n<th>Formula or method</th>\n<th>Where</th>\n</tr>\n</thead><tbody><tr>\n<td>Queueing (M/M/1)</td>\n<td><span class=\"tex\">U = \\lambda S</span>, <span class=\"tex\">R = \\dfrac{S}{1-U}</span>, <span class=\"tex\">N = \\dfrac{U}{1-U}</span></td>\n<td>Ch 1</td>\n</tr>\n<tr>\n<td>Availability</td>\n<td><span class=\"tex\">A = \\dfrac{\\text{MTTF}}{\\text{MTTF} + \\text{MTTR}}</span></td>\n<td>Ch 1</td>\n</tr>\n<tr>\n<td>Wrappers</td>\n<td><span class=\"tex\">N(N-1)</span> one-to-one vs <span class=\"tex\">2N</span> through a broker</td>\n<td>Ch 2</td>\n</tr>\n<tr>\n<td>Chord</td>\n<td><span class=\"tex\">\\text{succ}(k)</span>; finger <span class=\"tex\">i</span> = <span class=\"tex\">\\text{succ}(p + 2^{i-1})</span>; trace a lookup</td>\n<td>Ch 2</td>\n</tr>\n<tr>\n<td>Thread-level parallelism</td>\n<td><span class=\"tex\">\\dfrac{\\sum i\\,c_i}{1 - c_0}</span></td>\n<td>Ch 3</td>\n</tr>\n<tr>\n<td>Multicast quality</td>\n<td>link stress (copies on one physical link); stretch = overlay delay ÷ direct delay</td>\n<td>Ch 4</td>\n</tr>\n<tr>\n<td>Gossip</td>\n<td>push–pull spreads in <span class=\"tex\">O(\\log N)</span> rounds; rumor leftover <span class=\"tex\">s = e^{-(k+1)(1-s)}</span></td>\n<td>Ch 4</td>\n</tr>\n<tr>\n<td>Clocks</td>\n<td><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) offset and delay; Berkeley averaging; Lamport and vector timestamps</td>\n<td>Ch 5</td>\n</tr>\n</tbody></table></div>\n<h2 id=\"t-pseudo-code-to-be-able-to-write\">Pseudo-code to be able to write</h2>\n<p>These are generic patterns from the book and lectures. They aren&#39;t lab solutions, and your <abbr title=\"lab checkpoint 1\">CP1</abbr> (lab checkpoint 1) code shouldn&#39;t be copied onto a note sheet anyway.</p>\n<ul>\n<li><strong>Iterative vs dispatcher/worker server:</strong> the accept loop that hands each connection to a worker thread or pool.</li>\n<li><strong>A line-framed request loop:</strong> read until newline, parse, reply, repeat until end of stream.</li>\n<li><strong>Client stub for an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call):</strong> marshal the parameters, send, block for the reply, unmarshal. Add a <strong>timeout and retry</strong> and say which semantics you get.</li>\n<li><strong>Chord lookup:</strong> if <span class=\"tex\">k \\in (p, \\text{succ}(p)]</span> return the successor, else forward to the farthest finger preceding <span class=\"tex\">k</span>.</li>\n<li><strong>Anti-entropy round:</strong> pick a random peer; push, pull or exchange updates.</li>\n<li><strong>Lamport clocks:</strong> increment before each event, send the timestamp, on receive set <span class=\"tex\">C = \\max(C, ts) + 1</span>.</li>\n<li><strong>Mutual exclusion with Lamport clocks:</strong> on wanting in, queue and multicast a timestamped ENTER; on receiving one, queue it and <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment); enter when yours heads the queue and everyone has answered; multicast RELEASE on exit.</li>\n</ul>\n<h2 id=\"t-lab-concepts-in-scope-cp0-cp1\">Lab concepts in scope (CP0, CP1)</h2>\n<ul>\n<li><strong><abbr title=\"lab checkpoint 0\">CP0</abbr> (lab checkpoint 0):</strong> the Compose stack. One client, an nginx proxy, and <code>kvnode</code> scaled to 3. Why <code>expose:</code> instead of <code>ports:</code> and no <code>container_name:</code> (one host port, one name per container). How the proxy spreads requests (location and replication transparency). What <code>docker kill</code>, <code>docker pause</code> and network disconnect simulate: a crash, a slow node, a partition. Slow and dead look the same from outside.</li>\n<li><strong><abbr title=\"lab checkpoint 1\">CP1</abbr> (lab checkpoint 1):</strong> a <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) server for a line protocol. <strong><abbr title=\"Transmission Control Protocol\">TCP</abbr> is a byte stream, so you frame requests</strong> by newline. One client at a time is an <strong>iterative server</strong> (Ch 3). Bad requests get an error reply, not a dropped connection.</li>\n</ul>\n",
+ "vocab": [],
+ "cards": [
+  {
+   "id": "ds-mid:nOsbd4Gb",
+   "q": "<p>What is in scope for the CS 450 midterm (per the 10/19 slides)?</p>\n",
+   "a": "<p>All lectures through Chapter 5 (for Chapter 5, the clocks part), <abbr title=\"lab checkpoint 0\">CP0</abbr> (lab checkpoint 0) and <abbr title=\"lab checkpoint 1\">CP1</abbr> (lab checkpoint 1: not <abbr title=\"lab checkpoint 2\">CP2</abbr> (lab checkpoint 2) or the write-up), quizzes 1–5, and all reflection questions.</p>\n",
+   "tag": "exam"
+  },
+  {
+   "id": "ds-mid:l_GFMJ2c",
+   "q": "<p>Midterm format and allowed materials?</p>\n",
+   "a": "<p>Multiple choice, pseudo-code, conceptual and problem solving. Two double-sided note sheets, pen and paper; no books or devices.</p>\n",
+   "tag": "exam"
+  },
+  {
+   "id": "ds-mid:xXWVtxIL",
+   "q": "<p>What fundamental property lets middleware like COM+ add transactions declaratively?</p>\n",
+   "a": "<p>Interception. The middleware sits in the call path and runs its own code around each invocation, with no change to the component.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-mid:fUpu3APm",
+   "q": "<p>How is atomicity guaranteed when a COM+ component updates several databases?</p>\n",
+   "a": "<p>A transaction coordinator runs two-phase commit across the databases (prepare/vote, then commit only if all vote yes), backed by write-ahead logs.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-mid:bsFx0w0b",
+   "q": "<p>Give one case where location transparency is counterproductive.</p>\n",
+   "a": "<p>Legal data residency, latency-sensitive server choice, disaster-recovery placement, or debugging which node failed.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-mid:qunQ_9he",
+   "q": "<p>Classic example of violated concurrency transparency, and the fix?</p>\n",
+   "a": "<p>Two users book the last seat at once and both succeed (lost update). Make check-and-book atomic with a lock, a transaction or a version check.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-mid:f7z5tbKA",
+   "q": "<p>Why is the cloud stack called a hybrid architecture?</p>\n",
+   "a": "<p>It&#39;s layered vertically (hardware, IaaS, PaaS, SaaS), horizontally distributed within each layer, and exposed through service-oriented/<abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) <abbr title=\"application programming interfaces\">APIs</abbr> (application programming interfaces).</p>\n",
+   "tag": "concept"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-mid:mid-mm1",
+   "type": "num",
+   "q": "<p>A server takes <span class=\"tex\">S = 10</span> ms per request and receives <span class=\"tex\">\\lambda = 60</span> requests per second. What is the average response time <span class=\"tex\">R</span> in ms?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">U = \\lambda S = 60 \\times 0.010 = 0.6</span>. <span class=\"tex\">R = \\dfrac{S}{1 - U} = \\dfrac{10}{0.4} = 25</span> ms.</p>\n",
+   "answer": "25",
+   "value": 25,
+   "tol": 0.005,
+   "unit": "ms",
+   "answerHtml": "25",
+   "qText": "A server takes S = 10 ms per request and receives \\lambda = 60 requests per second. What is the average response time R in ms?"
+  },
+  {
+   "id": "ds-mid:mid-avail",
+   "type": "num",
+   "q": "<p>A node has <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) = 999 hours and <abbr title=\"mean time to repair\">MTTR</abbr> (mean time to repair) = 1 hour. What is its availability?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">\\dfrac{999}{999 + 1} = 0.999</span>, &quot;three nines.&quot;</p>\n",
+   "answer": "0.999",
+   "value": 0.999,
+   "tol": 0.0001,
+   "unit": "",
+   "answerHtml": "0.999",
+   "qText": "A node has MTTF = 999 hours and MTTR = 1 hour. What is its availability?"
+  },
+  {
+   "id": "ds-mid:mid-wrap",
+   "type": "num",
+   "q": "<p>Six applications must exchange messages in each other&#39;s formats. How many wrappers (adapters) do you need <strong>one-to-one</strong>?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">N(N-1) = 6 \\cdot 5 = 30</span>. Through a broker you&#39;d need <span class=\"tex\">2N = 12</span>.</p>\n",
+   "answer": "30",
+   "value": 30,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "30",
+   "qText": "Six applications must exchange messages in each other's formats. How many wrappers (adapters) do you need one-to-one ?"
+  },
+  {
+   "id": "ds-mid:mid-tlp",
+   "type": "num",
+   "q": "<p>A program has no threads running 10% of the time, exactly 1 running 50%, exactly 2 running 30%, and exactly 3 running 10%. What is its thread-level parallelism?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\dfrac{1(0.5) + 2(0.3) + 3(0.1)}{1 - 0.1} = \\dfrac{1.4}{0.9} \\approx 1.56</span>. A browser-like number: threads organize the program more than they run in parallel.</p>\n",
+   "answer": "1.4/0.9",
+   "value": 1.5555556,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.4 / 0.9 ≈ 1.56",
+   "qText": "A program has no threads running 10% of the time, exactly 1 running 50%, exactly 2 running 30%, and exactly 3 running 10%. What is its thread-level parallelism?"
+  },
+  {
+   "id": "ds-mid:mid-stretch",
+   "type": "num",
+   "q": "<p>In an overlay multicast tree, a message from B to C travels a path with total delay 73, while the direct network path has delay 47. What is the stretch?</p>\n",
+   "level": 2,
+   "solution": "<p>Stretch = overlay delay ÷ network delay = <span class=\"tex\">73/47 \\approx 1.55</span>. This is the slides&#39; example.</p>\n",
+   "answer": "73/47",
+   "value": 1.5531915,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "73/47 ≈ 1.55",
+   "qText": "In an overlay multicast tree, a message from B to C travels a path with total delay 73, while the direct network path has delay 47. What is the stretch?"
+  },
+  {
+   "id": "ds-mid:mid-classify",
+   "type": "mc",
+   "q": "<p>An order service drops orders into a queue; the shipping service, which may be down for maintenance, picks them up later. Classify the communication.</p>\n",
+   "level": 1,
+   "solution": "<p>The queue stores messages until they&#39;re delivered (<strong>persistent</strong>), and the sender doesn&#39;t wait (<strong>asynchronous</strong>). It&#39;s temporally decoupled: the receiver needn&#39;t be up.</p>\n",
+   "choices": [
+    "Transient, synchronous",
+    "Persistent, asynchronous",
+    "Transient, asynchronous",
+    "Remote procedure call"
+   ],
+   "answer": 1,
+   "qText": "An order service drops orders into a queue; the shipping service, which may be down for maintenance, picks them up later. Classify the communication."
+  },
+  {
+   "id": "ds-mid:mid-style",
+   "type": "mc",
+   "q": "<p>Components announce &quot;temperature changed&quot; events; any component that registered interest gets them, without the sender knowing who they are. Which style?</p>\n",
+   "level": 1,
+   "solution": "<p>Referentially decoupled (the sender doesn&#39;t know the receivers) and event-driven: publish-subscribe.</p>\n",
+   "choices": [
+    "Layered",
+    "Object-based",
+    "Publish-subscribe (event-based)",
+    "Client-server, two-tier"
+   ],
+   "answer": 2,
+   "qText": "Components announce \"temperature changed\" events; any component that registered interest gets them, without the sender knowing who they are. Which style?"
+  },
+  {
+   "id": "ds-mid:mid-state",
+   "type": "mc",
+   "q": "<p>Which is an advantage of a <strong>stateless</strong> server?</p>\n",
+   "level": 2,
+   "solution": "<p>No per-client state means simple recovery and free load balancing, which is why Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) requests can go to any replica. The cost is performance: no prefetching or cached client knowledge.</p>\n",
+   "choices": [
+    "It can prefetch file blocks for each client",
+    "After a crash it has no client state to recover, and any replica can serve any request",
+    "It can keep a client&#39;s locks between requests",
+    "It always performs better than a stateful server"
+   ],
+   "answer": 1,
+   "qText": "Which is an advantage of a stateless server?"
+  },
+  {
+   "id": "ds-mid:mid-container",
+   "type": "free",
+   "q": "<p>Why does the course run its three key-value nodes as containers rather than three virtual machines? Give two reasons and one thing you give up.</p>\n",
+   "level": 2,
+   "solution": "<p>This is a module objective for Chapter 3 (book 3.2.2–3.2.3).</p>\n",
+   "answer": "<p>Containers share the host <abbr title=\"operating system\">OS</abbr> (operating system) kernel and isolate only the process view (<strong>namespaces</strong>, a <strong>union file system</strong>, <strong>cgroups</strong> for limits). So they start in milliseconds and use a fraction of the memory of a <abbr title=\"virtual machine\">VM</abbr> (virtual machine), which boots its own <abbr title=\"operating system\">OS</abbr>. That makes it practical to run many nodes on one laptop and scale with <code>--scale kvnode=3</code>. You give up <strong>strong isolation</strong> (a kernel bug affects all containers) and <strong>portability across <abbr title=\"operating systems\">OSes</abbr></strong>: a container needs a compatible host kernel, and containers don&#39;t migrate across heterogeneous systems.</p>\n",
+   "qText": "Why does the course run its three key-value nodes as containers rather than three virtual machines? Give two reasons and one thing you give up."
+  },
+  {
+   "id": "ds-mid:mid-threads",
+   "type": "free",
+   "q": "<p>When does multithreading a server help, and when does it only add contention?</p>\n",
+   "level": 2,
+   "solution": "<p>Lab 1&#39;s write-up asks you to explain exactly this from your own numbers.</p>\n",
+   "answer": "<p><strong>It helps</strong> when requests <strong>block</strong>: on disk, on the network, or on calls to other servers. While one thread waits, another serves a different client. It also helps on multicore machines when the work is <abbr title=\"central processing unit\">CPU</abbr> (central processing unit)-bound and independent. <strong>It only adds contention</strong> when every request needs the same shared resource: one lock around the whole store, one disk, or a single core already at 100%. Then threads queue on that resource, and context switches and cache effects make it slower.</p>\n",
+   "qText": "When does multithreading a server help, and when does it only add contention?"
+  },
+  {
+   "id": "ds-mid:mid-pseudo",
+   "type": "free",
+   "q": "<p>Write pseudo-code for a <strong>dispatcher/worker</strong> server, and say what a client of it can conclude if a request times out.</p>\n",
+   "level": 3,
+   "solution": "<p>Pseudo-code is graded on structure: the blocking accept in one place, the per-connection work in another, and the shared state called out.</p>\n",
+   "answer": "<div class=\"codewrap\"><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code>listen on port P\nloop forever:\n    conn = accept()                 # dispatcher blocks here\n    hand conn to a worker from the pool\nworker(conn):\n    while line = readLine(conn):    # framed by newline\n        reply = handle(line)        # shared state must be thread-safe\n        write(conn, reply)\n    close(conn)</code></pre></div>\n<p>After a timeout the client <strong>can&#39;t tell</strong> whether the request was lost, the server crashed before or after executing it, or the reply was lost. Retrying is only safe if the operation is idempotent or carries a request <abbr title=\"identifier\">ID</abbr> (identifier) the server deduplicates.</p>\n",
+   "qText": "Write pseudo-code for a dispatcher/worker server, and say what a client of it can conclude if a request times out."
+  },
+  {
+   "id": "ds-mid:mid-chord",
+   "type": "mc",
+   "q": "<p>Same book ring (<span class=\"tex\">m = 5</span>; nodes 1, 4, 9, 11, 14, 18, 20, 21, 28). Which node stores key <strong>29</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\text{succ}(29)</span> is the first node with <abbr title=\"identifier\">ID</abbr> (identifier) ≥ 29. There is none before the top of the ring, so it wraps to the smallest <abbr title=\"identifier\">ID</abbr>: <strong>node 1</strong>.</p>\n",
+   "choices": [
+    "28",
+    "1",
+    "4",
+    "21"
+   ],
+   "answer": 1,
+   "qText": "Same book ring ( m = 5 ; nodes 1, 4, 9, 11, 14, 18, 20, 21, 28). Which node stores key 29 ?"
+  },
+  {
+   "id": "ds-mid:mid-intercept",
+   "type": "mc",
+   "q": "<p>COM+, <abbr title=\"Common Object Request Broker Architecture\">CORBA</abbr> (Common Object Request Broker Architecture) interceptors and Java <abbr title=\"Enterprise Edition\">EE</abbr> (Enterprise Edition) containers can add logging or transactions to a component without changing its code. What makes that possible?</p>\n",
+   "level": 2,
+   "solution": "<p>The middleware intercepts each invocation (through a proxy or wrapper) and runs its own code around it. That&#39;s the 9/30 reflection question.</p>\n",
+   "choices": [
+    "Replication",
+    "Interception of the call path by the middleware",
+    "Strong code mobility",
+    "Content-based publish-subscribe"
+   ],
+   "answer": 1,
+   "qText": "COM+, CORBA interceptors and Java EE containers can add logging or transactions to a component without changing its code. What makes that possible?"
+  }
+ ],
+ "text": "Dr. Grabs's 10/19 slides define the midterm as everything covered up to and including this week : all lectures, Chapters 1–5 (for Chapter 5, that means the clocks part lectured on 10/21) the labs through CP0 and CP1 (not CP2, not the Lab 1 write-up) quizzes 1–5 all reflection questions Expect a mix of multiple choice, pseudo-code, conceptual questions and problem solving , on paper. You may bring two sheets of notes, both sides , and nothing else: no books, no devices. This page collects what the chapter pages don't: the logistics the scope change the module objectives as a checklist worked discussions of all six reflection questions the calculations and pseudo-code you should be able to produce cold The Practice tab is a cross-chapter mock in the exam's formats. Logistics Midterm When Monday Oct 26, 11:30–1:20 , in place of the lab session Where R210 . The room changed from B264; check Canvas a couple of days before for last-minute changes Allowed Two sheets of notes, double-sided , plus pen and paper. No books, no devices, no AI Format Multiple choice, pseudo-code, conceptual, problem solving Final Wed Dec 9, 11:30–1:20, room B262 (the 10/7 slides still said \"TBD\") Chapter 5 is the clocks part only The 10/21 lecture was Chapter 5, Part 1 , and the midterm review slide titles Chapter 5 \"Coordination (Clocks)\" . So the midterm's Chapter 5 is the clocks page : physical clocks, drift and synchronization Lamport clocks and totally ordered multicast mutual exclusion built from Lamport clocks vector clocks and causal multicast The other mutual exclusion algorithms and elections ( Chapter 5b ) come after the midterm. One caveat: Quiz 5 (due Sunday) is in scope too, so if it asks about something beyond clocks, treat that as fair game. The review slide's questions, chapter by chapter Dr. Grabs's midterm review slides list what to be able to answer. Here they are as a checklist, in short form. If you can answer each one out loud without notes, you're covered. Chapter 1 : Introduction Why build distributed systems at all? The kinds and degrees of distribution transparency Defining and reasoning about reliability and availability Basic methods for securing data Ways to scale a system The kinds of designs and architectures Common misconceptions and pitfalls (the fallacies) Chapter 2 : Architectures Classify programming models: layered, service-oriented, symmetric, publish-subscribe, hybrid, vertical, horizontal. How do the parts interact? Give an example of each. Coupling strategies, with examples Client–server vs peer-to-peer for the same service : differences, performance, cost Stateless vs stateful communication and services, e.g. TCP vs REST : differences, pros and cons What middleware is and how it's used: wrappers, interception Unstructured vs structured peer-to-peer; how you give a peer-to-peer network structure; cloud and edge computing Chapter 3 : Processes and threads Multiprocessor vs multicore vs multithreaded, and why they matter for client–server In detail: how a request is processed across machines, network, processes and threads, where it blocks, and how to get parallelism (and where out-of-band communication fits) Virtualization: virtual machines vs containers; why they matter for the cloud and for the labs Code migration: kinds, why, and pitfalls (state, consistency, performance) Chapter 4 : Communication Transient vs persistent; synchronous vs asynchronous What makes communication between machines harder than on one machine RPC: what it is, when it's useful Message-oriented communication: what it is, when it's useful; queues vs message brokers Multicast: what it is, when it's useful; broadcast vs multicast ; performance considerations Name protocols, systems or examples for each Chapter 5 : Coordination (clocks) Why time matters and why it's hard: clocks, synchronization, drift Logical clocks: what problem they solve, their key property Building and maintaining a Lamport clock as requests pass between machines Totally ordered multicast from logical clocks A global mutex from logical clocks The underlying assumptions, and how they're handled in practice Vector clocks vs logical clocks; telling concurrency apart from potential causal dependency The reflection questions, worked All six were posted as ungraded discussions and are explicitly in scope . Here's what a complete answer covers. Try each one yourself before opening it. Worked example 9/23 Q1. Where is location transparency good, and where does it hurt? Name services where hiding where a resource lives is desirable, and services where it's counterproductive. Show solution Desirable: anywhere the user only cares about the result. Web services and URLs; DNS names instead of IP addresses Cloud storage like S3 and Dropbox CDNs serving the nearest copy Load-balanced replicas, such as Lab 0's three kvnode s behind one proxy name Counterproductive: anywhere location carries meaning or cost. Legal data residency. GDPR-style rules require knowing the data stays in a jurisdiction. Latency-sensitive choices. A game or video-call server; the GeoDR question below. Disaster recovery. You must know the backup is in a different place. Debugging and operations. You need to know which node misbehaved. Cost and egress billing. The general point: transparency is a trade-off, and full transparency hides information users or operators sometimes need (Chapter 1's \"degree of transparency\"). Worked example 9/23 Q2. Middleware for a request whose data lives partly on another node Sketch it: what must nodes know, what are you assuming, and who keeps those assumptions true? Show solution The sketch: The client sends the request to any node, typically through middleware or a proxy. That node checks a catalog (a partition map: which node holds which key range). It forwards a sub-request to the node holding the rest of the data, merges the results, and replies to the client. What nodes need to know: the membership (who's in the system and their addresses) the data placement (partition and replica map) the protocol and format for asking each other What's being assumed: that this knowledge is up to date, that the other node is reachable and alive, and that the data hasn't moved. Who keeps it true: a membership or coordination service and heartbeats, which are failure detectors (Ch 8). The catalog itself is replicated so it isn't a single point of failure (Ch 7). Something also has to update the map on rebalancing, as when Chord moves keys on a join. When these assumptions break, you get stale routing, timeouts and partial failures: the fallacies of Chapter 1. Worked example 9/23 Q3. Break concurrency transparency, then restore it Show solution The example: two users book the last seat at the same time. Each reads \"1 seat left,\" each writes \"0 left,\" and both get a confirmation. That's a lost update : each user can tell someone else is on the system, because the outcome is impossible for a lone user. Other versions of the same failure: two people editing one document and one person's changes vanishing, or a shared counter that loses increments. The fix: make the read-check-write one atomic step. Options: Lock the seat Run it as a transaction with serializable isolation Optimistic concurrency control: a version check that fails the second write so the user retries That's Lab 1 CP2's concurrent store, and Lab 2's per-key lock. Worked example 9/30 Q1. Chord: lookup(7)@18, then a node joins at 25 Ring with m = 5 and nodes 1, 4, 9, 11, 14, 18, 20, 21, 28. Show solution The lookup: Node 18's finger table is 20, 20, 28, 28, 4. Key 7 isn't between 18 and its successor 20, so 18 forwards to its farthest finger that doesn't pass 7: node 4 . At node 4, key 7 lies between 4 and its successor 9, so node 9 holds it . Path: 18 → 4 → 9 . The join at 25: the new node takes over keys 22–25 from node 28, their previous successor. Node 21, which holds only key 21, is untouched, and node 28 keeps keys 26–28. Only the new node's successor gives up keys, which is why consistent hashing scales. Practice more with the Chord tool . Worked example 9/30 Q2. Why is the cloud stack a hybrid architecture? Show solution Vertically, it's layered: hardware → infrastructure (IaaS: VMs, storage) → platform (PaaS) → application (SaaS). Each layer only uses the one below through an interface. Within each layer it's distributed horizontally: many identical servers, replicas across data centers, and storage spread over many nodes. Some services are internally peer-to-peer, like Dynamo-style rings. Customers use it through service-oriented, mostly RESTful APIs, such as S3's PUT / GET . Middleware glues it together: load balancers, message queues, publish-subscribe, and edge servers at the boundary. Layered + horizontally distributed + service-oriented together is exactly the \"hybrid\" category of section 2.5. Worked example 9/30 Q3. COM+ declarative transactions (1) What lets middleware add behavior like this? (2) How is atomicity guaranteed across the databases? Show solution (1) Interception. The middleware sits between caller and component, through proxies and wrappers, and runs its own code before and after each call. That code starts or joins a transaction, then commits or aborts. The component's code doesn't change; you configure it declaratively . Same idea: CORBA interceptors and Java EE (Beans) container-managed transactions. (2) A distributed transaction. A transaction coordinator (on Windows, the Distributed Transaction Coordinator) enlists each database as a participant and runs two-phase commit : Prepare / vote: every database durably logs its changes and votes. Commit only if all vote yes; otherwise abort everywhere. Write-ahead logs let each database redo or undo after a crash. 2PC is Chapter 8, and Lab 2's CP5. Practice with the 2PC stepper . Calculations to be able to do by hand What Formula or method Where Queueing (M/M/1) U = \\lambda S , R = \\dfrac{S}{1-U} , N = \\dfrac{U}{1-U} Ch 1 Availability A = \\dfrac{\\text{MTTF}}{\\text{MTTF} + \\text{MTTR}} Ch 1 Wrappers N(N-1) one-to-one vs 2N through a broker Ch 2 Chord \\text{succ}(k) ; finger i = \\text{succ}(p + 2^{i-1}) ; trace a lookup Ch 2 Thread-level parallelism \\dfrac{\\sum i\\,c_i}{1 - c_0} Ch 3 Multicast quality link stress (copies on one physical link); stretch = overlay delay ÷ direct delay Ch 4 Gossip push–pull spreads in O(\\log N) rounds; rumor leftover s = e^{-(k+1)(1-s)} Ch 4 Clocks NTP offset and delay; Berkeley averaging; Lamport and vector timestamps Ch 5 Pseudo-code to be able to write These are generic patterns from the book and lectures. They aren't lab solutions, and your CP1 code shouldn't be copied onto a note sheet anyway. Iterative vs dispatcher/worker server: the accept loop that hands each connection to a worker thread or pool. A line-framed request loop: read until newline, parse, reply, repeat until end of stream. Client stub for an RPC: marshal the parameters, send, block for the reply, unmarshal. Add a timeout and retry and say which semantics you get. Chord lookup: if k \\in (p, \\text{succ}(p)] return the successor, else forward to the farthest finger preceding k . Anti-entropy round: pick a random peer; push, pull or exchange updates. Lamport clocks: increment before each event, send the timestamp, on receive set C = \\max(C, ts) + 1 . Mutual exclusion with Lamport clocks: on wanting in, queue and multicast a timestamped ENTER; on receiving one, queue it and ACK; enter when yours heads the queue and everyone has answered; multicast RELEASE on exit. Lab concepts in scope (CP0, CP1) CP0: the Compose stack. One client, an nginx proxy, and kvnode scaled to 3. Why expose: instead of ports: and no container_name: (one host port, one name per container). How the proxy spreads requests (location and replication transparency). What docker kill , docker pause and network disconnect simulate: a crash, a slow node, a partition. Slow and dead look the same from outside. CP1: a TCP server for a line protocol. TCP is a byte stream, so you frame requests by newline. One client at a time is an iterative server (Ch 3). Bad requests get an error reply, not a dropped connection.",
+ "sheetText": "Midterm Mon 10/26, 11:30–1:20, R210. Ch 1–4 + Ch 5 clocks (incl. Lamport mutex), CP0 – CP1 , quizzes 1–5, reflection questions. Multiple choice + pseudo-code + conceptual + problem solving. 2 double-sided sheets. Reflection answers in one line each: Location transparency: good for URLs / DNS / CDN /replicas; bad for data residency, latency, DR , debugging. Middleware forwarding: needs a membership + placement catalog that's kept current (heartbeats, replicated metadata). Concurrency transparency: lost update on the last seat; fix with a lock, transaction or version check. Chord: lookup(7)@18 = 18→4→9; a join at 25 takes keys 22–25 from 28. Cloud: layered vertically + horizontal within layers + REST services = hybrid. COM+: interception + 2PC through a transaction coordinator. Retry safety: after a timeout you can't know whether it ran. At-least-once = retry (duplicates); at-most-once = request IDs . Idempotent PUT/GET/DELETE are safe; POST/increment aren't.",
+ "course": "ds",
+ "status": "The midterm is over (Mon 10/26); not graded on Canvas yet as of 10/29. Kept for the final, which covers the whole course."
+}

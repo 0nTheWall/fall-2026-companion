@@ -1,0 +1,376 @@
+{
+ "id": "st-w4",
+ "week": 4,
+ "mark": "W4",
+ "title": "Continuous random variables",
+ "subtitle": "PDFs and CDFs, expectation by integration, uniform, exponential and normal distributions, standardizing, quantiles",
+ "dates": "Lessons 4.1–4.5",
+ "book": "MIT 18.05 Class 5b, 5c and 6a; lesson 4.5 is a Python notebook",
+ "exams": [
+  "On Exam 1 (Thu 10/22)"
+ ],
+ "sheet": "<p><strong><abbr title=\"probability density function\">PDF</abbr>:</strong> <span class=\"tex\">f\\ge0</span>, <span class=\"tex\">\\int f = 1</span>, <span class=\"tex\">P(a\\le X\\le b) = \\int_a^b f</span>; <span class=\"tex\">P(X=a)=0</span>; <span class=\"tex\">f</span> can exceed 1. <strong><abbr title=\"cumulative distribution function\">CDF</abbr></strong> <span class=\"tex\">F(x) = \\int_{-\\infty}^x f</span>, <span class=\"tex\">f = F'</span>.\n<span class=\"tex\">E[X] = \\int x f</span>, <span class=\"tex\">E[h(X)] = \\int h f</span>, <span class=\"tex\">\\text{Var} = E[X^2]-\\mu^2</span>.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th><span class=\"tex\">f</span></th>\n<th><span class=\"tex\">F</span> / tail</th>\n<th><span class=\"tex\">E</span></th>\n<th>Var</th>\n</tr>\n</thead><tbody><tr>\n<td>Uniform(<span class=\"tex\">a,b</span>)</td>\n<td><span class=\"tex\">\\frac1{b-a}</span></td>\n<td><span class=\"tex\">\\frac{x-a}{b-a}</span></td>\n<td><span class=\"tex\">\\frac{a+b}2</span></td>\n<td><span class=\"tex\">\\frac{(b-a)^2}{12}</span></td>\n</tr>\n<tr>\n<td>Exponential(<span class=\"tex\">\\lambda</span>) rate</td>\n<td><span class=\"tex\">\\lambda e^{-\\lambda x}</span></td>\n<td><span class=\"tex\">P(X&gt;t)=e^{-\\lambda t}</span></td>\n<td><span class=\"tex\">\\frac1\\lambda</span></td>\n<td><span class=\"tex\">\\frac1{\\lambda^2}</span></td>\n</tr>\n<tr>\n<td>Normal <span class=\"tex\">N(\\mu,\\sigma^2)</span></td>\n<td>bell</td>\n<td><span class=\"tex\">\\Phi\\!\\left(\\frac{x-\\mu}\\sigma\\right)</span></td>\n<td><span class=\"tex\">\\mu</span></td>\n<td><span class=\"tex\">\\sigma^2</span></td>\n</tr>\n</tbody></table></div>\n<p>Exponential: memoryless; gaps of a Poisson(<span class=\"tex\">\\lambda</span>) process; median <span class=\"tex\">\\ln 2/\\lambda</span>; SciPy <code>expon(scale=1/λ)</code>.</p>\n<p><strong>Normal:</strong> <span class=\"tex\">Z = \\frac{X-\\mu}\\sigma</span>; <span class=\"tex\">\\Phi(-z) = 1-\\Phi(z)</span>; <span class=\"tex\">P(|Z|\\le z) = 2\\Phi(z)-1</span>; 68–95–99.7; <span class=\"tex\">aX+b \\sim N(a\\mu+b, a^2\\sigma^2)</span>; independent sums add means and variances. SciPy <code>norm(loc=μ, scale=σ)</code>.</p>\n<p><span class=\"tex\">\\Phi</span>: 1 → .8413 · 1.28 → .90 · 1.645 → .95 · 1.96 → .975 · 2 → .9772 · 2.326 → .99 · 2.576 → .995 · 3 → .9987.</p>\n<p><strong>Quantile</strong> <span class=\"tex\">F(q_p)=p</span>: uniform <span class=\"tex\">a+p(b-a)</span>; exponential <span class=\"tex\">-\\ln(1-p)/\\lambda</span>; normal <span class=\"tex\">\\mu + z_p\\sigma</span>.</p>\n<p><strong><abbr title=\"cumulative distribution function\">CDF</abbr> graph:</strong> never decreases, 0 → 1, filled dot on the upper step. <strong>Binomial ≈ normal:</strong> <span class=\"tex\">N(np, np(1-p))</span>, widen each end by 0.5.</p>\n",
+ "overview": "<p>Some quantities take any value in a range: a waiting time, a height, a measurement error. For these, the probability of <strong>exactly</strong> one value is zero. Instead a <strong>density curve</strong> <span class=\"tex\">f(x)</span> describes them, and probabilities are <strong>areas under the curve</strong>, meaning integrals.</p>\n<p>Three shapes cover most of the course:</p>\n<ul>\n<li><strong>uniform:</strong> flat, &quot;anywhere in <span class=\"tex\">[a, b]</span> equally&quot;</li>\n<li><strong>exponential:</strong> waiting times, with the memoryless property</li>\n<li><strong>normal:</strong> the bell curve, which the Central Limit Theorem makes appear everywhere</li>\n</ul>\n<p><strong>Standardizing</strong> turns any normal into the standard normal <span class=\"tex\">Z</span>, so one printed table (Φ) answers every normal question. With no calculator on the exam, that table and the 68–95–99.7 rule are your tools.</p>\n",
+ "pitfalls": "<ul>\n<li>Treating <span class=\"tex\">f(x)</span> as a probability. <span class=\"tex\">f(2) = 1.5</span> is fine; only areas are probabilities.</li>\n<li>Standardizing with the variance: <span class=\"tex\">Z = (X-\\mu)/\\sigma</span>, <strong>not</strong> <span class=\"tex\">/\\sigma^2</span>.</li>\n<li>Using the exponential <strong>mean</strong> where the formula needs the <strong>rate</strong> (<span class=\"tex\">e^{-\\lambda t}</span> with <span class=\"tex\">\\lambda = 1/\\text{mean}</span>).</li>\n<li><span class=\"tex\">P(X &gt; a)</span> from the table: it&#39;s <span class=\"tex\">1 - \\Phi(z)</span>, not <span class=\"tex\">\\Phi(z)</span>.</li>\n<li><span class=\"tex\">\\text{Var}(X - Y) = \\sigma_X^2 - \\sigma_Y^2</span>: wrong. Variances add.</li>\n<li>Forgetting that the normalizing constant must make the total area exactly 1.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Week 3:</strong> geometric ↔ exponential (both memoryless); Poisson counts ↔ exponential gaps.</li>\n<li><strong>Week 6:</strong> the <abbr title=\"Central Limit Theorem\">CLT</abbr> (Central Limit Theorem) makes sums and averages of <em>anything</em> approximately normal, which is why the Φ table does most of the work in Weeks 6–8.</li>\n<li><strong>Distributed Systems:</strong> exponential inter-arrival and service times are the M/M/1 queue assumptions (Chapter 1). Component lifetimes with a constant failure rate are exponential, with <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) <span class=\"tex\">= 1/\\lambda</span> and reliability <span class=\"tex\">R(t) = e^{-\\lambda t}</span> (Chapter 8).</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-pdf-and-cdf",
+   "l": 2,
+   "h": "PDF and CDF",
+   "t": "PDF and CDF"
+  },
+  {
+   "id": "t-uniform-a-b",
+   "l": 2,
+   "h": "Uniform(<span class=\"tex\">a, b</span>)",
+   "t": "Uniform( a, b )"
+  },
+  {
+   "id": "t-exponential-lambda",
+   "l": 2,
+   "h": "Exponential(<span class=\"tex\">\\lambda</span>)",
+   "t": "Exponential( \\lambda )"
+  },
+  {
+   "id": "t-normal-n-mu-sigma-2",
+   "l": 2,
+   "h": "Normal <span class=\"tex\">N(\\mu, \\sigma^2)</span>",
+   "t": "Normal N(\\mu, \\sigma^2)"
+  },
+  {
+   "id": "t-reading-a-cdf-graph",
+   "l": 2,
+   "h": "Reading a CDF graph",
+   "t": "Reading a CDF graph"
+  },
+  {
+   "id": "t-normal-approximation-to-the-binomial",
+   "l": 2,
+   "h": "Normal approximation to the binomial",
+   "t": "Normal approximation to the binomial"
+  },
+  {
+   "id": "t-quantiles",
+   "l": 2,
+   "h": "Quantiles",
+   "t": "Quantiles"
+  }
+ ],
+ "body": "<h2 id=\"t-pdf-and-cdf\">PDF and CDF</h2>\n<p>A <strong>continuous random variable</strong> has a <strong>probability density function</strong> <span class=\"tex\">f(x)</span> with</p>\n<div class=\"tex-d\">f(x) \\ge 0, \\qquad \\int_{-\\infty}^{\\infty} f(x)\\,dx = 1, \\qquad P(a \\le X \\le b) = \\int_a^b f(x)\\,dx</div>\n<ul>\n<li><span class=\"tex\">P(X = a) = 0</span> for every single value, so <span class=\"tex\">\\le</span> vs <span class=\"tex\">&lt;</span> <strong>doesn&#39;t matter</strong>.</li>\n<li><span class=\"tex\">f(x)</span> is a <strong>density</strong>, not a probability. It can be bigger than 1 (Uniform(0, 0.5) has <span class=\"tex\">f = 2</span>). Only areas are probabilities.</li>\n<li><strong><abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function):</strong> <span class=\"tex\">F(x) = P(X \\le x) = \\int_{-\\infty}^x f(t)\\,dt</span>. It&#39;s continuous and non-decreasing, and <span class=\"tex\">f = F'</span>.</li>\n<li><span class=\"tex\">P(a &lt; X \\le b) = F(b) - F(a)</span>.</li>\n</ul>\n<p><strong>Expectation and variance</strong> use integrals in place of sums:</p>\n<div class=\"tex-d\">E[X] = \\int x f(x)\\,dx, \\qquad E[h(X)] = \\int h(x) f(x)\\,dx, \\qquad \\text{Var}(X) = E[X^2] - (E[X])^2</div>\n<p>The Week 3 rules (<span class=\"tex\">E[aX+b]</span>, <span class=\"tex\">\\text{Var}(aX+b) = a^2\\text{Var}X</span>, linearity) all still hold.</p>\n<aside class=\"call call-calc\"><div class=\"call-label\">The calculus you actually need</div><p>Polynomial integrals, the occasional <strong>integration by parts</strong>, and <strong>improper integrals</strong> to ∞. You did all of this in Math 152. For example, the exponential mean:</p>\n<div class=\"tex-d\">E[X] = \\int_0^\\infty x\\,\\lambda e^{-\\lambda x}\\,dx = \\Big[-x e^{-\\lambda x}\\Big]_0^\\infty + \\int_0^\\infty e^{-\\lambda x}\\,dx = 0 + \\frac1\\lambda</div>\n<p>using <span class=\"tex\">u = x</span> and <span class=\"tex\">dv = \\lambda e^{-\\lambda x}dx</span>, and <span class=\"tex\">x e^{-\\lambda x} \\to 0</span> as <span class=\"tex\">x \\to \\infty</span> (L&#39;Hôpital). See the <strong>Calculus refresher</strong> appendix.</p>\n</aside>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Normalize a density, then use it</span></div><div class=\"ex-q\"><p><span class=\"tex\">f(x) = c\\,x^2</span> on <span class=\"tex\">[0, 2]</span> (and 0 elsewhere). Find <span class=\"tex\">c</span>, <span class=\"tex\">P(X \\le 1)</span> and <span class=\"tex\">E[X]</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">\\int_0^2 c x^2\\,dx = c\\cdot\\frac{8}{3} = 1</span>, so <span class=\"tex\">c = \\frac38</span>.\n<span class=\"tex\">P(X \\le 1) = \\int_0^1 \\frac38 x^2\\,dx = \\frac38\\cdot\\frac13 = \\frac18</span>.\n<span class=\"tex\">E[X] = \\int_0^2 x\\cdot\\frac38 x^2\\,dx = \\frac38\\cdot\\frac{2^4}{4} = \\frac38 \\cdot 4 = \\frac32</span>.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-uniform-a-b\">Uniform(<span class=\"tex\">a, b</span>)</h2>\n<div class=\"tex-d\">f(x) = \\frac{1}{b-a} \\text{ on } [a,b], \\qquad F(x) = \\frac{x-a}{b-a}, \\qquad E[X] = \\frac{a+b}{2}, \\qquad \\text{Var}(X) = \\frac{(b-a)^2}{12}</div>\n<p>Probability is proportional to length: <span class=\"tex\">P(c \\le X \\le d) = \\frac{d-c}{b-a}</span> for <span class=\"tex\">[c, d]</span> inside <span class=\"tex\">[a, b]</span>.</p>\n<h2 id=\"t-exponential-lambda\">Exponential(<span class=\"tex\">\\lambda</span>)</h2>\n<p>A waiting time until an event that happens at <strong>rate</strong> <span class=\"tex\">\\lambda</span> (per unit time):</p>\n<div class=\"tex-d\">f(x) = \\lambda e^{-\\lambda x},\\ x\\ge 0 \\qquad F(x) = 1 - e^{-\\lambda x} \\qquad P(X &gt; t) = e^{-\\lambda t} \\qquad E[X] = \\frac1\\lambda \\qquad \\text{Var}(X) = \\frac1{\\lambda^2}</div>\n<ul>\n<li><strong>Memoryless:</strong> <span class=\"tex\">P(X &gt; s + t \\mid X &gt; s) = P(X &gt; t)</span>. A light bulb that has lasted 1000 hours is &quot;as good as new.&quot; It&#39;s the continuous version of the geometric distribution.</li>\n<li><strong>Link to Poisson:</strong> if events arrive as a Poisson process with rate <span class=\"tex\">\\lambda</span>, the <strong>times between events</strong> are Exponential(<span class=\"tex\">\\lambda</span>). &quot;At least one arrival by time <span class=\"tex\">t</span>&quot; means &quot;the first wait is ≤ <span class=\"tex\">t</span>&quot;: <span class=\"tex\">1 - e^{-\\lambda t}</span>, which is <span class=\"tex\">1 - P(\\text{Poisson}(\\lambda t) = 0)</span>.</li>\n<li><strong>Median</strong> <span class=\"tex\">= \\frac{\\ln 2}{\\lambda}</span>, which is less than the mean (the distribution is right-skewed).</li>\n</ul>\n<aside class=\"call call-conv\"><div class=\"call-label\">Rate or mean?</div><p>Textbooks and this course write Exponential(<span class=\"tex\">\\lambda</span>) with <strong>rate</strong> <span class=\"tex\">\\lambda</span> (mean <span class=\"tex\">1/\\lambda</span>). Some sources write it with the <strong>mean</strong> <span class=\"tex\">\\beta = 1/\\lambda</span>. <strong>SciPy uses the mean-style <code>scale</code></strong>: Exponential with rate 2 is <code>expon(scale=0.5)</code>, not <code>expon(2)</code>. Passing the rate as the first argument silently shifts the distribution instead, a classic silent bug. See the Conventions appendix.</p>\n</aside>\n\n\n\n<h2 id=\"t-normal-n-mu-sigma-2\">Normal <span class=\"tex\">N(\\mu, \\sigma^2)</span></h2>\n<div class=\"tex-d\">f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}}\\,e^{-(x-\\mu)^2/(2\\sigma^2)}</div>\n<p>A symmetric bell centered at <span class=\"tex\">\\mu</span> (mean = median = mode) with spread <span class=\"tex\">\\sigma</span>. The <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) has no closed form, which is why the <strong>Φ table</strong> exists.</p>\n<p><strong>Standardizing:</strong> if <span class=\"tex\">X \\sim N(\\mu, \\sigma^2)</span> then</p>\n<div class=\"tex-d\">Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1), \\qquad P(X \\le x) = \\Phi\\!\\left(\\frac{x-\\mu}{\\sigma}\\right)</div>\n<ul>\n<li><strong>Symmetry:</strong> <span class=\"tex\">\\Phi(-z) = 1 - \\Phi(z)</span>, and <span class=\"tex\">P(|Z| \\le z) = 2\\Phi(z) - 1</span>.</li>\n<li><strong>68–95–99.7 rule:</strong> about 68% within 1σ, <strong>95% within 2σ</strong> (1.96σ exactly), 99.7% within 3σ.</li>\n<li><strong>Linear transformation:</strong> <span class=\"tex\">aX + b \\sim N(a\\mu + b,\\ a^2\\sigma^2)</span>.</li>\n<li><strong>Sums:</strong> independent normals add: <span class=\"tex\">X + Y \\sim N(\\mu_X + \\mu_Y,\\ \\sigma_X^2 + \\sigma_Y^2)</span>.</li>\n</ul>\n<p><strong>Values worth memorizing</strong> (no calculator!):</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th><span class=\"tex\">z</span></th>\n<th>0</th>\n<th>1</th>\n<th>1.28</th>\n<th>1.645</th>\n<th>1.96</th>\n<th>2</th>\n<th>2.326</th>\n<th>2.576</th>\n<th>3</th>\n</tr>\n</thead><tbody><tr>\n<td><span class=\"tex\">\\Phi(z)</span></td>\n<td>0.5</td>\n<td>0.8413</td>\n<td>0.90</td>\n<td>0.95</td>\n<td>0.975</td>\n<td>0.9772</td>\n<td>0.99</td>\n<td>0.995</td>\n<td>0.9987</td>\n</tr>\n</tbody></table></div>\n<p>The full table is in the <strong>Tables</strong> appendix.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\"><abbr title=\"intelligence quotient\">IQ</abbr> (intelligence quotient) scores</span></div><div class=\"ex-q\"><p><span class=\"tex\">X \\sim N(100, 15^2)</span>. Find <span class=\"tex\">P(X &gt; 130)</span>, <span class=\"tex\">P(85 &lt; X &lt; 115)</span> and the 90th percentile.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">P(X &gt; 130) = P(Z &gt; 2) = 1 - 0.9772 = 0.0228</span>.\n<span class=\"tex\">P(85 &lt; X &lt; 115) = P(-1 &lt; Z &lt; 1) = 2(0.8413) - 1 = 0.6826</span>.\n90th percentile: <span class=\"tex\">\\Phi(z) = 0.90 \\Rightarrow z \\approx 1.28</span>, so <span class=\"tex\">x = 100 + 1.28(15) \\approx 119.2</span>.</p>\n</div></details></div>\n\n\n\n\n\n<aside class=\"call call-conv\"><div class=\"call-label\">Is it σ² or σ?</div><p><span class=\"tex\">N(\\mu, \\sigma^2)</span> (the variance second) is the <abbr title=\"Massachusetts Institute of Technology\">MIT</abbr> (Massachusetts Institute of Technology) 18.05 and most-textbook convention. Some books and many software packages specify the <abbr title=\"standard deviation\">SD</abbr> (standard deviation). <strong>SciPy&#39;s <code>norm(loc, scale)</code> takes the <abbr title=\"standard deviation\">SD</abbr></strong>: <code>norm.cdf(120, 100, 15)</code>, not 225.</p>\n</aside>\n\n\n\n\n\n<div class=\"tool-slot\" data-tool=\"normal\"></div>\n\n\n\n<h2 id=\"t-reading-a-cdf-graph\">Reading a CDF graph</h2>\n<p>A graph is a valid <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) only if it <strong>never decreases</strong>, runs from <strong>0 on the left to 1 on the right</strong>, and is <strong>right-continuous</strong> (at a jump, the filled dot sits on the upper step). Jumps mean a discrete variable, with jump height <span class=\"tex\">= P(X = x)</span>; a smooth climb means a continuous one. A curve that levels off below 1, or dips, is not a <abbr title=\"cumulative distribution function\">CDF</abbr>.</p>\n<h2 id=\"t-normal-approximation-to-the-binomial\">Normal approximation to the binomial</h2>\n<p>For large <span class=\"tex\">n</span>, Binomial(<span class=\"tex\">n, p</span>) ≈ <span class=\"tex\">N(np,\\ np(1-p))</span>. The binomial only takes whole numbers, so widen each end by half a unit (<strong>continuity correction</strong>): <span class=\"tex\">P(a \\le X \\le b) \\approx \\Phi\\!\\left(\\frac{b + 0.5 - np}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a - 0.5 - np}{\\sigma}\\right)</span> with <span class=\"tex\">\\sigma = \\sqrt{np(1-p)}</span>. The Week 4 homework uses this in Python (<code>norm.cdf(130.5, mu, sigma) - norm.cdf(99.5, mu, sigma)</code>); <a href=\"#st.sec.st-w6.notes\">Week 6</a> explains why it works.</p>\n<h2 id=\"t-quantiles\">Quantiles</h2>\n<p>The <strong><span class=\"tex\">p</span>-quantile</strong> (the <span class=\"tex\">100p</span>-th percentile) <span class=\"tex\">q_p</span> satisfies <span class=\"tex\">F(q_p) = p</span>. The median is <span class=\"tex\">q_{0.5}</span>.</p>\n<ul>\n<li>Uniform(<span class=\"tex\">a,b</span>): <span class=\"tex\">q_p = a + p(b-a)</span>.</li>\n<li>Exponential(<span class=\"tex\">\\lambda</span>): <span class=\"tex\">1 - e^{-\\lambda q} = p \\Rightarrow q_p = -\\frac{\\ln(1-p)}{\\lambda}</span>.</li>\n<li>Normal: <span class=\"tex\">q_p = \\mu + z_p\\sigma</span>, with <span class=\"tex\">z_p</span> from the table read backwards (SciPy <code>norm.ppf(p)</code>).</li>\n</ul>\n<div class=\"tool-slot\" data-tool=\"dist\"></div>\n\n\n\n\n\n\n\n\n\n\n",
+ "vocab": [],
+ "cards": [
+  {
+   "id": "st-w4:08d1aoEo",
+   "q": "<p>Three properties of a <abbr title=\"probability density function\">PDF</abbr> (probability density function)?</p>\n",
+   "a": "<p><span class=\"tex\">f(x) \\ge 0</span>; <span class=\"tex\">\\int f = 1</span>; <span class=\"tex\">P(a\\le X\\le b) = \\int_a^b f(x)\\,dx</span>.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w4:fKDFgoRB",
+   "q": "<p>For a continuous <span class=\"tex\">X</span>, what is <span class=\"tex\">P(X = 3)</span>?</p>\n",
+   "a": "<ol start=\"0\">\n<li>Single points have zero probability, so <span class=\"tex\">&lt;</span> vs <span class=\"tex\">\\le</span> doesn&#39;t matter.</li>\n</ol>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w4:wSoxuKA0",
+   "q": "<p>Can a <abbr title=\"probability density function\">PDF</abbr> (probability density function) value exceed 1?</p>\n",
+   "a": "<p>Yes. It&#39;s a density, not a probability (Uniform(0, 0.5) has <span class=\"tex\">f = 2</span>).</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w4:zWt8iWs0",
+   "q": "<p>How do you get the <abbr title=\"probability density function\">PDF</abbr> (probability density function) from the <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function)?</p>\n",
+   "a": "<p><span class=\"tex\">f(x) = F'(x)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:hmVq8T4A",
+   "q": "<p>Uniform(<span class=\"tex\">a,b</span>): mean and variance?</p>\n",
+   "a": "<p><span class=\"tex\">\\frac{a+b}{2}</span> and <span class=\"tex\">\\frac{(b-a)^2}{12}</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:cT5wF1C7",
+   "q": "<p>Exponential(<span class=\"tex\">\\lambda</span>): <abbr title=\"probability density function\">PDF</abbr> (probability density function), tail, mean, variance?</p>\n",
+   "a": "<p><span class=\"tex\">f = \\lambda e^{-\\lambda x}</span>; <span class=\"tex\">P(X&gt;t) = e^{-\\lambda t}</span>; <span class=\"tex\">E = 1/\\lambda</span>; <span class=\"tex\">\\text{Var} = 1/\\lambda^2</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:cxsArFpi",
+   "q": "<p>Exponential memoryless property?</p>\n",
+   "a": "<p><span class=\"tex\">P(X &gt; s+t \\mid X &gt; s) = P(X &gt; t)</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w4:eQRjVahX",
+   "q": "<p>Median of Exponential(<span class=\"tex\">\\lambda</span>)?</p>\n",
+   "a": "<p><span class=\"tex\">\\ln 2 / \\lambda</span> (less than the mean <span class=\"tex\">1/\\lambda</span>).</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:rGVG7cO8",
+   "q": "<p>How do Poisson and exponential relate?</p>\n",
+   "a": "<p>In a Poisson process with rate <span class=\"tex\">\\lambda</span>, the times between events are Exponential(<span class=\"tex\">\\lambda</span>).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w4:1wxnLXdC",
+   "q": "<p>SciPy exponential with rate 2?</p>\n",
+   "a": "<p><code>expon(scale=0.5)</code>: scale is the mean <span class=\"tex\">1/\\lambda</span>, not the rate.</p>\n",
+   "tag": "python"
+  },
+  {
+   "id": "st-w4:2yb0wcM9",
+   "q": "<p>Standardize <span class=\"tex\">X \\sim N(\\mu,\\sigma^2)</span>?</p>\n",
+   "a": "<p><span class=\"tex\">Z = \\frac{X-\\mu}{\\sigma} \\sim N(0,1)</span>; <span class=\"tex\">P(X \\le x) = \\Phi\\left(\\frac{x-\\mu}\\sigma\\right)</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:DkuKYiDj",
+   "q": "<p><span class=\"tex\">\\Phi(-z)</span> in terms of <span class=\"tex\">\\Phi(z)</span>?</p>\n",
+   "a": "<p><span class=\"tex\">1 - \\Phi(z)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:DQlMPbO1",
+   "q": "<p>The 68–95–99.7 rule?</p>\n",
+   "a": "<p>About 68% of a normal lies within 1σ of the mean, 95% within 2σ (1.96σ exactly), 99.7% within 3σ.</p>\n",
+   "tag": "fact"
+  },
+  {
+   "id": "st-w4:7NukRz7y",
+   "q": "<p><span class=\"tex\">\\Phi(1)</span>, <span class=\"tex\">\\Phi(1.645)</span>, <span class=\"tex\">\\Phi(1.96)</span>, <span class=\"tex\">\\Phi(2.576)</span>?</p>\n",
+   "a": "<p>0.8413, 0.95, 0.975, 0.995.</p>\n",
+   "tag": "fact"
+  },
+  {
+   "id": "st-w4:RraZu-3T",
+   "q": "<p>Distribution of <span class=\"tex\">aX + b</span> when <span class=\"tex\">X \\sim N(\\mu,\\sigma^2)</span>?</p>\n",
+   "a": "<p><span class=\"tex\">N(a\\mu + b,\\ a^2\\sigma^2)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:9rYjXP4t",
+   "q": "<p>Sum of independent normals?</p>\n",
+   "a": "<p>Normal, with means added and variances added.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:0xV0Gpb9",
+   "q": "<p>Normal quantile formula?</p>\n",
+   "a": "<p><span class=\"tex\">q_p = \\mu + z_p\\sigma</span>, where <span class=\"tex\">\\Phi(z_p) = p</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w4:aLQio9_w",
+   "q": "<p>SciPy normal <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) for <span class=\"tex\">N(100, 15^2)</span> at 120?</p>\n",
+   "a": "<p><code>norm.cdf(120, 100, 15)</code>. The third argument is σ, not σ².</p>\n",
+   "tag": "python"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-w4:normc",
+   "type": "num",
+   "q": "<p><span class=\"tex\">f(x) = c\\,x^2</span> on <span class=\"tex\">[0, 2]</span>. Find <span class=\"tex\">c</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">\\int_0^2 cx^2\\,dx = 8c/3 = 1 \\Rightarrow c = 3/8</span>.</p>\n",
+   "answer": "3/8",
+   "value": 0.375,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "3/8",
+   "qText": "f(x) = c\\,x^2 on [0, 2] . Find c ."
+  },
+  {
+   "id": "st-w4:normcmean",
+   "type": "num",
+   "q": "<p>For <span class=\"tex\">f(x) = \\frac38 x^2</span> on <span class=\"tex\">[0,2]</span>, find <span class=\"tex\">E[X]</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\int_0^2 \\frac38 x^3\\,dx = \\frac38\\cdot\\frac{16}{4} = 1.5</span>.</p>\n",
+   "answer": "1.5",
+   "value": 1.5,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.5",
+   "qText": "For f(x) = \\frac38 x^2 on [0,2] , find E[X] ."
+  },
+  {
+   "id": "st-w4:normcvar",
+   "type": "num",
+   "q": "<p>For <span class=\"tex\">f(x) = \\frac38 x^2</span> on <span class=\"tex\">[0,2]</span>, find <span class=\"tex\">\\text{Var}(X)</span>.</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">E[X^2] = \\int_0^2 \\frac38 x^4 dx = \\frac38\\cdot\\frac{32}{5} = \\frac{12}{5} = 2.4</span>. <span class=\"tex\">\\text{Var} = 2.4 - 1.5^2 = 0.15</span>.</p>\n",
+   "answer": "0.15",
+   "value": 0.15,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "12/5 − 9/4 = 3/20",
+   "qText": "For f(x) = \\frac38 x^2 on [0,2] , find \\text{Var}(X) ."
+  },
+  {
+   "id": "st-w4:cdfpdf",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X</span> has <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) <span class=\"tex\">F(x) = x^3</span> on <span class=\"tex\">[0,1]</span>. Find <span class=\"tex\">E[X]</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">f(x) = F'(x) = 3x^2</span>. <span class=\"tex\">E[X] = \\int_0^1 3x^3\\,dx = 3/4</span>.</p>\n",
+   "answer": "0.75",
+   "value": 0.75,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.75",
+   "qText": "X has CDF F(x) = x^3 on [0,1] . Find E[X] ."
+  },
+  {
+   "id": "st-w4:unif1",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X \\sim</span> Uniform(0, 10). Find <span class=\"tex\">P(3 \\le X \\le 7)</span>.</p>\n",
+   "level": 1,
+   "solution": "<p>Length ratio: <span class=\"tex\">4/10 = 0.4</span>.</p>\n",
+   "answer": "0.4",
+   "value": 0.4,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.4",
+   "qText": "X \\sim Uniform(0, 10). Find P(3 \\le X \\le 7) ."
+  },
+  {
+   "id": "st-w4:unifvar",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X \\sim</span> Uniform(2, 8). Find <span class=\"tex\">\\text{Var}(X)</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">(8-2)^2/12 = 36/12 = 3</span>.</p>\n",
+   "answer": "3",
+   "value": 3,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "3",
+   "qText": "X \\sim Uniform(2, 8). Find \\text{Var}(X) ."
+  },
+  {
+   "id": "st-w4:bulb",
+   "type": "num",
+   "q": "<p>Bulb lifetimes are exponential with <strong>mean</strong> 1000 hours. Probability a bulb lasts more than 2000 hours? (Expression allowed.)</p>\n",
+   "level": 2,
+   "solution": "<p>Rate <span class=\"tex\">\\lambda = 1/1000</span>. <span class=\"tex\">P(X &gt; 2000) = e^{-2000/1000} = e^{-2}</span>.</p>\n",
+   "answer": "exp(-2)",
+   "value": 0.13533528,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "e^(−2) ≈ 0.135",
+   "qText": "Bulb lifetimes are exponential with mean 1000 hours. Probability a bulb lasts more than 2000 hours? (Expression allowed.)"
+  },
+  {
+   "id": "st-w4:bulbmem",
+   "type": "num",
+   "q": "<p>Same bulbs. Given one has already lasted 1000 hours, probability it lasts more than 3000 hours total?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(X &gt; 3000 \\mid X &gt; 1000) = P(X &gt; 2000) = e^{-2}</span>.</p>\n",
+   "answer": "exp(-2)",
+   "value": 0.13533528,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "e^(−2): memoryless",
+   "qText": "Same bulbs. Given one has already lasted 1000 hours, probability it lasts more than 3000 hours total?"
+  },
+  {
+   "id": "st-w4:iq130",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X \\sim N(100, 15^2)</span>. Find <span class=\"tex\">P(X &gt; 130)</span> using <span class=\"tex\">\\Phi(2) = 0.9772</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">z = (130-100)/15 = 2</span>. <span class=\"tex\">1 - 0.9772 = 0.0228</span>.</p>\n",
+   "answer": "0.0228",
+   "value": 0.0228,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "0.0228",
+   "qText": "X \\sim N(100, 15^2) . Find P(X > 130) using \\Phi(2) = 0.9772 ."
+  },
+  {
+   "id": "st-w4:iqband",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X \\sim N(100, 15^2)</span>. Find <span class=\"tex\">P(85 &lt; X &lt; 115)</span> using <span class=\"tex\">\\Phi(1) = 0.8413</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">P(-1 &lt; Z &lt; 1) = 2(0.8413) - 1 = 0.6826</span>.</p>\n",
+   "answer": "0.6826",
+   "value": 0.6826,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "0.6826",
+   "qText": "X \\sim N(100, 15^2) . Find P(85 < X < 115) using \\Phi(1) = 0.8413 ."
+  },
+  {
+   "id": "st-w4:iq90",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X \\sim N(100, 15^2)</span>. Find the 90th percentile (use <span class=\"tex\">z_{0.90} = 1.28</span>).</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">100 + 1.28 \\times 15 = 119.2</span>.</p>\n",
+   "answer": "119.2",
+   "value": 119.2,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "119.2",
+   "qText": "X \\sim N(100, 15^2) . Find the 90th percentile (use z_{0.90} = 1.28 )."
+  },
+  {
+   "id": "st-w4:lintrans",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X \\sim N(10, 4)</span> (variance 4). <span class=\"tex\">Y = 3X - 5</span>. What is the <strong>standard deviation</strong> of <span class=\"tex\">Y</span>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\text{Var}(Y) = 9 \\cdot 4 = 36</span>, so the <abbr title=\"standard deviation\">SD</abbr> (standard deviation) is 6. (Also <span class=\"tex\">Y \\sim N(25, 36)</span>.)</p>\n",
+   "answer": "6",
+   "value": 6,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "6",
+   "qText": "X \\sim N(10, 4) (variance 4). Y = 3X - 5 . What is the standard deviation of Y ?"
+  },
+  {
+   "id": "st-w4:expmedian",
+   "type": "num",
+   "q": "<p>Waiting times are exponential with rate 0.5 per minute. What is the median wait in minutes? (Expression allowed, e.g. ln(2)/0.5.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">1 - e^{-0.5m} = 0.5 \\Rightarrow m = \\ln 2/0.5 = 2\\ln 2 \\approx 1.386</span> minutes (the mean is 2).</p>\n",
+   "answer": "ln(2)/0.5",
+   "value": 1.3862944,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "2 ln 2 ≈ 1.386",
+   "qText": "Waiting times are exponential with rate 0.5 per minute. What is the median wait in minutes? (Expression allowed, e.g. ln(2)/0.5.)"
+  },
+  {
+   "id": "st-w4:uymiY_3S",
+   "type": "mc",
+   "q": "<p>In Python, which call gives <span class=\"tex\">P(T \\le 3)</span> for <span class=\"tex\">T \\sim</span> Exponential with <strong>rate</strong> 2?</p>\n",
+   "level": 2,
+   "solution": "<p>SciPy&#39;s <code>scale</code> is the mean <span class=\"tex\">1/\\lambda = 0.5</span>. <code>expon.cdf(3, 2)</code> treats 2 as <code>loc</code> (a shift), a silent bug.</p>\n",
+   "choices": [
+    "expon.cdf(3, 2)",
+    "expon.cdf(3, scale=2)",
+    "expon.cdf(3, scale=0.5)",
+    "expon.pdf(3, scale=0.5)"
+   ],
+   "answer": 2,
+   "qText": "In Python, which call gives P(T \\le 3) for T \\sim Exponential with rate 2?"
+  },
+  {
+   "id": "st-w4:l9sMZxYS",
+   "type": "mc",
+   "q": "<p>Which is always true for a continuous random variable?</p>\n",
+   "level": 1,
+   "solution": "<p>Single points have probability 0, so the endpoint doesn&#39;t matter.</p>\n",
+   "choices": [
+    "<span class=\"tex\">f(x) \\le 1</span>",
+    "<span class=\"tex\">P(X &lt; a) = P(X \\le a)</span>",
+    "<span class=\"tex\">F(x) = f(x)</span>",
+    "<span class=\"tex\">E[X^2] = (E[X])^2</span>"
+   ],
+   "answer": 1,
+   "qText": "Which is always true for a continuous random variable?"
+  }
+ ],
+ "text": "Some quantities take any value in a range: a waiting time, a height, a measurement error. For these, the probability of exactly one value is zero. Instead a density curve f(x) describes them, and probabilities are areas under the curve , meaning integrals. Three shapes cover most of the course: uniform: flat, \"anywhere in [a, b] equally\" exponential: waiting times, with the memoryless property normal: the bell curve, which the Central Limit Theorem makes appear everywhere Standardizing turns any normal into the standard normal Z , so one printed table (Φ) answers every normal question. With no calculator on the exam, that table and the 68–95–99.7 rule are your tools. PDF and CDF A continuous random variable has a probability density function f(x) with f(x) \\ge 0, \\qquad \\int_{-\\infty}^{\\infty} f(x)\\,dx = 1, \\qquad P(a \\le X \\le b) = \\int_a^b f(x)\\,dx P(X = a) = 0 for every single value, so \\le vs < doesn't matter . f(x) is a density , not a probability. It can be bigger than 1 (Uniform(0, 0.5) has f = 2 ). Only areas are probabilities. CDF: F(x) = P(X \\le x) = \\int_{-\\infty}^x f(t)\\,dt . It's continuous and non-decreasing, and f = F' . P(a < X \\le b) = F(b) - F(a) . Expectation and variance use integrals in place of sums: E[X] = \\int x f(x)\\,dx, \\qquad E[h(X)] = \\int h(x) f(x)\\,dx, \\qquad \\text{Var}(X) = E[X^2] - (E[X])^2 The Week 3 rules ( E[aX+b] , \\text{Var}(aX+b) = a^2\\text{Var}X , linearity) all still hold. The calculus you actually need Polynomial integrals, the occasional integration by parts , and improper integrals to ∞. You did all of this in Math 152. For example, the exponential mean: E[X] = \\int_0^\\infty x\\,\\lambda e^{-\\lambda x}\\,dx = \\Big[-x e^{-\\lambda x}\\Big]_0^\\infty + \\int_0^\\infty e^{-\\lambda x}\\,dx = 0 + \\frac1\\lambda using u = x and dv = \\lambda e^{-\\lambda x}dx , and x e^{-\\lambda x} \\to 0 as x \\to \\infty (L'Hôpital). See the Calculus refresher appendix. Worked example Normalize a density, then use it f(x) = c\\,x^2 on [0, 2] (and 0 elsewhere). Find c , P(X \\le 1) and E[X] . Show solution \\int_0^2 c x^2\\,dx = c\\cdot\\frac{8}{3} = 1 , so c = \\frac38 . P(X \\le 1) = \\int_0^1 \\frac38 x^2\\,dx = \\frac38\\cdot\\frac13 = \\frac18 . E[X] = \\int_0^2 x\\cdot\\frac38 x^2\\,dx = \\frac38\\cdot\\frac{2^4}{4} = \\frac38 \\cdot 4 = \\frac32 . Uniform( a, b ) f(x) = \\frac{1}{b-a} \\text{ on } [a,b], \\qquad F(x) = \\frac{x-a}{b-a}, \\qquad E[X] = \\frac{a+b}{2}, \\qquad \\text{Var}(X) = \\frac{(b-a)^2}{12} Probability is proportional to length: P(c \\le X \\le d) = \\frac{d-c}{b-a} for [c, d] inside [a, b] . Exponential( \\lambda ) A waiting time until an event that happens at rate \\lambda (per unit time): f(x) = \\lambda e^{-\\lambda x},\\ x\\ge 0 \\qquad F(x) = 1 - e^{-\\lambda x} \\qquad P(X > t) = e^{-\\lambda t} \\qquad E[X] = \\frac1\\lambda \\qquad \\text{Var}(X) = \\frac1{\\lambda^2} Memoryless: P(X > s + t \\mid X > s) = P(X > t) . A light bulb that has lasted 1000 hours is \"as good as new.\" It's the continuous version of the geometric distribution. Link to Poisson: if events arrive as a Poisson process with rate \\lambda , the times between events are Exponential( \\lambda ). \"At least one arrival by time t \" means \"the first wait is ≤ t \": 1 - e^{-\\lambda t} , which is 1 - P(\\text{Poisson}(\\lambda t) = 0) . Median = \\frac{\\ln 2}{\\lambda} , which is less than the mean (the distribution is right-skewed). Rate or mean? Textbooks and this course write Exponential( \\lambda ) with rate \\lambda (mean 1/\\lambda ). Some sources write it with the mean \\beta = 1/\\lambda . SciPy uses the mean-style scale : Exponential with rate 2 is expon(scale=0.5) , not expon(2) . Passing the rate as the first argument silently shifts the distribution instead, a classic silent bug. See the Conventions appendix. Normal N(\\mu, \\sigma^2) f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}}\\,e^{-(x-\\mu)^2/(2\\sigma^2)} A symmetric bell centered at \\mu (mean = median = mode) with spread \\sigma . The CDF has no closed form, which is why the Φ table exists. Standardizing: if X \\sim N(\\mu, \\sigma^2) then Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1), \\qquad P(X \\le x) = \\Phi\\!\\left(\\frac{x-\\mu}{\\sigma}\\right) Symmetry: \\Phi(-z) = 1 - \\Phi(z) , and P(|Z| \\le z) = 2\\Phi(z) - 1 . 68–95–99.7 rule: about 68% within 1σ, 95% within 2σ (1.96σ exactly), 99.7% within 3σ. Linear transformation: aX + b \\sim N(a\\mu + b,\\ a^2\\sigma^2) . Sums: independent normals add: X + Y \\sim N(\\mu_X + \\mu_Y,\\ \\sigma_X^2 + \\sigma_Y^2) . Values worth memorizing (no calculator!): z 0 1 1.28 1.645 1.96 2 2.326 2.576 3 \\Phi(z) 0.5 0.8413 0.90 0.95 0.975 0.9772 0.99 0.995 0.9987 The full table is in the Tables appendix. Worked example IQ scores X \\sim N(100, 15^2) . Find P(X > 130) , P(85 < X < 115) and the 90th percentile. Show solution P(X > 130) = P(Z > 2) = 1 - 0.9772 = 0.0228 . P(85 < X < 115) = P(-1 < Z < 1) = 2(0.8413) - 1 = 0.6826 . 90th percentile: \\Phi(z) = 0.90 \\Rightarrow z \\approx 1.28 , so x = 100 + 1.28(15) \\approx 119.2 . Is it σ² or σ? N(\\mu, \\sigma^2) (the variance second) is the MIT 18.05 and most-textbook convention. Some books and many software packages specify the SD. SciPy's norm(loc, scale) takes the SD : norm.cdf(120, 100, 15) , not 225. Reading a CDF graph A graph is a valid CDF only if it never decreases , runs from 0 on the left to 1 on the right , and is right-continuous (at a jump, the filled dot sits on the upper step). Jumps mean a discrete variable, with jump height = P(X = x) ; a smooth climb means a continuous one. A curve that levels off below 1, or dips, is not a CDF. Normal approximation to the binomial For large n , Binomial( n, p ) ≈ N(np,\\ np(1-p)) . The binomial only takes whole numbers, so widen each end by half a unit ( continuity correction ): P(a \\le X \\le b) \\approx \\Phi\\!\\left(\\frac{b + 0.5 - np}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a - 0.5 - np}{\\sigma}\\right) with \\sigma = \\sqrt{np(1-p)} . The Week 4 homework uses this in Python ( norm.cdf(130.5, mu, sigma) - norm.cdf(99.5, mu, sigma) ); Week 6 explains why it works. Quantiles The p -quantile (the 100p -th percentile) q_p satisfies F(q_p) = p . The median is q_{0.5} . Uniform( a,b ): q_p = a + p(b-a) . Exponential( \\lambda ): 1 - e^{-\\lambda q} = p \\Rightarrow q_p = -\\frac{\\ln(1-p)}{\\lambda} . Normal: q_p = \\mu + z_p\\sigma , with z_p from the table read backwards (SciPy norm.ppf(p) ).",
+ "sheetText": "PDF : f\\ge0 , \\int f = 1 , P(a\\le X\\le b) = \\int_a^b f ; P(X=a)=0 ; f can exceed 1. CDF F(x) = \\int_{-\\infty}^x f , f = F' . E[X] = \\int x f , E[h(X)] = \\int h f , \\text{Var} = E[X^2]-\\mu^2 . f F / tail E Var Uniform( a,b ) \\frac1{b-a} \\frac{x-a}{b-a} \\frac{a+b}2 \\frac{(b-a)^2}{12} Exponential( \\lambda ) rate \\lambda e^{-\\lambda x} P(X>t)=e^{-\\lambda t} \\frac1\\lambda \\frac1{\\lambda^2} Normal N(\\mu,\\sigma^2) bell \\Phi\\!\\left(\\frac{x-\\mu}\\sigma\\right) \\mu \\sigma^2 Exponential: memoryless; gaps of a Poisson( \\lambda ) process; median \\ln 2/\\lambda ; SciPy expon(scale=1/λ) . Normal: Z = \\frac{X-\\mu}\\sigma ; \\Phi(-z) = 1-\\Phi(z) ; P(|Z|\\le z) = 2\\Phi(z)-1 ; 68–95–99.7; aX+b \\sim N(a\\mu+b, a^2\\sigma^2) ; independent sums add means and variances. SciPy norm(loc=μ, scale=σ) . \\Phi : 1 → .8413 · 1.28 → .90 · 1.645 → .95 · 1.96 → .975 · 2 → .9772 · 2.326 → .99 · 2.576 → .995 · 3 → .9987. Quantile F(q_p)=p : uniform a+p(b-a) ; exponential -\\ln(1-p)/\\lambda ; normal \\mu + z_p\\sigma . CDF graph: never decreases, 0 → 1, filled dot on the upper step. Binomial ≈ normal: N(np, np(1-p)) , widen each end by 0.5.",
+ "course": "st"
+}

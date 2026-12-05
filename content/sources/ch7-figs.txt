@@ -1,0 +1,290 @@
+# Figures for the CS 450 Chapter 7 (Consistency & replication) teaching page.
+# Run: python3 ch7-figs.py  -> writes ch7-figs.out, one figure per line (key<TAB>figure); paste a line into 07-ds-ch7.md.
+# Keep acronyms (ACK, ROWA, TTL...) out of SVG <text>: the page's acronym pass would wrap them in <abbr>, which SVG does not render.
+import math
+SVG = 'width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit'
+TXT = 'fill:var(--muted);font-size:13px'
+INK = 'fill:var(--body);font-size:13px'
+INKB = 'fill:var(--ink);font-size:13px;font-weight:700'
+ACC = 'fill:var(--ds-ink);font-size:13px;font-weight:700'
+def f(x): return f'{x:.1f}'
+
+def marker(mid, color):
+    return (f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            f'<path d="M0,1 L10,5 L0,9 Z" style="fill:{color}"/></marker>')
+
+def box(x, y, w, h, lines, kind='plain', rx=8):
+    st = {'plain': 'fill:var(--surface);stroke:var(--rule);stroke-width:1.2',
+          'acc': 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.4',
+          'sunk': 'fill:var(--raise);stroke:var(--rule);stroke-width:1'}[kind]
+    out = f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" rx="{rx}" style="{st}"/>'
+    n = len(lines); cy = y + h / 2 - (n - 1) * 8.5
+    for i, (t, s) in enumerate(lines):
+        out += f'<text x="{f(x + w / 2)}" y="{f(cy + i * 17 + 4.5)}" text-anchor="middle" style="{s}">{t}</text>'
+    return out
+
+def arrow(x1, y1, x2, y2, mid, color='var(--ds)', w=1.8, dash=None, curve=0):
+    d = f' stroke-dasharray:{dash};' if dash else ''
+    if curve:
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1
+        cx, cy = mx - dy / L * curve, my + dx / L * curve
+        return f'<path d="M{f(x1)},{f(y1)} Q{f(cx)},{f(cy)} {f(x2)},{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}fill:none"/>'
+    return f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}"/>'
+
+def badge(x, y, n, color='var(--ds)'):
+    return (f'<circle cx="{f(x)}" cy="{f(y)}" r="9" style="fill:{color}"/>'
+            f'<text x="{f(x)}" y="{f(y + 4.3)}" text-anchor="middle" style="fill:var(--surface);font-size:11.5px;font-weight:700">{n}</text>')
+
+def figure(svg, cap, label, vb):
+    return (f'<figure class="fig" style="margin:22px 0"><svg viewBox="{vb}" role="img" aria-label="{label}" style="{SVG}">{svg}</svg>'
+            f'<figcaption style="font-size:13px;color:var(--muted);margin-top:6px">{cap}</figcaption></figure>')
+
+MONO = 'fill:var(--ink);font-size:12.5px;font-family:var(--f-mono)'
+MONOA = 'fill:var(--ds-ink);font-size:12.5px;font-family:var(--f-mono);font-weight:700'
+GOOD = 'fill:var(--good);font-size:13px;font-weight:700'
+BAD = 'fill:var(--bad);font-size:13px;font-weight:700'
+figs = {}
+
+def timeline(x0, y0, w, rows, title, verdict, ok, gap=34, extra=''):
+    """rows: list of (label, [(frac, text, accent)]) ; returns svg and op positions"""
+    out = f'<text x="{f(x0)}" y="{f(y0)}" style="{INKB}">{title}</text>'
+    pos = {}
+    lx = x0 + 28; rx = x0 + w - 6
+    for r, (lab, ops) in enumerate(rows):
+        y = y0 + 30 + r * gap
+        out += f'<text x="{f(x0)}" y="{f(y + 4.5)}" style="{INKB}">{lab}</text>'
+        out += f'<line x1="{f(lx)}" y1="{f(y)}" x2="{f(rx)}" y2="{f(y)}" style="stroke:var(--rule);stroke-width:1.5"/>'
+        for k, (fr, t, acc) in enumerate(ops):
+            x = lx + fr * (rx - lx)
+            out += f'<line x1="{f(x)}" y1="{f(y - 5)}" x2="{f(x)}" y2="{f(y + 5)}" style="stroke:{"var(--ds)" if acc else "var(--body)"};stroke-width:1.6"/>'
+            out += f'<text x="{f(x)}" y="{f(y - 9)}" text-anchor="middle" style="{MONOA if acc else MONO}">{t}</text>'
+            pos[(r, k)] = (x, y)
+    vy = y0 + 30 + len(rows) * gap
+    out += f'<text x="{f(x0)}" y="{f(vy)}" style="{GOOD if ok else BAD}">{verdict}</text>'
+    if extra:
+        out += f'<text x="{f(x0)}" y="{f(vy + 17)}" style="{TXT}">{extra}</text>'
+    return out, pos
+
+# ---------- Figure 1: the dilemma ----------
+s = '<defs>' + marker('c7f1a', 'var(--ds)') + marker('c7f1b', 'var(--muted)') + '</defs>'
+def panel1(ox, title, sub, write):
+    o = f'<text x="{ox + 140}" y="20" text-anchor="middle" style="{INKB}">{title}</text>'
+    o += f'<text x="{ox + 140}" y="38" text-anchor="middle" style="{TXT}">{sub}</text>'
+    reps = [(ox + 70, 95), (ox + 220, 80), (ox + 175, 190)]
+    for i, (x, y) in enumerate(reps):
+        o += box(x - 38, y - 18, 76, 36, [(f'replica {i + 1}', INKB)], 'acc' if i == 0 else 'plain', 6)
+    o += f'<circle cx="{ox + 40}" cy="190" r="16" style="fill:var(--surface);stroke:var(--body);stroke-width:1.3"/><text x="{ox + 40}" y="194.5" text-anchor="middle" style="{INKB}">C</text>'
+    o += f'<text x="{ox + 40}" y="222" text-anchor="middle" style="{TXT}">client</text>'
+    if not write:
+        o += arrow(ox + 46, 174, ox + 64, 116, 'c7f1a', 'var(--ds)', 2)
+        o += f'<text x="{ox + 98}" y="150" style="{ACC}">read</text><text x="{ox + 98}" y="166" style="{TXT}">one short hop</text>'
+    else:
+        o += arrow(ox + 46, 174, ox + 64, 116, 'c7f1a', 'var(--ds)', 2)
+        o += arrow(ox + 110, 92, ox + 180, 84, 'c7f1a', 'var(--ds)', 1.6)
+        o += arrow(ox + 100, 112, ox + 156, 170, 'c7f1a', 'var(--ds)', 1.6)
+        o += arrow(ox + 182, 98, ox + 106, 104, 'c7f1b', 'var(--muted)', 1.2, '4 3', curve=-10)
+        o += arrow(ox + 146, 176, ox + 92, 116, 'c7f1b', 'var(--muted)', 1.2, '4 3', curve=-10)
+        o += f'<text x="{ox + 236}" y="140" text-anchor="middle" style="{ACC}">write</text><text x="{ox + 236}" y="156" text-anchor="middle" style="{TXT}">every copy</text><text x="{ox + 236}" y="172" text-anchor="middle" style="{TXT}">must hear it</text>'
+    return o
+s += panel1(0, 'Reads get faster', 'use the nearest copy', False)
+s += f'<line x1="300" y1="10" x2="300" y2="226" style="stroke:var(--rule);stroke-width:1"/>'
+s += panel1(310, 'Writes get slower', 'copies must agree', True)
+figs['f1'] = figure(s, 'The replication dilemma. More copies make reads faster and more available, because any nearby copy will do. But if every copy must agree after every write, each write waits for the farthest, slowest replica, and the more copies you add the worse that gets. Everything in this chapter is a way to wait less on writes while keeping enough agreement for the application.',
+                    'Left panel: a client reads from the nearest of three replicas, one short hop. Right panel: a client writes to the nearest replica, which must send the update to the other two and wait for their replies.', '0 0 600 232')
+
+# ---------- Figure 2: spectrum of data-centric models ----------
+s = '<defs>' + marker('c7f2a', 'var(--muted)') + '</defs>'
+models = [('Linearizable', 'one order,', 'matching real time'), ('Sequential', 'one order everyone', 'agrees on'), ('Causal', 'agree only on writes', 'that may depend'), ('Eventual', 'copies agree', 'once writes stop')]
+for i, (n, a, b) in enumerate(models):
+    x = 20 + i * 145
+    s += box(x, 50, 130, 78, [(n, INKB), (a, TXT), (b, TXT)], 'acc' if i == 0 else 'plain', 8)
+s += arrow(30, 160, 570, 160, 'c7f2a', 'var(--muted)', 1.4)
+s += f'<text x="20" y="182" style="{INK}">stronger: easier to program,</text><text x="20" y="198" style="{INK}">but every write coordinates more</text>'
+s += f'<text x="580" y="182" text-anchor="end" style="{INK}">weaker: cheap, fast, stays up</text><text x="580" y="198" text-anchor="end" style="{INK}">during failures, but surprises clients</text>'
+s += f'<text x="300" y="30" text-anchor="middle" style="{TXT}">What all processes are guaranteed to agree on</text>'
+figs['f2'] = figure(s, 'The data-centric models from strongest to weakest. Each one allows every history the one to its left allows, and more. Client-centric models (later on this page) are add-ons for the weak end: they keep eventual consistency but stop a single client from seeing its own world go backwards.',
+                    'Four boxes in a row: linearizable, sequential, causal, eventual. An arrow runs from strong to weak. Stronger is easier to program but coordinates more per write; weaker is cheap and available but surprises clients.', '0 0 600 206')
+
+# ---------- Figure 3: sequential consistency ----------
+rowsA = [('P1', [(0.2, 'W(x)a', 0)]), ('P2', [(0.35, 'W(x)b', 0)]), ('P3', [(0.55, 'R(x)b', 1), (0.85, 'R(x)a', 1)]), ('P4', [(0.6, 'R(x)b', 1), (0.9, 'R(x)a', 1)])]
+rowsB = [('P1', [(0.2, 'W(x)a', 0)]), ('P2', [(0.35, 'W(x)b', 0)]), ('P3', [(0.55, 'R(x)b', 1), (0.85, 'R(x)a', 1)]), ('P4', [(0.6, 'R(x)a', 1), (0.9, 'R(x)b', 1)])]
+a, _ = timeline(10, 18, 280, rowsA, '(a)', '✓ sequentially consistent', True, extra='order: W(x)b, W(x)a for everyone')
+b, _ = timeline(320, 18, 280, rowsB, '(b)', '✗ not sequentially consistent', False, extra='P3 says b before a; P4 says a before b')
+s = a + f'<line x1="305" y1="8" x2="305" y2="200" style="stroke:var(--rule);stroke-width:1"/>' + b
+figs['f3'] = figure(s, 'Time runs left to right on each process&#39;s line; W(x)a means &quot;write a into x&quot; and R(x)b means &quot;read x and get b.&quot; In (a) both readers saw b first, so the single order &quot;b, then a&quot; explains everything, even though a was written earlier in real time. In (b) the readers disagree about the order of the two writes, and no single order can satisfy both.',
+                    'Two timeline diagrams with four processes. In (a), P1 writes a, P2 writes b, and both P3 and P4 read b then a: sequentially consistent. In (b), P3 reads b then a while P4 reads a then b: not sequentially consistent.', '0 0 600 210')
+
+# ---------- Figure 4: causal consistency ----------
+s = '<defs>' + marker('c7f4a', 'var(--ds)') + '</defs>'
+rowsA = [('P1', [(0.15, 'W(x)a', 0)]), ('P2', [(0.35, 'R(x)a', 0), (0.62, 'W(x)b', 0)]), ('P3', [(0.72, 'R(x)b', 1), (0.95, 'R(x)a', 1)]), ('P4', [(0.72, 'R(x)a', 1), (0.95, 'R(x)b', 1)])]
+a, pa = timeline(10, 18, 280, rowsA, '(a)', '✗ violates causal consistency', False, extra='W(x)a → W(x)b, but P3 sees b first')
+(x1, y1), (x2, y2) = pa[(0, 0)], pa[(1, 0)]
+a += arrow(x1 + 4, y1 + 6, x2 - 3, y2 - 22, 'c7f4a', 'var(--ds)', 1.5, '4 3')
+rowsB = [('P1', [(0.12, 'W(x)a', 0), (0.55, 'W(x)c', 0)]), ('P2', [(0.3, 'R(x)a', 0), (0.62, 'W(x)b', 0)]), ('P3', [(0.25, 'R(x)a', 1), (0.6, 'R(x)c', 1), (0.92, 'R(x)b', 1)]), ('P4', [(0.25, 'R(x)a', 1), (0.6, 'R(x)b', 1), (0.92, 'R(x)c', 1)])]
+b, pb = timeline(320, 18, 280, rowsB, '(b)', '✓ causal, ✗ not sequential', True, extra='b and c are concurrent: any order')
+(x1, y1), (x2, y2) = pb[(0, 0)], pb[(1, 0)]
+b += arrow(x1 + 4, y1 + 6, x2 - 3, y2 - 22, 'c7f4a', 'var(--ds)', 1.5, '4 3')
+s += a + f'<line x1="305" y1="8" x2="305" y2="200" style="stroke:var(--rule);stroke-width:1"/>' + b
+figs['f4'] = figure(s, 'The dashed arrow is the dependency: P2 read a before writing, so its write might depend on a. (a) Everyone must therefore see a before b, and P3 doesn&#39;t. (b) Here P2&#39;s write b and P1&#39;s write c are concurrent (neither process saw the other&#39;s value first), so P3 and P4 may order them differently. Both still see a first, so it is causally consistent; it is not sequentially consistent, because they disagree on b and c.',
+                    'Two four-process timelines. In (a), P2 reads a and then writes b; P3 reads b then a, which violates causal consistency. In (b), P1 writes a then c, P2 reads a then writes b; P3 reads a, c, b and P4 reads a, b, c, which is causally but not sequentially consistent.', '0 0 600 210')
+
+# ---------- Figure 5: monotonic reads ----------
+s = '<defs>' + marker('c7f5a', 'var(--muted)') + '</defs>'
+rowsA = [('L1', [(0.15, 'W₁(x₁)', 0), (0.45, 'R₁(x₁)', 1)]), ('L2', [(0.55, 'W₂(x₁;x₂)', 0), (0.88, 'R₁(x₂)', 1)])]
+a, pa = timeline(10, 18, 280, rowsA, '(a) monotonic reads holds', '✓ x₂ includes x₁', True, gap=56, extra='the client never goes back in time')
+(x1, y1), (x2, y2) = pa[(0, 0)], pa[(1, 0)]
+a += arrow(x1 + 6, y1 + 7, x2 - 30, y2 - 22, 'c7f5a', 'var(--muted)', 1.3, '4 3')
+a += f'<text x="{f(x1 - 6)}" y="{f((y1 + y2) / 2 + 16)}" text-anchor="middle" style="{TXT}">x₁ propagates</text>'
+rowsB = [('L1', [(0.15, 'W₁(x₁)', 0), (0.45, 'R₁(x₁)', 1)]), ('L2', [(0.55, 'W₂(x₁|x₂)', 0), (0.88, 'R₁(x₂)', 1)])]
+b, _ = timeline(320, 18, 280, rowsB, '(b) monotonic reads broken', '✗ x₂ was made without x₁', False, gap=56, extra='the client&#39;s second read misses x₁')
+s += a + f'<line x1="305" y1="8" x2="305" y2="192" style="stroke:var(--rule);stroke-width:1"/>' + b
+figs['f5'] = figure(s, 'Client-centric notation. Each line is a replica (L1, L2), and the red operations are one client&#39;s. W₂(x₁;x₂) means version x₂ was produced at L2 <em>after</em> x₁&#39;s writes arrived there, so x₂ includes them; W₂(x₁|x₂) means x₂ was produced concurrently, without them. The client read x₁ at L1, then moved to L2. In (a) what it reads there includes what it already saw. In (b) it doesn&#39;t: its view went backwards.',
+                    'Two diagrams with replicas L1 and L2. In (a), the client reads x1 at L1, x1 propagates to L2, and the client then reads x2 at L2, which includes x1: monotonic reads holds. In (b), x2 at L2 was produced without x1, so the client&#39;s second read misses data it already saw.', '0 0 600 196')
+
+# ---------- Figure 6: server-initiated replication thresholds ----------
+s = ''
+x0, x1, y = 30, 570, 90
+D, Rr = 200, 400
+s += f'<rect x="{x0}" y="{y - 14}" width="{D - x0}" height="28" rx="4" style="fill:var(--raise);stroke:var(--rule)"/>'
+s += f'<rect x="{D}" y="{y - 14}" width="{Rr - D}" height="28" style="fill:var(--surface);stroke:var(--rule)"/>'
+s += f'<rect x="{Rr}" y="{y - 14}" width="{x1 - Rr}" height="28" rx="4" style="fill:var(--ds-soft);stroke:var(--ds)"/>'
+for xx, lab in [(D, 'deletion threshold D'), (Rr, 'replication threshold R')]:
+    s += f'<line x1="{xx}" y1="{y - 24}" x2="{xx}" y2="{y + 24}" style="stroke:var(--ink);stroke-width:2"/><text x="{xx}" y="{y - 30}" text-anchor="middle" style="{INKB}">{lab}</text>'
+s += f'<text x="{(x0 + D) / 2}" y="{y + 5}" text-anchor="middle" style="{INK}">few requests</text>'
+s += f'<text x="{(D + Rr) / 2}" y="{y + 5}" text-anchor="middle" style="{INK}">moderate</text>'
+s += f'<text x="{(Rr + x1) / 2}" y="{y + 5}" text-anchor="middle" style="{INK}">many requests</text>'
+s += f'<text x="{(x0 + D) / 2}" y="{y + 44}" text-anchor="middle" style="{ACC}">drop the copy here</text><text x="{(x0 + D) / 2}" y="{y + 61}" text-anchor="middle" style="{TXT}">(never the last copy)</text>'
+s += f'<text x="{(D + Rr) / 2}" y="{y + 44}" text-anchor="middle" style="{ACC}">migrate it</text><text x="{(D + Rr) / 2}" y="{y + 61}" text-anchor="middle" style="{TXT}">(toward the requesters)</text>'
+s += f'<text x="{(Rr + x1) / 2}" y="{y + 44}" text-anchor="middle" style="{ACC}">add a copy near the</text><text x="{(Rr + x1) / 2}" y="{y + 61}" text-anchor="middle" style="{ACC}">clients asking for it</text>'
+s += f'<text x="300" y="20" text-anchor="middle" style="{TXT}">requests for file F at server S, counted per region of clients</text>'
+figs['f6'] = figure(s, 'Server-initiated replication. Each server counts the requests it gets for each file and where they come from. Counts are aggregated by the server closest to the requesting clients. Too few, and the copy isn&#39;t worth keeping; a lot, and it pays to add a copy there. In between, the slides say to migrate the file toward the requesters.',
+                    'A horizontal scale of request counts split by a deletion threshold and a replication threshold. Below the deletion threshold, drop the copy unless it is the last; between the thresholds, migrate it; above the replication threshold, add a copy near the requesting clients.', '0 0 600 166')
+
+# ---------- Figure 7: primary-backup (remote-write) ----------
+s = '<defs>' + marker('c7f7a', 'var(--ds)') + marker('c7f7b', 'var(--muted)') + '</defs>'
+s += box(10, 30, 96, 44, [('Client 1', INKB), ('writes x', TXT)])
+s += box(10, 186, 96, 44, [('Client 2', INKB), ('reads x', TXT)])
+s += box(170, 30, 112, 44, [('Backup B1', INKB)])
+s += box(400, 108, 120, 44, [('Primary for x', INKB)], 'acc')
+s += box(170, 186, 112, 44, [('Backup B2', INKB)])
+s += arrow(108, 52, 166, 52, 'c7f7a'); s += badge(137, 40, 1)
+s += arrow(284, 52, 398, 118, 'c7f7a'); s += badge(340, 72, 2)
+s += arrow(400, 132, 286, 62, 'c7f7a', 'var(--ds)', 1.6, None, curve=-26); s += badge(330, 120, 3)
+s += arrow(400, 142, 286, 198, 'c7f7a', 'var(--ds)', 1.6); s += badge(340, 160, 3)
+s += arrow(286, 214, 412, 154, 'c7f7b', 'var(--muted)', 1.3, '4 3', curve=24); s += badge(370, 206, 4, 'var(--muted)')
+s += arrow(296, 38, 410, 104, 'c7f7b', 'var(--muted)', 1.3, '4 3', curve=-30); s += badge(372, 50, 4, 'var(--muted)')
+s += arrow(166, 64, 108, 64, 'c7f7b', 'var(--muted)', 1.6, '4 3'); s += badge(137, 78, 5, 'var(--muted)')
+s += arrow(108, 208, 166, 208, 'c7f7a', 'var(--ds)', 1.4); s += arrow(166, 220, 108, 220, 'c7f7b', 'var(--muted)', 1.2, '4 3')
+s += f'<text x="137" y="244" text-anchor="middle" style="{TXT}">read: local copy</text>'
+legend = ['1 write request', '2 forward to primary', '3 tell backups to update', '4 backups confirm', '5 write completed']
+for i, t in enumerate(legend):
+    s += f'<text x="440" y="{186 + i * 16}" style="{TXT}">{t}</text>'
+figs['f7'] = figure(s, 'Remote-write (primary-backup), numbered as in the book. Every write for x goes to x&#39;s primary, wherever the client connected (1, 2). The primary updates the backups (3) and waits until they all confirm (4) before the write counts as done (5). Reads are served by whichever copy is nearest. One primary orders all writes, so every copy applies them in the same order.',
+                    'Client 1 sends a write to backup B1, which forwards it to the primary. The primary sends the update to B1 and B2, waits for both to confirm, and then B1 tells the client the write is complete. Client 2 reads x from its local backup.', '0 0 600 260')
+
+# ---------- Figure 8: quorums ----------
+def grid(ox, oy, title, sub, readset, wsets, ok):
+    title = title.replace('N_R', 'N<tspan baseline-shift="sub" font-size="10">R</tspan>').replace('N_W', 'N<tspan baseline-shift="sub" font-size="10">W</tspan>')
+    o = f'<text x="{ox + 90}" y="{oy}" text-anchor="middle" style="{INKB}">{title}</text>'
+    o += f'<text x="{ox + 90}" y="{oy + 17}" text-anchor="middle" style="{TXT}">{sub}</text>'
+    L = 'ABCDEFGHIJKL'
+    for i, c in enumerate(L):
+        cx = ox + 22 + (i % 4) * 46; cy = oy + 46 + (i // 4) * 46
+        fill = 'var(--surface)'
+        if wsets and c in wsets[0]: fill = 'var(--ds-soft)'
+        if len(wsets) > 1 and c in wsets[1]: fill = 'var(--raise)'
+        stroke = 'var(--ds)' if wsets and c in wsets[0] else ('var(--body)' if len(wsets) > 1 and c in wsets[1] else 'var(--rule)')
+        o += f'<circle cx="{cx}" cy="{cy}" r="17" style="fill:{fill};stroke:{stroke};stroke-width:1.4{";stroke-dasharray:3 2" if len(wsets) > 1 and c in wsets[1] else ""}"/>'
+        if c in readset:
+            o += f'<circle cx="{cx}" cy="{cy}" r="21" style="stroke:var(--ink);stroke-width:2"/>'
+        o += f'<text x="{cx}" y="{cy + 4.5}" text-anchor="middle" style="{INKB}">{c}</text>'
+    o += f'<text x="{ox + 90}" y="{oy + 190}" text-anchor="middle" style="{GOOD if ok[0] else BAD}">{ok[1]}</text>'
+    return o
+s = grid(10, 18, '(a) N_R = 3, N_W = 10', 'correct', 'GKL', ['ABCDEFGHIJ'], (True, '✓ every read meets every write'))
+s += grid(210, 18, '(b) N_R = 7, N_W = 6', 'write–write conflict', '', ['ABCDEF', 'GHIJKL'], (False, '✗ two writes, no overlap'))
+s += grid(410, 18, '(c) N_R = 1, N_W = 12', 'read one, write all', 'F', ['ABCDEFGHIJKL'], (True, '✓ but one crash stops writes'))
+s += f'<circle cx="40" cy="238" r="9" style="fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.4"/><text x="56" y="242.5" style="{INK}">a write quorum</text>'
+s += f'<circle cx="190" cy="238" r="9" style="fill:var(--raise);stroke:var(--body);stroke-width:1.4;stroke-dasharray:3 2"/><text x="206" y="242.5" style="{INK}">a second, concurrent write quorum</text>'
+s += f'<circle cx="460" cy="238" r="11" style="stroke:var(--ink);stroke-width:2"/><text x="478" y="242.5" style="{INK}">a read quorum</text>'
+figs['f8'] = figure(s, 'Gifford&#39;s quorums with N = 12 replicas, the book&#39;s three cases. (a) Any 3 replicas you read must include at least one of the 10 that took the last write, because 3 + 10 &gt; 12: even if you happen to pick K and L, the third one (here G) is up to date. (b) Reads are still safe (7 + 6 &gt; 12), but two writes can each collect 6 replicas with no replica in common, so neither knows about the other. (c) Reads are as cheap as possible; every write needs all 12 replicas up.',
+                    'Three grids of 12 replicas labeled A to L. In (a), a write quorum of 10 and a read quorum of 3 that overlaps it. In (b), two write quorums of 6, A to F and G to L, that do not overlap. In (c), a read quorum of one replica and a write quorum of all 12.', '0 0 600 252')
+
+
+# ---------- Figure 9: how tricky can it get (sequential vs linearizable) ----------
+s = ''
+def shaded_timeline(x0, y0, w, rows, title, verdict, ok, extra):
+    out = f'<text x="{f(x0)}" y="{f(y0)}" style="{INKB}">{title}</text>'
+    lx = x0 + 28; rx = x0 + w - 6
+    for r, (lab, ops) in enumerate(rows):
+        yy = y0 + 34 + r * 44
+        out += f'<text x="{f(x0)}" y="{f(yy + 4.5)}" style="{INKB}">{lab}</text>'
+        out += f'<line x1="{f(lx)}" y1="{f(yy)}" x2="{f(rx)}" y2="{f(yy)}" style="stroke:var(--rule);stroke-width:1.5"/>'
+        for (a, b, t, acc) in ops:
+            xa = lx + a * (rx - lx); xb = lx + b * (rx - lx)
+            if b > a:
+                out += f'<rect x="{f(xa)}" y="{f(yy - 22)}" width="{f(xb - xa)}" height="18" rx="3" style="fill:var(--raise);stroke:var(--rule)"/>'
+            out += f'<text x="{f((xa + xb) / 2)}" y="{f(yy - 9)}" text-anchor="middle" style="{MONOA if acc else MONO}">{t}</text>'
+    vy = y0 + 34 + len(rows) * 44
+    out += f'<text x="{f(x0)}" y="{f(vy)}" style="{GOOD if ok else BAD}">{verdict}</text>'
+    out += f'<text x="{f(x0)}" y="{f(vy + 17)}" style="{TXT}">{extra}</text>'
+    return out
+rowsA = [('P1', [(0.1, 0.1, 'W(x)a', 0), (0.45, 0.45, 'W(y)a', 0), (0.85, 0.85, 'R(x)a', 1)]), ('P2', [(0.22, 0.22, 'W(y)b', 0), (0.55, 0.55, 'W(x)b', 0), (0.85, 0.85, 'R(y)b', 1)])]
+s += shaded_timeline(10, 18, 280, rowsA, '(a) each process looks fine…', '✗ not sequentially consistent', False, 'no single order gives x = a and y = b')
+rowsB = [('P1', [(0.02, 0.24, 'W(x)a', 0), (0.5, 0.72, 'W(y)a', 0), (0.88, 0.88, 'R(x)b', 1)]), ('P2', [(0.12, 0.34, 'W(y)b', 0), (0.4, 0.62, 'W(x)b', 0), (0.88, 0.88, 'R(y)a', 1)])]
+s += f'<line x1="305" y1="8" x2="305" y2="160" style="stroke:var(--rule);stroke-width:1"/>'
+s += shaded_timeline(320, 18, 280, rowsB, '(b) linearizable: boxes are run times', '✓ only one result is possible', True, '4 orders, all end x = b, y = a')
+figs['f9'] = figure(s, 'The slides&#39; &quot;how tricky can it get?&quot; example; both reads happen after all four writes. (a) Each process reads back its own last write, which looks fine, but no single order of the four writes ends with x = a <em>and</em> y = b, so this history is not sequentially consistent. (b) With linearizability each write takes effect somewhere inside its box. W(x)a finishes before W(x)b starts and W(y)b finishes before W(y)a starts, which leaves four possible orders and one result. (The slides note that Fig. 7.7 in book version 4.03 has a bug here; this schedule is the corrected one.)',
+                    'Two timelines. In (a), P1 writes a to x then a to y and reads x as a; P2 writes b to y then b to x and reads y as b: not sequentially consistent. In (b), each write has a time interval; W(x)a ends before W(x)b begins and W(y)b ends before W(y)a begins, so the only result is x = b and y = a.', '0 0 600 170')
+
+# ---------- Figure 10: the refueling conit ----------
+def replica(ox, name, vals, ops, vc, od, nd):
+    o = f'<text x="{ox}" y="18" style="{INKB}">Replica {name}</text>'
+    o += f'<rect x="{ox}" y="26" width="270" height="150" rx="8" style="fill:var(--surface);stroke:var(--rule);stroke-width:1.2"/>'
+    o += f'<rect x="{ox + 12}" y="36" width="246" height="26" rx="5" style="fill:var(--ds-soft);stroke:var(--ds);stroke-dasharray:4 3"/>'
+    o += f'<text x="{ox + 135}" y="53.5" text-anchor="middle" style="{MONO}">conit: {vals}</text>'
+    for i, (ts, op, res, perm) in enumerate(ops):
+        y = 76 + i * 24
+        st = 'fill:var(--raise);stroke:var(--body)' if perm else 'fill:var(--surface);stroke:var(--rule)'
+        o += f'<rect x="{ox + 12}" y="{y}" width="160" height="20" rx="3" style="{st};stroke-width:1"/>'
+        o += f'<text x="{ox + 20}" y="{y + 14}" style="{MONO}">{ts} {op}</text>'
+        o += f'<text x="{ox + 180}" y="{y + 14}" style="{TXT}">{res}</text>'
+    o += f'<text x="{ox}" y="196" style="{INK}">vector clock {vc}</text>'
+    o += f'<text x="{ox}" y="214" style="{INK}">order deviation {od}</text>'
+    o += f'<text x="{ox}" y="232" style="{ACC}">numerical deviation {nd}</text>'
+    return o
+s = replica(10, 'A', 'g=95 p=78 d=558', [('⟨5,B⟩', 'g += 45', '→ g=45', 1), ('⟨8,A⟩', 'g += 50', '→ g=95', 0), ('⟨9,A⟩', 'p += 78', '→ p=78', 0), ('⟨10,A⟩', 'd += 558', '→ d=558', 0)], '(11, 5)', '3', '(2, 482)')
+s += replica(320, 'B', 'g=45 p=70 d=412', [('⟨5,B⟩', 'g += 45', '→ g=45', 1), ('⟨6,B⟩', 'p += 70', '→ p=70', 1), ('⟨7,B⟩', 'd += 412', '→ d=412', 0)], '(0, 8)', '1', '(3, 686)')
+figs['f10'] = figure(s, 'The slides&#39; conit: one car&#39;s refueling log, with g = gallons added, p = price paid, d = distance driven. ⟨8,A⟩ means &quot;the update made at replica A at A&#39;s time 8.&quot; Shaded updates are permanent (committed, can&#39;t be rolled back); white ones are tentative. A&#39;s vector clock (11, 5) says A&#39;s own time is 11 and it has seen B&#39;s updates up to time 5. A holds three tentative updates (order deviation 3) and is missing B&#39;s two updates ⟨6,B⟩ and ⟨7,B⟩, worth 70 + 412 = 482 (numerical deviation (2, 482)). B is missing A&#39;s three, worth 50 + 78 + 558 = 686.',
+                    'Two replicas of a conit with g, p and d. Replica A has applied B update 5 (permanent) and its own updates 8, 9 and 10 (tentative); vector clock (11, 5), order deviation 3, numerical deviation (2, 482). Replica B has applied its updates 5 and 6 (permanent) and 7 (tentative); vector clock (0, 8), order deviation 1, numerical deviation (3, 686).', '0 0 600 240')
+
+# ---------- Figure 11: replicated invocations ----------
+s = '<defs>' + marker('c7f11a', 'var(--ds)') + marker('c7f11b', 'var(--muted)') + '</defs>'
+def group(ox, oy, label, names, coord=None):
+    o = f'<rect x="{ox}" y="{oy}" width="90" height="150" rx="10" style="fill:var(--raise);stroke:var(--rule)"/>'
+    o += f'<text x="{ox + 45}" y="{oy - 8}" text-anchor="middle" style="{INKB}">{label}</text>'
+    for i, n in enumerate(names):
+        k = 'acc' if coord == i else 'plain'
+        o += box(ox + 12, oy + 12 + i * 46, 66, 34, [(n, INKB)], k, 6)
+    return o
+s += f'<text x="140" y="16" text-anchor="middle" style="{INKB}">(a) every replica of A calls B</text>'
+s += group(20, 52, 'object A', ['A1', 'A2', 'A3']) + group(170, 52, 'object B', ['B1', 'B2', 'B3'])
+for i in range(3):
+    for j in range(3):
+        s += arrow(98, 81 + i * 46, 180, 81 + j * 46, 'c7f11a', 'var(--ds)', 1.1)
+s += f'<text x="140" y="228" text-anchor="middle" style="{BAD}">B runs the call 3 times</text>'
+s += f'<line x1="300" y1="8" x2="300" y2="234" style="stroke:var(--rule);stroke-width:1"/>'
+s += f'<text x="455" y="16" text-anchor="middle" style="{INKB}">(b) one coordinator per group</text>'
+s += group(330, 52, 'object A', ['A1', 'A2', 'A3'], 0) + group(490, 52, 'object B', ['B1', 'B2', 'B3'], 0)
+s += arrow(408, 74, 500, 74, 'c7f11a', 'var(--ds)', 2)
+s += arrow(500, 90, 408, 90, 'c7f11b', 'var(--muted)', 1.4, '4 3')
+s += f'<text x="455" y="66" text-anchor="middle" style="{TXT}">call</text><text x="455" y="106" text-anchor="middle" style="{TXT}">reply</text>'
+s += f'<text x="455" y="228" text-anchor="middle" style="{GOOD}">B runs it once; replies reach all of A</text>'
+figs['f11'] = figure(s, 'Replicated objects calling replicated objects. (a) If every replica of A forwards its call, B&#39;s replicas run the same operation three times (bad for &quot;add 10&quot;). (b) Each group&#39;s coordinator (shaded) forwards one call and one reply; the other replicas of A get the reply from their coordinator, and B&#39;s coordinator passes the request on within its own group.',
+                    'Left: three replicas of object A each send the call to all three replicas of object B, so B runs it three times. Right: only A1, the coordinator of A, sends the call to B1, the coordinator of B, and the reply comes back the same way.', '0 0 600 240')
+
+with open('ch7-figs.out', 'w') as fh:
+    for k, v in figs.items():
+        assert '\n' not in v
+        fh.write(f'{k}\t{v}\n')
+print('wrote', len(figs), 'figures')

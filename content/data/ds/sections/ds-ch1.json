@@ -1,0 +1,1128 @@
+{
+ "id": "ds-ch1",
+ "week": 1,
+ "mark": "Ch 1",
+ "title": "Introduction",
+ "subtitle": "What a distributed system is, what it is trying to achieve, and the eight false assumptions",
+ "dates": "Lecture Wed 9/23",
+ "book": "Book 1.1–1.4 (esp. 1.2.2, 1.2.6, 1.4)",
+ "exams": [
+  "Midterm",
+  "Final"
+ ],
+ "sheet": "<p><strong>Distributed system:</strong> autonomous nodes that appear as one coherent system. <strong>Decentralized</strong> = <em>necessarily</em> spread (ownership, trust, law); <strong>distributed</strong> = <em>sufficiently</em> spread (chosen for performance, availability). Logically centralized ≠ physically centralized (<abbr title=\"Domain Name System\">DNS</abbr> root).</p>\n<p><strong>Goals:</strong> resource sharing · distribution transparency · openness · scalability (plus dependability and security).</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Transparency</th>\n<th>Hides</th>\n</tr>\n</thead><tbody><tr>\n<td>Access</td>\n<td>data representation, how accessed</td>\n</tr>\n<tr>\n<td>Location</td>\n<td>where</td>\n</tr>\n<tr>\n<td>Relocation</td>\n<td>moved <em>by the system</em> while in use</td>\n</tr>\n<tr>\n<td>Migration</td>\n<td>object moves <em>itself</em> (mobile)</td>\n</tr>\n<tr>\n<td>Replication</td>\n<td>multiple copies</td>\n</tr>\n<tr>\n<td>Concurrency</td>\n<td>shared by others at the same time</td>\n</tr>\n<tr>\n<td>Failure</td>\n<td>failure and recovery</td>\n</tr>\n</tbody></table></div>\n<p>Full transparency is impossible: latency, slow vs dead indistinguishable, can&#39;t know whether a crashed server did the op; costs performance.</p>\n<p><strong>Openness:</strong> well-defined interfaces, interoperability, portability, extensibility. Policy (what) vs mechanism (how); strict separation means many knobs.</p>\n<p><strong>Dependability:</strong> availability (ready now), reliability (continuous over time), safety, maintainability. <span class=\"tex\">A = \\frac{MTTF}{MTTF+MTTR}</span>, <abbr title=\"mean time between failures\">MTBF</abbr> = <abbr title=\"mean time to failure\">MTTF</abbr> + <abbr title=\"mean time to repair\">MTTR</abbr>. <strong>Fault → error → failure</strong> (sloppy programmer → bug → crash). Fault prevention / tolerance / removal / forecasting.</p>\n<p><strong>Security:</strong> confidentiality, integrity; authentication (who are you), authorization (may you), trust. Symmetric <span class=\"tex\">D_K(E_K(m))=m</span>; asymmetric <span class=\"tex\">PK</span>/<span class=\"tex\">SK</span>; hash <span class=\"tex\">H</span>; signature <span class=\"tex\">SK_A(H(m))</span>, verified with <span class=\"tex\">PK_A</span>.</p>\n<p><strong>Scalability:</strong> size, geographical, administrative. Queue: <span class=\"tex\">U=\\lambda/\\mu</span>, <span class=\"tex\">\\bar N=\\frac{U}{1-U}</span>, <span class=\"tex\">X=U\\mu</span>, <span class=\"tex\">R=\\frac{S}{1-U}</span>, <span class=\"tex\">S=1/\\mu</span>, <span class=\"tex\">p_k=(1-U)U^k</span>. Techniques: hide latency (async), partition/distribute, replicate/cache → inconsistency.</p>\n<p><strong>Types:</strong> cluster (homogeneous <abbr title=\"local area network\">LAN</abbr>), grid (fabric, connectivity, resource, collective, application), cloud; transactions <abbr title=\"atomicity, consistency, isolation, durability\">ACID</abbr>, <abbr title=\"transaction processing\">TP</abbr> monitor, <abbr title=\"remote procedure call\">RPC</abbr> vs <abbr title=\"message-oriented middleware\">MOM</abbr>; pervasive: ubiquitous, mobile, sensor nets.</p>\n<p><strong>8 fallacies:</strong> network reliable · secure · homogeneous · topology fixed · latency 0 · bandwidth ∞ · transport cost 0 · one admin.</p>\n",
+ "overview": "<p>A distributed system is many programs on many computers working together so that, from the outside, they look like <strong>one system</strong>. The hard part is that the pieces fail separately. One machine can crash while the rest keep running (<strong>partial failure</strong>), messages can be slow or lost, and nobody has a perfect view of what everybody else is doing.</p>\n<p>The chapter gives you four <strong>design goals</strong>: share resources, hide the distribution (<strong>transparency</strong>), be <strong>open</strong> to other systems, and <strong>scale</strong>. It adds two more ideas: <strong>dependability</strong> (keeps working) and <strong>security</strong> (only the right people get in). It ends with eight assumptions everyone makes about networks that are all false. Most of the rest of the course is about living without those assumptions.</p>\n",
+ "pitfalls": "<ul>\n<li>Swapping <strong>relocation</strong> and <strong>migration</strong>. Relocation: the system moves it. Migration: it moves itself.</li>\n<li>Swapping <strong>availability</strong> and <strong>reliability</strong>. Availability is a point-in-time probability; reliability is uninterrupted operation over an interval.</li>\n<li>Writing &quot;a centralized system can&#39;t scale&quot; on an exam without the logically-vs-physically qualifier.</li>\n<li>Treating <strong>error</strong> and <strong>fault</strong> as the same thing. The fault is the cause; the error is the bad state it creates; the failure is what the user sees.</li>\n<li>Using <span class=\"tex\">R = 1/(1-U)</span>. That&#39;s <span class=\"tex\">R/S</span>. Response time is <span class=\"tex\">R = S/(1-U)</span>, in time units.</li>\n<li>Claiming a timeout <em>detects</em> a crash. It only detects &quot;no reply yet.&quot;</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Operating systems:</strong> middleware plays the role for a distributed system that the <abbr title=\"operating system\">OS</abbr> (operating system) plays for one machine: it hides hardware differences and offers uniform abstractions. Queueing at a server is the same idea as <abbr title=\"central processing unit\">CPU</abbr> (central processing unit) scheduling queues.</li>\n<li><strong>Math 270:</strong> <span class=\"tex\">p_k = (1-U)U^k</span> is a geometric distribution (the failures-before-first-success version, starting at 0). Reliability <span class=\"tex\">R(t)</span> and <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) are expected-value ideas. An exponential time to failure with rate <span class=\"tex\">\\lambda</span> has <abbr title=\"mean time to failure\">MTTF</abbr> <span class=\"tex\">= 1/\\lambda</span>.</li>\n<li><strong>Labs:</strong> Lab 0&#39;s kill / pause / disconnect exercises are the fallacies and partial failure in miniature. Lab 1&#39;s benchmark and the performance report are the queueing model in practice: throughput levels off and latency climbs as load rises.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-what-counts-as-a-distributed-system",
+   "l": 2,
+   "h": "What counts as a distributed system",
+   "t": "What counts as a distributed system"
+  },
+  {
+   "id": "t-design-goal-1-sharing-resources",
+   "l": 2,
+   "h": "Design goal 1: sharing resources",
+   "t": "Design goal 1: sharing resources"
+  },
+  {
+   "id": "t-design-goal-2-distribution-transparency",
+   "l": 2,
+   "h": "Design goal 2: distribution transparency",
+   "t": "Design goal 2: distribution transparency"
+  },
+  {
+   "id": "t-full-transparency-is-not-the-goal",
+   "l": 3,
+   "h": "Full transparency is not the goal",
+   "t": "Full transparency is not the goal"
+  },
+  {
+   "id": "t-design-goal-3-openness",
+   "l": 2,
+   "h": "Design goal 3: openness",
+   "t": "Design goal 3: openness"
+  },
+  {
+   "id": "t-policy-vs-mechanism",
+   "l": 3,
+   "h": "Policy vs mechanism",
+   "t": "Policy vs mechanism"
+  },
+  {
+   "id": "t-dependability",
+   "l": 2,
+   "h": "Dependability",
+   "t": "Dependability"
+  },
+  {
+   "id": "t-fault-error-failure",
+   "l": 3,
+   "h": "Fault, error, failure",
+   "t": "Fault, error, failure"
+  },
+  {
+   "id": "t-security-preview-of-ch-9",
+   "l": 2,
+   "h": "Security (preview of Ch 9)",
+   "t": "Security (preview of Ch 9)"
+  },
+  {
+   "id": "t-design-goal-4-scalability",
+   "l": 2,
+   "h": "Design goal 4: scalability",
+   "t": "Design goal 4: scalability"
+  },
+  {
+   "id": "t-a-centralized-service-as-a-queue",
+   "l": 3,
+   "h": "A centralized service as a queue",
+   "t": "A centralized service as a queue"
+  },
+  {
+   "id": "t-geographical-and-administrative-problems",
+   "l": 3,
+   "h": "Geographical and administrative problems",
+   "t": "Geographical and administrative problems"
+  },
+  {
+   "id": "t-techniques-for-scaling",
+   "l": 3,
+   "h": "Techniques for scaling",
+   "t": "Techniques for scaling"
+  },
+  {
+   "id": "t-a-simple-classification",
+   "l": 2,
+   "h": "A simple classification",
+   "t": "A simple classification"
+  },
+  {
+   "id": "t-the-eight-fallacies",
+   "l": 2,
+   "h": "The eight fallacies",
+   "t": "The eight fallacies"
+  }
+ ],
+ "body": "<h2 id=\"t-what-counts-as-a-distributed-system\">What counts as a distributed system</h2>\n<p>The textbook&#39;s classic definition: <em>a collection of autonomous computing elements that appears to its users as a single coherent system.</em> Two parts matter. The nodes are <strong>autonomous</strong>: each has its own clock and its own failures, and there is no shared memory. And they must <strong>appear as one</strong>, which is where all the hard problems come from.</p>\n<p>The 4th edition sharpens this with two words that sound alike:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Processes and resources are spread across computers…</th>\n<th>Why</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Decentralized</strong></td>\n<td><em>necessarily</em></td>\n<td>They <em>have</em> to be: data owned by different organizations, trust boundaries, law (e.g., federated learning, blockchains)</td>\n</tr>\n<tr>\n<td><strong>Distributed</strong></td>\n<td><em>sufficiently</em></td>\n<td>We <em>choose</em> to spread them to meet a goal: performance, availability, scale (e.g., a replicated web service)</td>\n</tr>\n</tbody></table></div>\n<p>There are also two ways to end up with one: the <strong>integrative view</strong> (connect existing networked systems into a larger one) and the <strong>expansive view</strong> (extend an existing system with more computers).</p>\n<aside class=\"call call-key\"><div class=\"call-label\">Logically vs physically centralized</div><p>&quot;Centralized doesn&#39;t scale&quot; and &quot;centralized means a single point of failure&quot; are both <strong>misconceptions</strong>. The root of <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) is <em>logically</em> centralized (one root of the name tree) but <em>physically</em> massively distributed (hundreds of anycast servers) and run by several organizations. A single point of failure is also often <em>easier</em> to manage and harden than many.</p>\n</aside>\n\n\n\n<p>The book looks at distributed systems from eight <strong>perspectives</strong>, and the lectures follow them in order: architecture (Ch 2), processes (Ch 3), communication (Ch 4), coordination (Ch 5), naming (Ch 6), consistency and replication (Ch 7), fault tolerance (Ch 8), security (Ch 9).</p>\n<h2 id=\"t-design-goal-1-sharing-resources\">Design goal 1: sharing resources</h2>\n<p>The point of connecting computers is to share things: storage (cloud drives), streaming (peer-assisted), mail (outsourced email), web hosting (content delivery networks). John Gage&#39;s line, &quot;the network is the computer,&quot; sums it up.</p>\n<h2 id=\"t-design-goal-2-distribution-transparency\">Design goal 2: distribution transparency</h2>\n<p><strong>Transparency</strong> means hiding the fact that processes and resources are spread across computers, possibly far apart. It&#39;s usually done by <strong>middleware</strong>, a layer between applications and the operating system.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Transparency</th>\n<th>Hides…</th>\n<th>Example</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Access</strong></td>\n<td>differences in data representation and <em>how</em> a resource is accessed</td>\n<td>Same <abbr title=\"application programming interface\">API</abbr> (application programming interface) for a local and a remote file; little- vs big-endian handled for you</td>\n</tr>\n<tr>\n<td><strong>Location</strong></td>\n<td><em>where</em> a resource is</td>\n<td>A <abbr title=\"uniform resource locator\">URL</abbr> (uniform resource locator) like <code>www.example.com/index.html</code> says nothing about which machine serves it</td>\n</tr>\n<tr>\n<td><strong>Relocation</strong></td>\n<td>that a resource is <em>moved by the system</em> while in use</td>\n<td>A cloud provider live-migrates your <abbr title=\"virtual machine\">VM</abbr> (virtual machine); your connections survive</td>\n</tr>\n<tr>\n<td><strong>Migration</strong></td>\n<td>that a resource <em>moves by itself</em> and the system keeps up</td>\n<td>A phone moves between cell towers during a call</td>\n</tr>\n<tr>\n<td><strong>Replication</strong></td>\n<td>that there are several copies</td>\n<td>You read from whichever replica; you don&#39;t know there are three</td>\n</tr>\n<tr>\n<td><strong>Concurrency</strong></td>\n<td>that others share the resource at the same time</td>\n<td>Two users update the same table; locking keeps it consistent</td>\n</tr>\n<tr>\n<td><strong>Failure</strong></td>\n<td>the failure and recovery of a resource</td>\n<td>A retry transparently goes to a backup server</td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-warn\"><div class=\"call-label\">Relocation vs migration</div><p>This pair is the one exams test. <strong>Relocation</strong>: the <em>system</em> moves the object while it is being used (the object is passive). <strong>Migration</strong>: the <em>object itself</em> moves (a mobile user or mobile code) and the system accommodates it.</p>\n</aside>\n<aside class=\"call call-note\"><div class=\"call-label\">Quiz 1&#39;s matching examples</div><p>Quiz 1 matched each kind of transparency to a real example. The graded answers:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Transparency</th>\n<th>Quiz 1&#39;s example</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Access</strong></td>\n<td>SQL works on a relational database no matter how the data is stored physically on disk or in memory</td>\n</tr>\n<tr>\n<td><strong>Location</strong></td>\n<td>An <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Amazon Simple Storage Service) object&#39;s <abbr title=\"uniform resource identifier\">URI</abbr> (uniform resource identifier), <code>s3://bucket-name/object-key</code>, says nothing about where it&#39;s stored</td>\n</tr>\n<tr>\n<td><strong>Relocation</strong></td>\n<td><abbr title=\"Amazon Simple Storage Service\">S3</abbr> moves objects between storage tiers and locations depending on load</td>\n</tr>\n<tr>\n<td><strong>Migration</strong></td>\n<td>A phone call continues as you move from one cell tower to the next</td>\n</tr>\n<tr>\n<td><strong>Replication</strong></td>\n<td>A <abbr title=\"content delivery network\">CDN</abbr> (content delivery network) keeps copies of data to offload traffic and cut latency, unnoticed by users</td>\n</tr>\n<tr>\n<td><strong>Concurrency</strong></td>\n<td>Database transactions let you work as if you were the only user</td>\n</tr>\n<tr>\n<td><strong>Failure</strong></td>\n<td>A database reroutes queries to a read-only replica when the primary is down</td>\n</tr>\n</tbody></table></div>\n<p>The distractor was &quot;eventual consistency hides that a data item has several copies.&quot; It doesn&#39;t fully: with eventual consistency you <em>can</em> notice the copies, because a read may return an old value.</p>\n</aside>\n\n\n\n\n<h3 id=\"t-full-transparency-is-not-the-goal\">Full transparency is not the goal</h3>\n<p>You usually can&#39;t have full transparency, and you often shouldn&#39;t try:</p>\n<ul>\n<li><strong>Latency can&#39;t be hidden.</strong> A request to another continent takes tens of milliseconds whatever you do.</li>\n<li><strong>Failure can&#39;t be fully hidden.</strong> You <strong>cannot distinguish a slow computer from a failed one</strong>, and you can never be sure a server performed an operation before it crashed.</li>\n<li><strong>Transparency costs performance.</strong> Keeping every replica exactly up to date, or flushing every write to disk, is slow.</li>\n<li><strong>Sometimes exposing distribution helps.</strong> Location-based services, users in different time zones, or honestly telling a user &quot;the server is not responding&quot; instead of hanging.</li>\n</ul>\n<h2 id=\"t-design-goal-3-openness\">Design goal 3: openness</h2>\n<p>An <strong>open</strong> distributed system offers components that other systems can easily use or integrate, and it can itself be built from components that come from elsewhere. That means <strong>well-defined interfaces</strong> (often an interface definition language), <strong>interoperability</strong> (two implementations can work together), <strong>portability</strong> (an application runs on a different implementation unchanged) and <strong>extensibility</strong> (you can add or replace parts).</p>\n<h3 id=\"t-policy-vs-mechanism\">Policy vs mechanism</h3>\n<p>To be open, keep <strong>policy</strong> (what to do) separate from <strong>mechanism</strong> (how it can be done):</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Policy (a decision)</th>\n<th>Mechanism (the capability that allows it)</th>\n</tr>\n</thead><tbody><tr>\n<td>What consistency do we require for client-cached data?</td>\n<td>Allow caching policies to be set dynamically</td>\n</tr>\n<tr>\n<td>What may downloaded code do?</td>\n<td>Support different levels of trust for mobile code</td>\n</tr>\n<tr>\n<td>What quality of service do we adjust when bandwidth varies?</td>\n<td>Adjustable QoS parameters per data stream</td>\n</tr>\n<tr>\n<td>How much secrecy do we need?</td>\n<td>Offer several encryption algorithms</td>\n</tr>\n</tbody></table></div>\n<p>The trade-off: the stricter the separation, the more mechanisms and configuration knobs you need, and the harder management gets. Hard-coding a policy is simpler but less flexible. There is no universal right answer.</p>\n<h2 id=\"t-dependability\">Dependability</h2>\n<p>A component <strong>C depends on C*</strong> if C&#39;s correctness relies on C*&#39;s correctness. Dependability has four requirements:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Requirement</th>\n<th>Meaning</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Availability</strong></td>\n<td>Ready for use <em>right now</em> (probability it works at a given instant)</td>\n</tr>\n<tr>\n<td><strong>Reliability</strong></td>\n<td>Keeps working <em>continuously</em> over an interval</td>\n</tr>\n<tr>\n<td><strong>Safety</strong></td>\n<td>When it fails, nothing catastrophic happens</td>\n</tr>\n<tr>\n<td><strong>Maintainability</strong></td>\n<td>How easily a failed system can be repaired</td>\n</tr>\n</tbody></table></div>\n<p><strong>Reliability</strong> <span class=\"tex\">R(t)</span>: the probability that the component has worked correctly throughout <span class=\"tex\">[0, t)</span>, given it was working at time 0. Metrics:</p>\n<ul>\n<li><strong><abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure)</strong>: mean time to failure</li>\n<li><strong><abbr title=\"mean time to repair\">MTTR</abbr> (mean time to repair)</strong>: mean time to repair</li>\n<li><strong><abbr title=\"mean time between failures\">MTBF</abbr> (mean time between failures)</strong> = <abbr title=\"mean time to failure\">MTTF</abbr> + <abbr title=\"mean time to repair\">MTTR</abbr></li>\n</ul>\n<div class=\"tex-d\">A = \\frac{\\text{MTTF}}{\\text{MTBF}} = \\frac{\\text{MTTF}}{\\text{MTTF} + \\text{MTTR}}</div>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Availability is not reliability</span></div><div class=\"ex-q\"><p>A system crashes for 1 ms every hour. Another never crashes but is shut down for two weeks every August. Which is more available? Which is more reliable?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>The first is <strong>highly available</strong> (down 1 ms out of 3,600,000 ms, so availability &gt; 99.9999%) but <strong>unreliable</strong>: it never runs for more than an hour without failing. The second is <strong>reliable</strong> (it never fails unexpectedly) but <strong>less available</strong>: down 14 of 365 days, availability ≈ 96%.</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-fault-error-failure\">Fault, error, failure</h3>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Term</th>\n<th>Meaning</th>\n<th>Example (from the slides)</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Failure</strong></td>\n<td>A component doesn&#39;t live up to its specification</td>\n<td>Crashed program</td>\n</tr>\n<tr>\n<td><strong>Error</strong></td>\n<td>Part of a component&#39;s state that can lead to a failure</td>\n<td>Programming bug</td>\n</tr>\n<tr>\n<td><strong>Fault</strong></td>\n<td>The cause of an error</td>\n<td>Sloppy programmer</td>\n</tr>\n</tbody></table></div>\n<p>The chain is <strong>fault → error → failure</strong>. Ways of dealing with faults:</p>\n<ul>\n<li><strong>Fault prevention:</strong> stop faults from happening (&quot;don&#39;t hire sloppy programmers&quot;).</li>\n<li><strong>Fault tolerance:</strong> mask faults (&quot;two independent programmers build each component&quot;).</li>\n<li><strong>Fault removal:</strong> reduce how many there are, or how bad they are.</li>\n<li><strong>Fault forecasting:</strong> estimate how many there are now and will be later.</li>\n</ul>\n<p>Fault <em>tolerance</em> is the one this course cares about (Ch 8).</p>\n<h2 id=\"t-security-preview-of-ch-9\">Security (preview of Ch 9)</h2>\n<p>A distributed system that isn&#39;t secure isn&#39;t dependable either.</p>\n<ul>\n<li><strong>Confidentiality:</strong> information is disclosed only to authorized parties.</li>\n<li><strong>Integrity:</strong> changes to the system&#39;s assets happen only in authorized ways.</li>\n<li><strong>Authentication:</strong> verifying a claimed identity.</li>\n<li><strong>Authorization:</strong> does this identified entity have the right to do this?</li>\n<li><strong>Trust:</strong> one entity can be sure another will act as expected.</li>\n</ul>\n<p>Mechanisms come down to keys. <span class=\"tex\">K(\\text{data})</span> means encrypting or decrypting with key <span class=\"tex\">K</span>.</p>\n<ul>\n<li><strong>Symmetric:</strong> the same secret key encrypts and decrypts, <span class=\"tex\">\\text{data} = D_K(E_K(\\text{data}))</span>.</li>\n<li><strong>Asymmetric:</strong> a public key <span class=\"tex\">PK</span> and a private (secret) key <span class=\"tex\">SK</span>. Anyone can encrypt with <span class=\"tex\">PK</span>; only the owner decrypts with <span class=\"tex\">SK</span>.</li>\n<li><strong>Secure hash</strong> <span class=\"tex\">H(\\text{data})</span>: fixed-length output. Any change to the data gives a completely different hash, and you can&#39;t find data matching a given hash.</li>\n<li><strong>Digital signature:</strong> Alice signs by encrypting the hash with her private key, <span class=\"tex\">SK_A(H(m))</span>. Bob verifies with Alice&#39;s public key <span class=\"tex\">PK_A</span> and compares against his own <span class=\"tex\">H(m)</span>.</li>\n</ul>\n<h2 id=\"t-design-goal-4-scalability\">Design goal 4: scalability</h2>\n<p>&quot;Scalable&quot; gets used loosely. There are <strong>three</strong> kinds:</p>\n<ul>\n<li><strong>Size scalability:</strong> more users or processes. This is where most systems stop.</li>\n<li><strong>Geographical scalability:</strong> nodes far apart.</li>\n<li><strong>Administrative scalability:</strong> many independent administrative domains.</li>\n</ul>\n<p><strong>Why centralized solutions hit a size limit:</strong> <abbr title=\"central processing unit\">CPU</abbr> (central processing unit) capacity, storage capacity (including the <abbr title=\"central processing unit\">CPU</abbr>–disk transfer rate), and the network between users and the service.</p>\n<h3 id=\"t-a-centralized-service-as-a-queue\">A centralized service as a queue</h3>\n<p>Model the server as one queue (M/M/1). Requests arrive at rate <span class=\"tex\">\\lambda</span> and the server handles <span class=\"tex\">\\mu</span> per second. The service time is <span class=\"tex\">S = 1/\\mu</span>.</p>\n<div class=\"tex-d\">p_k = \\left(1-\\tfrac{\\lambda}{\\mu}\\right)\\left(\\tfrac{\\lambda}{\\mu}\\right)^k \\qquad U = \\frac{\\lambda}{\\mu} \\qquad \\bar N = \\frac{U}{1-U} \\qquad X = U\\mu \\qquad R = \\frac{S}{1-U}</div>\n<p><span class=\"tex\">p_k</span> is the fraction of time with <span class=\"tex\">k</span> requests in the system, <span class=\"tex\">U</span> the utilization, <span class=\"tex\">\\bar N</span> the average number in the system, <span class=\"tex\">X</span> the throughput and <span class=\"tex\">R</span> the response time. <strong><span class=\"tex\">R/S = 1/(1-U)</span>:</strong> at 50% utilization a request takes twice its service time, at 90% ten times. As <span class=\"tex\">U \\to 1</span> the system grinds to a halt. The fix is to shrink <span class=\"tex\">S</span> (a faster server, or split the work).</p>\n<div class=\"tool-slot\" data-tool=\"queue\"></div>\n\n\n\n<h3 id=\"t-geographical-and-administrative-problems\">Geographical and administrative problems</h3>\n<ul>\n<li><strong>Geographical:</strong> many systems assume <strong>synchronous</strong> request/response (send, then wait). On a <abbr title=\"wide area network\">WAN</abbr> (wide area network) the latency kills that. <abbr title=\"wide area network\">WAN</abbr> links are also less reliable, and there is little multipoint communication, so you can&#39;t just broadcast a search. That&#39;s why separate naming and directory services exist.</li>\n<li><strong>Administrative:</strong> domains have conflicting policies on usage, payment, management and security (computational grids, a shared radio telescope). The exception is peer-to-peer systems (BitTorrent, early Skype, Spotify&#39;s early peer-assisted streaming), where <em>end users</em> rather than organizations collaborate.</li>\n</ul>\n<h3 id=\"t-techniques-for-scaling\">Techniques for scaling</h3>\n<ol>\n<li><strong>Hide communication latency.</strong> Use <strong>asynchronous</strong> communication: send the request, do something else, handle the reply in a separate handler. Not every application fits this model. A related trick is to move computation to the client (check a form in the browser before sending it).</li>\n<li><strong>Partition and distribute.</strong> Split data and work across machines: <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) splits the name space into zones, the web is spread across millions of servers.</li>\n<li><strong>Replicate and cache.</strong> Put copies of data on several machines: replicated file servers and databases, mirrored sites, web caches, client file caches.</li>\n</ol>\n<aside class=\"call call-warn\"><div class=\"call-label\">The catch with replication</div><p>Copies lead to <strong>inconsistency</strong>: change one copy and it differs from the others. Keeping all copies consistent at all times needs global synchronization on every update, which rules out large scale. Scaling means <strong>tolerating some inconsistency</strong>, and how much you can tolerate depends on the application. This is the whole of Chapter 7.</p>\n</aside>\n\n\n\n<h2 id=\"t-a-simple-classification\">A simple classification</h2>\n<p><strong>High-performance distributed computing</strong></p>\n<ul>\n<li><strong>Cluster:</strong> many similar high-end machines on a fast <abbr title=\"local area network\">LAN</abbr> (local area network), same <abbr title=\"operating system\">OS</abbr> (operating system), tightly managed (<abbr title=\"high-performance computing\">HPC</abbr> (high-performance computing) in science).</li>\n<li><strong>Grid:</strong> heterogeneous nodes across organizations and <abbr title=\"wide area networks\">WANs</abbr> (wide area networks), grouped into <em>virtual organizations</em> for access control. The layers are <strong>fabric</strong> (local resources), <strong>connectivity</strong> (communication and authentication protocols), <strong>resource</strong> (manage one resource), <strong>collective</strong> (discovery, scheduling, replication across many) and <strong>application</strong>.</li>\n<li><strong>Cloud:</strong> resources rented on demand.</li>\n<li><strong>Distributed shared memory</strong> (faking one memory across machines through virtual-memory tricks) never matched real multiprocessors and has been abandoned.</li>\n</ul>\n<p><strong>Distributed information systems</strong></p>\n<ul>\n<li><strong>Transactions</strong> are all-or-nothing, with the <strong><abbr title=\"atomicity, consistency, isolation, durability\">ACID</abbr> (atomicity, consistency, isolation, durability)</strong> properties: Atomic (happens indivisibly), Consistent (no invariant violated), Isolated (no interference), Durable (committed means permanent).</li>\n<li>A <strong><abbr title=\"transaction processing\">TP</abbr> (transaction processing) monitor</strong> coordinates a transaction whose data is spread over several servers. Chapter 8&#39;s two-phase commit is how.</li>\n<li><strong>Enterprise application integration</strong> lets applications talk directly, through <strong><abbr title=\"remote procedure call\">RPC</abbr></strong> (remote procedure call: a request looks like a local procedure call) or <strong>message-oriented middleware</strong> (publish to a logical contact point; subscribers receive).</li>\n<li>Four ways to integrate applications:<ul>\n<li><em>File transfer:</em> simple but inflexible.</li>\n<li><em>Shared database:</em> flexible but needs a common schema and can become a bottleneck.</li>\n<li><em><abbr title=\"remote procedure call\">RPC</abbr>:</em> good for a series of actions, but both sides must be up at the same time.</li>\n<li><em>Messaging:</em> decouples sender and receiver in time and space.</li>\n</ul>\n</li>\n</ul>\n<p><strong>Pervasive systems</strong> (small, mobile, embedded, blending into the environment)</p>\n<ul>\n<li><strong>Ubiquitous:</strong> continuously present. Distribution, unobtrusive interaction, context awareness, autonomy, intelligence.</li>\n<li><strong>Mobile:</strong> location changes, so <em>discovery</em> matters. In practice mobile devices act as clients of cloud services (mobile cloud and edge computing).</li>\n<li><strong>Sensor networks:</strong> many small, simple, often battery-powered nodes. Two extremes: send all data to a central database, or process queries <em>in</em> the network.</li>\n<li>The <strong>cloud–edge continuum</strong> runs from the devices through edge servers to the cloud.</li>\n</ul>\n<h2 id=\"t-the-eight-fallacies\">The eight fallacies</h2>\n<p>Many distributed systems are needlessly complex because of mistakes that got patched later. The mistakes come from false, often hidden assumptions (the &quot;fallacies of distributed computing,&quot; due to Peter Deutsch and colleagues at Sun):</p>\n<ol>\n<li>The network is <strong>reliable</strong>.</li>\n<li>The network is <strong>secure</strong>.</li>\n<li>The network is <strong>homogeneous</strong>.</li>\n<li>The <strong>topology</strong> does not change.</li>\n<li><strong>Latency</strong> is zero.</li>\n<li><strong>Bandwidth</strong> is infinite.</li>\n<li><strong>Transport cost</strong> is zero.</li>\n<li>There is <strong>one administrator</strong>.</li>\n</ol>\n<aside class=\"call call-lab\"><div class=\"call-label\">Lab 0 made three of these concrete</div><ul>\n<li><strong><code>docker kill</code></strong> a node: requests keep succeeding and one node <abbr title=\"identifier\">ID</abbr> (identifier) just stops appearing. Nothing <em>announced</em> the death; you inferred it. That&#39;s <strong>partial failure</strong>.</li>\n<li><strong><code>docker pause</code></strong> a node: the kernel still accepts <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connections but nothing replies. The proxy waits out its 5-second timeout. <strong>From the outside you cannot tell a slow node from a dead one.</strong> Every failure detector is a timeout, and every timeout is sometimes wrong.</li>\n<li><strong><code>docker network disconnect</code></strong>: the node is alive and thinks it&#39;s healthy, but nobody can reach it. That&#39;s a <strong>network partition</strong>, and it looks exactly like a crash.</li>\n</ul>\n</aside>\n\n\n\n\n\n\n\n\n\n\n",
+ "vocab": [
+  {
+   "term": "Access transparency",
+   "def": "Hiding how a resource is reached and how its data is stored, so a local thing and a remote thing are used in exactly the same way. It also hides differences between machines, such as the order in which they store the bytes of a number.",
+   "eg": "Opening a file with the same command whether it is on your own disk or on a file server."
+  },
+  {
+   "term": "ACID (atomic, consistent, isolated, durable)",
+   "def": "The four promises a transaction makes. Atomic means all of it happens or none of it does; consistent means it never breaks the rules the data must obey; isolated means transactions running at the same time don&#39;t interfere; durable means once it has finished, the result survives even a crash.",
+   "eg": "Moving 50 dollars between two bank accounts. Atomic means you never end up with the money taken out of one account but not added to the other."
+  },
+  {
+   "term": "Administrative scalability",
+   "def": "Whether a system still works when it spans many independent organizations (administrative domains), each with its own rules on who may use it, how it is paid for, how it is run and how it is secured.",
+   "eg": "Several universities sharing one radio telescope, each with its own billing and security rules."
+  },
+  {
+   "term": "AES (Advanced Encryption Standard)",
+   "def": "A widely used symmetric encryption method, meaning one shared secret key both locks and unlocks the data. <abbr title=\"Advanced Encryption Standard\">AES</abbr>-256 is the version with a 256-bit key. On this page it only appears as an example of a policy choice.",
+   "eg": ""
+  },
+  {
+   "term": "Anycast",
+   "def": "A network trick where many servers in different places share one address, and each request is delivered to whichever is closest. It lets something look like one server while really being hundreds.",
+   "eg": "The root of the <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) is reached this way."
+  },
+  {
+   "term": "API (application programming interface)",
+   "def": "The list of operations a piece of software offers to other programs, with what each one takes in and gives back. Programs talk to each other through <abbr title=\"application programming interfaces\">APIs</abbr>.",
+   "eg": "The commands your Lab 1 store accepts (PUT, GET, DEL, KEYS, STATS) are its <abbr title=\"application programming interface\">API</abbr>."
+  },
+  {
+   "term": "Asymmetric encryption",
+   "def": "Encryption with a matched pair of keys. The public key (written PK) can be given to anyone and is used to lock a message; only the private key (written SK, for secret key), which the owner keeps, can unlock it.",
+   "eg": "A mailbox with a slot. Anyone can drop a letter in, but only the owner has the key to open it."
+  },
+  {
+   "term": "Asynchronous communication",
+   "def": "Sending a request and carrying on with other work instead of waiting; the reply is dealt with whenever it arrives. It is the chapter&#39;s first technique for hiding latency.",
+   "eg": "A waiter hands an order ticket to the kitchen and goes to serve other tables instead of standing there until the food is ready."
+  },
+  {
+   "term": "Authentication",
+   "def": "Checking that a person or program really is who they claim to be. It answers &quot;who are you?&quot;",
+   "eg": "Logging in with a password."
+  },
+  {
+   "term": "Authorization",
+   "def": "Checking whether someone who has already been identified is allowed to do a particular thing. It answers &quot;may you do this?&quot;",
+   "eg": "Every logged-in staff member can read the menu, but only the manager is allowed to change prices."
+  },
+  {
+   "term": "Autonomous",
+   "def": "Acting on its own. Each node in a distributed system has its own clock, its own memory and its own failures, and no node can look inside another.",
+   "eg": ""
+  },
+  {
+   "term": "Availability",
+   "def": "The chance that a system is working at the moment you try to use it. It is a &quot;right now&quot; measure, often given as a percentage such as 99.9%.",
+   "eg": "A system that goes down for 1 millisecond every hour is over 99.9999% available, even though it fails all the time."
+  },
+  {
+   "term": "Bandwidth",
+   "def": "How much data a network link can carry per second, like the width of a pipe. Latency is how long the trip takes; bandwidth is how much fits through at once. Assuming it is infinite is one of the eight fallacies.",
+   "eg": ""
+  },
+  {
+   "term": "Cache",
+   "def": "A nearby copy of data kept so it can be read faster than fetching the original again. The catch is that the copy can go out of date when the original changes.",
+   "eg": "Your web browser keeps copies of images from pages you have already visited."
+  },
+  {
+   "term": "Client",
+   "def": "A program that sends requests to a server and uses the replies.",
+   "eg": "In your lab, the client container sends requests through the nginx proxy to the kvnode servers."
+  },
+  {
+   "term": "Cloud",
+   "def": "Computing power, storage and networking rented from a provider when you need it, paid for by use, instead of owning the machines yourself.",
+   "eg": ""
+  },
+  {
+   "term": "Cloud–edge continuum",
+   "def": "The whole range of places where computing can happen, from small devices like phones and sensors, through edge servers placed close to those devices, up to large cloud data centers (buildings full of servers) far away.",
+   "eg": ""
+  },
+  {
+   "term": "Cluster",
+   "def": "Many similar, powerful computers in one place, joined by a fast <abbr title=\"local area network\">LAN</abbr> (local area network), all running the same operating system and managed as one. Used for <abbr title=\"high-performance computing\">HPC</abbr> (high-performance computing), such as scientific simulations.",
+   "eg": ""
+  },
+  {
+   "term": "Concurrency",
+   "def": "Several things happening at the same time, such as many users or processes using the same data at once. Trouble starts when their steps interleave in a bad order.",
+   "eg": "Two waiters each promising the last slice of cake to a different table."
+  },
+  {
+   "term": "Concurrency transparency",
+   "def": "Hiding that other users share a resource at the same moment, so each user feels they have it alone while the system (for example, with locks) keeps the data correct.",
+   "eg": ""
+  },
+  {
+   "term": "Confidentiality",
+   "def": "Information is revealed only to the people or programs allowed to see it.",
+   "eg": ""
+  },
+  {
+   "term": "CPU (central processing unit)",
+   "def": "The processor, the chip that runs a computer&#39;s instructions. Its speed is one of the limits on how many requests a single central server can handle.",
+   "eg": ""
+  },
+  {
+   "term": "Crash",
+   "def": "A program or machine suddenly stopping. A crashed node simply goes silent; nothing announces that it has died.",
+   "eg": "Running docker kill on a kvnode in Lab 0."
+  },
+  {
+   "term": "Decentralized (4th-edition sense)",
+   "def": "A system whose parts are spread across computers because they have to be, not by choice. The reasons are things like data owned by different organizations, parties that don&#39;t fully trust each other, or the law.",
+   "eg": "Federated learning (hospitals train one shared prediction model without pooling their patient data) or a blockchain (a shared record that no single party controls)."
+  },
+  {
+   "term": "Dependability",
+   "def": "How far you can rely on a system. One component depends on another if it only works correctly when the other does. Dependability covers availability, reliability, safety and maintainability.",
+   "eg": ""
+  },
+  {
+   "term": "Design goals",
+   "def": "The four things the chapter says a distributed system should aim for, namely sharing resources, hiding that it is distributed (transparency), being easy to combine with other systems (openness), and growing without breaking (scalability).",
+   "eg": ""
+  },
+  {
+   "term": "Digital signature",
+   "def": "A way to prove who sent a message and that nobody changed it. The sender makes a hash (fingerprint) of the message and encrypts it with their private key; the receiver unlocks it with the sender&#39;s public key and checks it matches their own hash of the message.",
+   "eg": ""
+  },
+  {
+   "term": "Distributed (4th-edition sense)",
+   "def": "In the 4th edition&#39;s wording, a system is distributed when its parts are spread across computers by choice, spread just enough to meet a goal such as speed, staying up, or handling more users. Compare decentralized, where the spreading is forced.",
+   "eg": "Running your store on three kvnode containers behind one proxy, so requests keep succeeding when one is killed (as in Lab 0)."
+  },
+  {
+   "term": "Distributed information system",
+   "def": "The family of distributed systems that run an organization&#39;s day-to-day business data and programs. They are built around transactions and around getting separate applications to work together.",
+   "eg": ""
+  },
+  {
+   "term": "Distributed shared memory",
+   "def": "An old idea for making many machines look like they share one big memory, by fetching memory pages over the network behind the scenes. It never matched the speed of a real multi-processor machine and has been abandoned.",
+   "eg": ""
+  },
+  {
+   "term": "Distributed system",
+   "def": "Many independent computers (nodes) working together so that, to their users, they look like one single system. The hard part is that the pieces fail separately and can only coordinate by sending messages.",
+   "eg": "Your lab&#39;s three kvnode containers behind one nginx proxy look to the client like one key-value store."
+  },
+  {
+   "term": "DNS (Domain Name System)",
+   "def": "The internet&#39;s phone book. It turns names like <a href=\"http://www.example.com\">www.example.com</a> into the number addresses of machines. Its names are split into zones run by different servers and organizations, and its root is logically one thing but physically hundreds of servers.",
+   "eg": ""
+  },
+  {
+   "term": "DR (disaster recovery)",
+   "def": "Preparing for a whole site being lost (fire, flood, power cut) by keeping a copy of the data far away. If the main site goes down, work switches over to the copy, which is called failover.",
+   "eg": "The far-away backup data center in the last practice question is a <abbr title=\"disaster recovery\">DR</abbr> copy."
+  },
+  {
+   "term": "Encryption",
+   "def": "Scrambling data with a key (a secret value) so that only someone holding the right key can turn it back into readable form, which is called decryption.",
+   "eg": ""
+  },
+  {
+   "term": "Enterprise application integration",
+   "def": "Getting a company&#39;s separate applications to talk to each other directly. The chapter lists four ways, namely file transfer, a shared database, <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) and messaging.",
+   "eg": ""
+  },
+  {
+   "term": "Error",
+   "def": "The bad part of a system&#39;s state that can lead to a failure. It is the middle link in the chain fault → error → failure.",
+   "eg": "The slides&#39; example is a programming bug (the sloppy programmer is the fault, the crashed program is the failure)."
+  },
+  {
+   "term": "Expansive view",
+   "def": "One way a distributed system comes about, by taking an existing system and extending it with more computers.",
+   "eg": "Adding a fourth kvnode container to your store."
+  },
+  {
+   "term": "Extensibility",
+   "def": "How easily you can add new parts to a system, or replace old ones, without rebuilding the rest.",
+   "eg": ""
+  },
+  {
+   "term": "Failure",
+   "def": "A component no longer doing what its spec (specification) says it should. This is what the user actually sees go wrong.",
+   "eg": "The slides&#39; example is a crashed program."
+  },
+  {
+   "term": "Failure detector",
+   "def": "The part of a system that decides whether another node is dead. In practice it is always a timeout (&quot;no reply within 5 seconds, so assume it is down&quot;), which means it is sometimes wrong.",
+   "eg": ""
+  },
+  {
+   "term": "Failure transparency",
+   "def": "Hiding from users that a resource failed and then recovered.",
+   "eg": "A request that fails on one server is quietly retried on a backup server."
+  },
+  {
+   "term": "Fallacies of distributed computing",
+   "def": "Eight false assumptions people make about networks, namely that the network is reliable, secure and homogeneous (all the same kind), that its topology (layout) never changes, that latency is zero, bandwidth infinite and transport cost zero, and that there is one administrator. Listed by Peter Deutsch and colleagues at Sun Microsystems.",
+   "eg": ""
+  },
+  {
+   "term": "Fault",
+   "def": "The root cause of an error. It is the first link in the chain fault → error → failure.",
+   "eg": "The slides&#39; example is a sloppy programmer."
+  },
+  {
+   "term": "Fault forecasting",
+   "def": "Estimating how many faults a system has now and how many it will have later.",
+   "eg": ""
+  },
+  {
+   "term": "Fault prevention",
+   "def": "Stopping faults from happening in the first place.",
+   "eg": "The slides put it as &quot;don&#39;t hire sloppy programmers.&quot;"
+  },
+  {
+   "term": "Fault removal",
+   "def": "Cutting down how many faults exist, or how serious they are, for example by finding and fixing bugs.",
+   "eg": ""
+  },
+  {
+   "term": "Fault tolerance",
+   "def": "Building a system so it keeps working correctly even when some parts go wrong, by masking (covering up) the faults. This is the approach the course cares about most (Chapter 8).",
+   "eg": "The slides&#39; example is having two independent programmers build each component."
+  },
+  {
+   "term": "Geographical scalability",
+   "def": "Whether a system still works well when its nodes are far apart, where every message takes longer and links are less reliable.",
+   "eg": ""
+  },
+  {
+   "term": "Grid",
+   "def": "A computing system built from many different kinds of machines owned by different organizations and linked over a <abbr title=\"wide area network\">WAN</abbr> (wide area network). Users are grouped into virtual organizations that decide who may use what.",
+   "eg": ""
+  },
+  {
+   "term": "Grid layers (fabric, connectivity, resource, collective, application)",
+   "def": "The five layers of grid software, bottom to top. Fabric is the local machines and storage; connectivity is the communication and authentication protocols; resource manages one resource; collective finds, schedules and copies things across many resources; application is the user&#39;s program.",
+   "eg": ""
+  },
+  {
+   "term": "High-performance distributed computing",
+   "def": "The family of distributed systems built for heavy computing work, which the chapter divides into clusters, grids and clouds.",
+   "eg": ""
+  },
+  {
+   "term": "Homogeneous / heterogeneous",
+   "def": "Homogeneous means all the same kind; heterogeneous means a mix of different kinds. Real networks are heterogeneous (different hardware, operating systems and links), which is why &quot;the network is homogeneous&quot; is a fallacy.",
+   "eg": ""
+  },
+  {
+   "term": "Host",
+   "def": "A physical or virtual machine that runs programs. One host can run several nodes or virtual machines.",
+   "eg": "In the first practice question, a cloud provider moves your <abbr title=\"virtual machine\">VM</abbr> (virtual machine) to a different physical host."
+  },
+  {
+   "term": "HPC (high-performance computing)",
+   "def": "Using many powerful computers together to finish very large calculations quickly, mostly in science and engineering.",
+   "eg": ""
+  },
+  {
+   "term": "ID (identifier)",
+   "def": "A name or number that picks out one specific thing.",
+   "eg": "In Lab 0, after docker kill, one kvnode&#39;s node <abbr title=\"identifier\">ID</abbr> simply stopped showing up."
+  },
+  {
+   "term": "Inconsistency",
+   "def": "When copies of the same data disagree because one copy was changed and the others haven&#39;t caught up. Reading an out-of-date copy is called a stale read. Keeping every copy identical at all times is too slow for large systems, so they tolerate some inconsistency (Chapter 7).",
+   "eg": "One replica of a key has the new value while another still returns the old one."
+  },
+  {
+   "term": "Integrative view",
+   "def": "One way a distributed system comes about, by connecting systems that already exist on a network into a larger whole.",
+   "eg": ""
+  },
+  {
+   "term": "Integrity",
+   "def": "The system&#39;s data and other assets can only be changed in allowed ways; nobody can secretly alter them.",
+   "eg": ""
+  },
+  {
+   "term": "Interface (well-defined interface)",
+   "def": "A clear description of what a component offers (which operations, what goes in, what comes out) so others can use it without knowing how it works inside. Open systems need these, and they are often written in an interface definition language, a small language just for describing interfaces.",
+   "eg": ""
+  },
+  {
+   "term": "Interoperability",
+   "def": "Two separately built implementations can work together because they follow the same interface.",
+   "eg": "Any client that speaks your Lab 1 line protocol on port 9090 can talk to your store, whatever language it is written in."
+  },
+  {
+   "term": "LAN (local area network)",
+   "def": "A network covering one building or site, such as an office or one data center. Fast and fairly reliable compared with a <abbr title=\"wide area network\">WAN</abbr> (wide area network).",
+   "eg": ""
+  },
+  {
+   "term": "Latency",
+   "def": "The delay for a message to get from one place to another. It can never be zero or fully hidden; a request to another continent takes tens of milliseconds whatever you do.",
+   "eg": "The time between a waiter calling out an order and the cook hearing it."
+  },
+  {
+   "term": "Location transparency",
+   "def": "Hiding where a resource physically is.",
+   "eg": "The address <a href=\"http://www.example.com/index.html\">www.example.com/index.html</a> says nothing about which machine serves the page."
+  },
+  {
+   "term": "Logically vs physically centralized",
+   "def": "Logically centralized means there is one of something in the design (one root, one service name). Physically centralized means it really runs on one machine in one place. Something can be the first without the second, which is why &quot;centralized can&#39;t scale&quot; is a misconception.",
+   "eg": "The <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) root is one root of the name tree but runs on hundreds of servers worldwide."
+  },
+  {
+   "term": "M/M/1 queue",
+   "def": "The simple math model the chapter uses for one central server. Requests arrive at random at an average rate called lambda, and one server handles them in order at an average rate called mu. The name means random arrivals, random service times, and 1 server.",
+   "eg": ""
+  },
+  {
+   "term": "Maintainability",
+   "def": "How easily a failed system can be repaired.",
+   "eg": ""
+  },
+  {
+   "term": "Mechanism",
+   "def": "A capability the system provides for doing something, the &quot;how&quot;. It doesn&#39;t decide what should be done; that decision is policy.",
+   "eg": "Supporting several encryption algorithms is a mechanism."
+  },
+  {
+   "term": "Message",
+   "def": "A chunk of data one node sends to another over the network. It is the only way nodes in a distributed system can share information, and messages can be slow, lost or arrive out of order.",
+   "eg": "An order ticket passed from a waiter to the kitchen."
+  },
+  {
+   "term": "Middleware",
+   "def": "A layer of software that sits between applications and the operating system on each machine and hides the messy details of the network, so applications see something simpler. It does for a distributed system roughly what an operating system does for one computer.",
+   "eg": ""
+  },
+  {
+   "term": "Migration transparency",
+   "def": "Hiding that a resource moves by itself (a mobile user or mobile code), with the system keeping up. Compare relocation, where the system does the moving.",
+   "eg": "Your phone call keeps going while you drive from one cell tower&#39;s area into the next."
+  },
+  {
+   "term": "Mobile code",
+   "def": "Program code that is sent over the network to run on a different machine.",
+   "eg": "The JavaScript a website sends for your browser to run."
+  },
+  {
+   "term": "Mobile computing",
+   "def": "Pervasive systems whose devices move around, like phones, so their location keeps changing and finding nearby services (discovery) matters. In practice the devices act as clients of cloud services.",
+   "eg": ""
+  },
+  {
+   "term": "MOM (message-oriented middleware)",
+   "def": "Middleware that passes messages through a go-between instead of making direct calls. A sender posts a message to a named channel and whoever has signed up for that channel receives it, so sender and receiver don&#39;t need to be running at the same time or know where each other is.",
+   "eg": "A group chat. You post once, and each member reads it whenever they next open the app."
+  },
+  {
+   "term": "MTBF (mean time between failures)",
+   "def": "The average time from one failure to the next. It equals <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) plus <abbr title=\"mean time to repair\">MTTR</abbr> (mean time to repair).",
+   "eg": ""
+  },
+  {
+   "term": "MTTF (mean time to failure)",
+   "def": "The average time a component runs before it fails. Availability equals <abbr title=\"mean time to failure\">MTTF</abbr> divided by <abbr title=\"mean time between failures\">MTBF</abbr> (mean time between failures).",
+   "eg": ""
+  },
+  {
+   "term": "MTTR (mean time to repair)",
+   "def": "The average time it takes to fix a failed component and get it running again.",
+   "eg": ""
+  },
+  {
+   "term": "Network",
+   "def": "The links and equipment that carry messages between computers.",
+   "eg": ""
+  },
+  {
+   "term": "Network partition",
+   "def": "The network splits so that some nodes can&#39;t reach others, even though every node is still running. From either side, the unreachable nodes look exactly as if they had crashed.",
+   "eg": "In Lab 0, docker network disconnect left a node alive and sure it was healthy, but nobody could reach it."
+  },
+  {
+   "term": "Node",
+   "def": "One computer, or one running program, taking part in a distributed system. It has its own memory and can only reach the others by sending messages.",
+   "eg": "Each of the three kvnode containers in your lab is a node."
+  },
+  {
+   "term": "Openness",
+   "def": "A system is open when other systems can easily use or plug into its parts, and it can itself be built from parts made elsewhere. That takes well-defined interfaces, interoperability, portability and extensibility.",
+   "eg": ""
+  },
+  {
+   "term": "OS (operating system)",
+   "def": "The base software that manages one computer&#39;s hardware and runs programs on it, such as Linux or Windows.",
+   "eg": ""
+  },
+  {
+   "term": "Partial failure",
+   "def": "Some parts of a distributed system fail while the rest keep running. Usually nothing announces it, so the survivors have to work out what broke.",
+   "eg": "In Lab 0, after docker kill, requests kept succeeding and you only noticed that one node had gone quiet."
+  },
+  {
+   "term": "Partitioning (partition and distribute)",
+   "def": "Splitting data or work into pieces and spreading the pieces across machines, so no single machine has to handle everything. Not the same thing as a network partition.",
+   "eg": "<abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) splits the set of all names into zones, each handled by its own servers."
+  },
+  {
+   "term": "Peer-to-peer system",
+   "def": "A system where users&#39; own computers work together as equals, each both asking for and providing data, instead of everyone going to one central server.",
+   "eg": "BitTorrent, where you download pieces of a file from other users while uploading pieces to them."
+  },
+  {
+   "term": "Pervasive system",
+   "def": "A distributed system made of small, often mobile or built-in devices that blend into everyday surroundings. The chapter&#39;s three kinds are ubiquitous, mobile and sensor networks.",
+   "eg": ""
+  },
+  {
+   "term": "Policy",
+   "def": "A decision about what a system should do, the &quot;what&quot;. Keeping it separate from mechanism (the &quot;how&quot;) lets the decision change without rebuilding the system.",
+   "eg": "Requiring <abbr title=\"Advanced Encryption Standard\">AES</abbr>-256 (Advanced Encryption Standard, 256-bit key) for all traffic between data centers is a policy."
+  },
+  {
+   "term": "Portability",
+   "def": "An application written for one system runs unchanged on a different implementation of the same interfaces.",
+   "eg": ""
+  },
+  {
+   "term": "Process",
+   "def": "A running program with its own memory. In this course it usually means one participant in a distributed system.",
+   "eg": ""
+  },
+  {
+   "term": "Protocol",
+   "def": "The agreed rules for a conversation between programs, covering which messages can be sent, in what format and order, and what each one means.",
+   "eg": "Your Lab 1 store speaks a line-based protocol over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) on port 9090."
+  },
+  {
+   "term": "Proxy",
+   "def": "A go-between program that takes requests from clients, forwards each one to one of several servers, and passes the reply back.",
+   "eg": "The nginx container in your lab is a proxy in front of the three kvnode servers."
+  },
+  {
+   "term": "QoS (quality of service)",
+   "def": "Measurable promises about how well a network or service performs, such as how much bandwidth a stream gets or how much delay is acceptable.",
+   "eg": ""
+  },
+  {
+   "term": "Reliability",
+   "def": "How long a system keeps working without interruption. Formally, the chance that it has worked correctly the whole time from time 0 up to time t, given it worked at the start. Compare availability, which is about a single moment.",
+   "eg": "A system that never fails but is shut down for two weeks every August is reliable, yet only about 96% available."
+  },
+  {
+   "term": "Relocation transparency",
+   "def": "Hiding that the system moves a resource to another place while it is in use. The resource is passive and the system does the moving; compare migration, where the resource moves itself.",
+   "eg": "A cloud provider moves your running <abbr title=\"virtual machine\">VM</abbr> (virtual machine) to another host and your open connections survive."
+  },
+  {
+   "term": "Replica / replication",
+   "def": "A replica is one copy of some data or service; replication is keeping several such copies on different machines. It improves speed and survival, but the copies can drift apart (inconsistency).",
+   "eg": ""
+  },
+  {
+   "term": "Replication transparency",
+   "def": "Hiding that there are several copies of a resource, so you use it as if there were only one.",
+   "eg": "You read from whichever replica answers and never know there are three."
+  },
+  {
+   "term": "Resource",
+   "def": "Anything a system can share or use, such as storage, files, data, computing power or a network service.",
+   "eg": ""
+  },
+  {
+   "term": "Response time",
+   "def": "The total time a request spends in the system, waiting in line plus being served. In the queue model it equals service time divided by (1 minus utilization), so at 90% utilization a request takes ten times its service time.",
+   "eg": ""
+  },
+  {
+   "term": "RPC (remote procedure call)",
+   "def": "Calling a function that runs on another machine as if it were a normal local function call. The network messages are hidden underneath, but both sides must be running at the same time.",
+   "eg": ""
+  },
+  {
+   "term": "Safety",
+   "def": "When the system does fail, nothing catastrophic happens.",
+   "eg": "A failed controller should bring a train to a stop, not leave it speeding along."
+  },
+  {
+   "term": "Scalability",
+   "def": "The ability of a system to keep working well as it grows. The chapter splits growth into three kinds, namely size (more users), geography (nodes farther apart) and administration (more independent organizations).",
+   "eg": ""
+  },
+  {
+   "term": "Secure hash",
+   "def": "A function that turns any data into a short, fixed-length fingerprint. Changing the data even slightly gives a completely different fingerprint, and you can&#39;t work backwards from a fingerprint to data that produces it.",
+   "eg": ""
+  },
+  {
+   "term": "Security",
+   "def": "Making sure only the right people can see or change things in a system. It covers confidentiality, integrity, authentication, authorization and trust. A system that isn&#39;t secure isn&#39;t dependable either.",
+   "eg": ""
+  },
+  {
+   "term": "Sensor network",
+   "def": "Many small, simple, often battery-powered devices that measure things (temperature, motion) and report the readings. Either all the data is sent to a central database, or questions are answered inside the network itself.",
+   "eg": ""
+  },
+  {
+   "term": "Server",
+   "def": "A program, or the machine running it, that waits for requests and sends back replies.",
+   "eg": "Each kvnode in your lab is a server that stores keys and their values."
+  },
+  {
+   "term": "Service time",
+   "def": "How long the server needs to handle one request once it starts on it, not counting time spent waiting in line. Written S; it equals 1 divided by mu, the service rate.",
+   "eg": ""
+  },
+  {
+   "term": "Single point of failure",
+   "def": "One part whose failure brings the whole system down. The chapter points out it isn&#39;t automatically bad, because one part is often easier to protect and manage than many.",
+   "eg": ""
+  },
+  {
+   "term": "Size scalability",
+   "def": "Whether a system keeps up as more users or processes are added. A single central server eventually runs out of processor power, storage or network capacity.",
+   "eg": ""
+  },
+  {
+   "term": "Spec (specification)",
+   "def": "The description of what a component is supposed to do. A failure means the component no longer meets its spec.",
+   "eg": ""
+  },
+  {
+   "term": "Symmetric encryption",
+   "def": "Encryption where the same secret key both locks and unlocks the data, so both sides must already share that key.",
+   "eg": ""
+  },
+  {
+   "term": "Synchronous communication",
+   "def": "Sending a request and doing nothing else until the reply comes back. Across long distances all that waiting adds up badly.",
+   "eg": "A waiter standing at the kitchen window until the dish is ready."
+  },
+  {
+   "term": "TCP (Transmission Control Protocol)",
+   "def": "The standard internet protocol for sending a reliable, in-order stream of bytes between two programs. It resends lost data and puts it back in order.",
+   "eg": "In Lab 0, a paused node still accepted <abbr title=\"Transmission Control Protocol\">TCP</abbr> connections but never replied."
+  },
+  {
+   "term": "Throughput",
+   "def": "How much work a system finishes per unit of time, such as requests per second. Compare latency (how long one request takes) and bandwidth (how much a link can carry).",
+   "eg": "In Lab 1&#39;s benchmark, throughput levels off as load rises while latency keeps climbing."
+  },
+  {
+   "term": "Timeout",
+   "def": "A limit on how long to wait for a reply. If nothing arrives in time, the sender gives up and assumes something went wrong, but a timeout only tells you &quot;no reply yet,&quot; not whether the other side is slow or dead.",
+   "eg": "In Lab 0, the nginx proxy waited out its 5-second timeout on the paused node."
+  },
+  {
+   "term": "Topology",
+   "def": "The layout of a network, meaning which machines and links connect to which. It changes as machines join, leave or move, so assuming it never changes is a fallacy.",
+   "eg": ""
+  },
+  {
+   "term": "TP monitor (transaction processing monitor)",
+   "def": "Software that coordinates a transaction whose data is spread over several servers, making sure the change is saved on all of them or on none. Chapter 8&#39;s two-phase commit is the method.",
+   "eg": ""
+  },
+  {
+   "term": "Transaction",
+   "def": "A group of operations that must all happen or none happen. Once it finishes successfully it is committed and the result is permanent. Transactions have the <abbr title=\"atomicity, consistency, isolation, durability\">ACID</abbr> (atomic, consistent, isolated, durable) properties.",
+   "eg": ""
+  },
+  {
+   "term": "Transparency (distribution transparency)",
+   "def": "Hiding the fact that a system is spread across many computers, so it looks like one. The chapter lists seven kinds, namely access, location, relocation, migration, replication, concurrency and failure. Full transparency is impossible and often a bad idea.",
+   "eg": ""
+  },
+  {
+   "term": "Transport cost",
+   "def": "What it really costs to move data over a network, in money, battery, data caps and processing. Assuming it is zero is one of the eight fallacies.",
+   "eg": ""
+  },
+  {
+   "term": "Trust",
+   "def": "Being able to count on another party, person or program, to act the way you expect.",
+   "eg": ""
+  },
+  {
+   "term": "Two-phase commit",
+   "def": "A method for making several servers either all save a transaction or all cancel it. A coordinator first asks every server whether it is ready to save the change, and only if all say yes tells them to go ahead. Covered in Chapter 8.",
+   "eg": ""
+  },
+  {
+   "term": "Ubiquitous computing",
+   "def": "Pervasive systems that are always present around you and fade into the background, interacting without getting in the way and adapting to the situation.",
+   "eg": ""
+  },
+  {
+   "term": "URL (uniform resource locator)",
+   "def": "A web address, such as <a href=\"http://www.example.com/index.html\">www.example.com/index.html</a>. It names a resource without saying which machine holds it.",
+   "eg": ""
+  },
+  {
+   "term": "Utilization",
+   "def": "The fraction of time a server is busy, written U. It equals how fast requests arrive divided by how fast the server can handle them (lambda divided by mu). As it nears 100%, waiting time shoots toward infinity.",
+   "eg": ""
+  },
+  {
+   "term": "VM (virtual machine)",
+   "def": "A software-made computer that runs on top of a real one, with its own operating system. One physical host can run many, and a running <abbr title=\"virtual machine\">VM</abbr> can be moved to another host.",
+   "eg": ""
+  },
+  {
+   "term": "WAN (wide area network)",
+   "def": "A network spanning large distances, between cities or across the internet. Slower and less reliable than a <abbr title=\"local area network\">LAN</abbr> (local area network), and usually unable to send one message to every machine at once (broadcast).",
+   "eg": ""
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch1:pw28_Kcs",
+   "q": "<p>Define a <strong>distributed system</strong> (the textbook&#39;s classic definition).</p>\n",
+   "a": "<p>A collection of <strong>autonomous</strong> computing elements that appears to its users as a <strong>single coherent system</strong>.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch1:G5QOMmoN",
+   "q": "<p>Decentralized vs distributed (4th edition)?</p>\n",
+   "a": "<p><strong>Decentralized:</strong> processes and resources are <em>necessarily</em> spread across computers (ownership, trust, law). <strong>Distributed:</strong> they are <em>sufficiently</em> spread (a design choice for performance or dependability).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch1:5ipjaAcs",
+   "q": "<p>Why is &quot;centralized solutions don&#39;t scale&quot; a misconception?</p>\n",
+   "a": "<p>Distinguish <strong>logically</strong> from <strong>physically</strong> centralized. The <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) root is logically centralized but physically massively distributed and run by several organizations.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch1:irjpVR9i",
+   "q": "<p>Name the <strong>four design goals</strong> of a distributed system.</p>\n",
+   "a": "<p>Resource sharing, distribution transparency, openness, scalability.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:fm86agdW",
+   "q": "<p>Name the <strong>seven</strong> kinds of distribution transparency.</p>\n",
+   "a": "<p>Access, location, relocation, migration, replication, concurrency, failure.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:-Zz_-z0p",
+   "q": "<p>Relocation vs migration transparency?</p>\n",
+   "a": "<p><strong>Relocation:</strong> hide that the <em>system</em> moves an object while it&#39;s in use (e.g., <abbr title=\"virtual machine\">VM</abbr> (virtual machine) live migration). <strong>Migration:</strong> hide that the object <em>moves itself</em> (e.g., a mobile user) and the system accommodates it.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch1:vHxA_pgQ",
+   "q": "<p>Access transparency hides…</p>\n",
+   "a": "<p>Differences in data representation and in <em>how</em> a resource is accessed (same interface for local and remote).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch1:fYb2XBWs",
+   "q": "<p>Give three reasons full distribution transparency is impossible or undesirable.</p>\n",
+   "a": "<p>Latency can&#39;t be hidden; you can&#39;t tell a slow node from a dead one (or know whether a crashed server did the operation); full transparency costs performance (keeping replicas in sync, flushing to disk). Sometimes exposing distribution helps users, e.g., location-based services.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch1:HxERFbJ-",
+   "q": "<p>What four properties make a system <strong>open</strong>?</p>\n",
+   "a": "<p>Well-defined interfaces, interoperability, portability, extensibility.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:KQS2kOvD",
+   "q": "<p>Policy vs mechanism?</p>\n",
+   "a": "<p><strong>Policy:</strong> <em>what</em> should be done (e.g., require <abbr title=\"Advanced Encryption Standard\">AES</abbr> (Advanced Encryption Standard) for all traffic). <strong>Mechanism:</strong> <em>how</em> it can be done (e.g., support several encryption algorithms). Strict separation gives flexibility but many configuration knobs.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch1:GxU5UjtP",
+   "q": "<p>Availability vs reliability?</p>\n",
+   "a": "<p><strong>Availability:</strong> probability the system is working <em>at a given instant</em>. <strong>Reliability:</strong> it runs continuously without failure <em>over an interval</em>. Down 1 ms per hour = very available, not reliable.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch1:Px4eL3Ll",
+   "q": "<p>Formula for availability from <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) and <abbr title=\"mean time to repair\">MTTR</abbr> (mean time to repair).</p>\n",
+   "a": "<p><span class=\"tex\">A = \\frac{\\text{MTTF}}{\\text{MTTF}+\\text{MTTR}}</span>, and <abbr title=\"mean time between failures\">MTBF</abbr> (mean time between failures) = <abbr title=\"mean time to failure\">MTTF</abbr> + <abbr title=\"mean time to repair\">MTTR</abbr>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch1:YyXfSYox",
+   "q": "<p>Fault vs error vs failure (with the slide examples).</p>\n",
+   "a": "<p><strong>Fault</strong> = cause (sloppy programmer) → <strong>error</strong> = the part of the state that can lead to failure (programming bug) → <strong>failure</strong> = the component doesn&#39;t meet its spec (crashed program).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch1:gAbmNxVW",
+   "q": "<p>Four ways of handling faults?</p>\n",
+   "a": "<p>Prevention, tolerance, removal, forecasting.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:ySN1Q1Aj",
+   "q": "<p>Authentication vs authorization?</p>\n",
+   "a": "<p>Authentication: verify a claimed identity (who are you?). Authorization: check that an identified entity has the right to do something (may you?).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch1:1y5IC7iL",
+   "q": "<p>How does Alice digitally sign message <span class=\"tex\">m</span> for Bob?</p>\n",
+   "a": "<p>She sends <span class=\"tex\">m</span> with <span class=\"tex\">SK_A(H(m))</span>: the hash encrypted with her <strong>private</strong> key. Bob decrypts it with her <strong>public</strong> key <span class=\"tex\">PK_A</span> and compares against his own <span class=\"tex\">H(m)</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch1:-1vrEqQE",
+   "q": "<p>Three dimensions of scalability?</p>\n",
+   "a": "<p>Size (users/processes), geographical (distance), administrative (number of independent domains).</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:X2mGiUld",
+   "q": "<p>M/M/1 response time formula, and what happens as <span class=\"tex\">U\\to 1</span>?</p>\n",
+   "a": "<p><span class=\"tex\">R = \\frac{S}{1-U}</span> with <span class=\"tex\">S = 1/\\mu</span> and <span class=\"tex\">U=\\lambda/\\mu</span>. As <span class=\"tex\">U \\to 1</span>, <span class=\"tex\">R \\to \\infty</span>: the system grinds to a halt.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch1:AOUMf9iu",
+   "q": "<p>Three techniques for scaling.</p>\n",
+   "a": "<p>Hide communication latency (asynchronous communication, move work to the client); partition and distribute (<abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) zones, the web); replicate and cache.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:UpFFPqRQ",
+   "q": "<p>Why does replication make scaling hard?</p>\n",
+   "a": "<p>Copies become <strong>inconsistent</strong>. Keeping them consistent needs global synchronization on every update, which doesn&#39;t scale, so you must tolerate some inconsistency (application-dependent).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch1:LwmY0rAc",
+   "q": "<p>List the <strong>eight fallacies</strong> of distributed computing.</p>\n",
+   "a": "<p>The network is reliable; is secure; is homogeneous; topology doesn&#39;t change; latency is zero; bandwidth is infinite; transport cost is zero; there is one administrator.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:pM3ZS3Ji",
+   "q": "<p>What is <strong>partial failure</strong>?</p>\n",
+   "a": "<p>Some components fail while others keep running. The survivors often can&#39;t tell what failed (Lab 0&#39;s <code>docker kill</code>).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch1:UQY1nloS",
+   "q": "<p>Why can&#39;t a caller tell a slow node from a dead one?</p>\n",
+   "a": "<p>Both look like &quot;no reply yet.&quot; A paused node even accepts the <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection. Any timeout is a guess, too short or too long.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch1:cUgOnytD",
+   "q": "<p><abbr title=\"atomicity, consistency, isolation, durability\">ACID</abbr> (atomicity, consistency, isolation, durability) stands for…</p>\n",
+   "a": "<p>Atomic (indivisible), Consistent (no invariants violated), Isolated (no interference), Durable (committed means permanent).</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:0bCnANl1",
+   "q": "<p>Grid computing&#39;s five layers (bottom up)?</p>\n",
+   "a": "<p>Fabric, connectivity, resource, collective, application.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch1:TITMakMz",
+   "q": "<p><abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) vs message-oriented middleware for integration?</p>\n",
+   "a": "<p><abbr title=\"remote procedure call\">RPC</abbr>: looks like a local call; caller and callee must both be up at the same time. <abbr title=\"message-oriented middleware\">MOM</abbr> (message-oriented middleware): publish to a logical contact point; decoupled in time and space.</p>\n",
+   "tag": "compare"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch1:8qqVjSk0",
+   "type": "mc",
+   "q": "<p>A cloud provider moves your running virtual machine to a different physical host, and your open <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connections survive. Which transparency is this?</p>\n",
+   "level": 1,
+   "solution": "<p>The <strong>system</strong> moved a resource while it was in use, which is <strong>relocation</strong> transparency. Migration is when the resource moves <em>itself</em> (a mobile user or mobile agent) and the system keeps up.</p>\n",
+   "choices": [
+    "Migration",
+    "Relocation",
+    "Location",
+    "Replication"
+   ],
+   "answer": 1,
+   "qText": "A cloud provider moves your running virtual machine to a different physical host, and your open TCP connections survive. Which transparency is this?"
+  },
+  {
+   "id": "ds-ch1:fpIFSnwb",
+   "type": "mc",
+   "q": "<p>A user must type different commands to open a file depending on whether it lives on the local disk or on a file server. Which transparency is missing?</p>\n",
+   "level": 1,
+   "solution": "<p>Different ways of <em>accessing</em> local vs remote resources means <strong>access</strong> transparency is missing. If the commands were identical but the path spelled out the server name, that would be a location-transparency problem instead.</p>\n",
+   "choices": [
+    "Access",
+    "Concurrency",
+    "Failure",
+    "Replication"
+   ],
+   "answer": 0,
+   "qText": "A user must type different commands to open a file depending on whether it lives on the local disk or on a file server. Which transparency is missing?"
+  },
+  {
+   "id": "ds-ch1:sdxqIEP3",
+   "type": "num",
+   "q": "<p>A single server has service time <span class=\"tex\">S = 20</span> ms and receives requests at <span class=\"tex\">\\lambda = 45</span> per second. What is the average response time <span class=\"tex\">R</span>, in milliseconds? (No calculator needed.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\mu = 1/S = 50</span> requests/s, so <span class=\"tex\">U = \\lambda/\\mu = 45/50 = 0.9</span>.</p>\n<p><span class=\"tex\">R = \\dfrac{S}{1-U} = \\dfrac{20\\text{ ms}}{0.1} = 200</span> ms. A request spends 10× its service time in the system.</p>\n",
+   "answer": "200",
+   "value": 200,
+   "tol": 0.005,
+   "unit": "ms",
+   "answerHtml": "200",
+   "qText": "A single server has service time S = 20 ms and receives requests at \\lambda = 45 per second. What is the average response time R , in milliseconds? (No calculator needed.)"
+  },
+  {
+   "id": "ds-ch1:U568LSaV",
+   "type": "num",
+   "q": "<p>Same server (<span class=\"tex\">\\mu = 50</span>/s). Management wants average response time <strong>at most 100 ms</strong>. What is the largest arrival rate <span class=\"tex\">\\lambda</span> (requests per second) it can take?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">R = \\dfrac{S}{1-U} \\le 100</span> ms with <span class=\"tex\">S = 20</span> ms gives <span class=\"tex\">1 - U \\ge 0.2</span>, so <span class=\"tex\">U \\le 0.8</span>.</p>\n<p><span class=\"tex\">\\lambda = U\\mu \\le 0.8 \\times 50 = 40</span> requests/s.</p>\n",
+   "answer": "40",
+   "value": 40,
+   "tol": 0.005,
+   "unit": "req/s",
+   "answerHtml": "40",
+   "qText": "Same server ( \\mu = 50 /s). Management wants average response time at most 100 ms . What is the largest arrival rate \\lambda (requests per second) it can take?"
+  },
+  {
+   "id": "ds-ch1:qFia5EQv",
+   "type": "num",
+   "q": "<p>A component has <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) = 999 hours and <abbr title=\"mean time to repair\">MTTR</abbr> (mean time to repair) = 1 hour. What is its availability (as a decimal)?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">A = \\frac{999}{999 + 1} = 0.999</span>, or &quot;three nines&quot;.</p>\n",
+   "answer": "0.999",
+   "value": 0.999,
+   "tol": 0.0001,
+   "unit": "",
+   "answerHtml": "0.999",
+   "qText": "A component has MTTF = 999 hours and MTTR = 1 hour. What is its availability (as a decimal)?"
+  },
+  {
+   "id": "ds-ch1:f_wpV6xa",
+   "type": "mc",
+   "q": "<p>Using the lecture&#39;s terminology, in &quot;a tired programmer introduced an off-by-one bug, and the service crashed on the last record,&quot; what is the <strong>error</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p>Fault = cause (the tired or sloppy programmer). <strong>Error = the bug</strong>, the part of the system that can lead to failure. Failure = the crash, where the component stops meeting its spec.</p>\n",
+   "choices": [
+    "The tired programmer",
+    "The off-by-one bug",
+    "The crash",
+    "The last record"
+   ],
+   "answer": 1,
+   "qText": "Using the lecture's terminology, in \"a tired programmer introduced an off-by-one bug, and the service crashed on the last record,\" what is the error ?"
+  },
+  {
+   "id": "ds-ch1:HGE9Kaww",
+   "type": "mc",
+   "q": "<p>A mobile app downloads a fresh 40 <abbr title=\"megabytes\">MB</abbr> (megabytes) configuration file on every screen change, assuming it costs nothing. Which fallacies is the design leaning on?</p>\n",
+   "level": 1,
+   "solution": "<p>Moving 40 <abbr title=\"megabytes\">MB</abbr> repeatedly assumes <strong>bandwidth is infinite</strong> and <strong>transport cost is zero</strong> (money, battery, data caps). Latency is also involved, but &quot;latency only&quot; misses the main problem.</p>\n",
+   "choices": [
+    "Topology doesn&#39;t change, and there is one administrator",
+    "Bandwidth is infinite, and transport cost is zero",
+    "The network is secure, and it is homogeneous",
+    "Latency is zero only"
+   ],
+   "answer": 1,
+   "qText": "A mobile app downloads a fresh 40 MB configuration file on every screen change, assuming it costs nothing. Which fallacies is the design leaning on?"
+  },
+  {
+   "id": "ds-ch1:vav037c2",
+   "type": "free",
+   "q": "<p>Explain, in 3–4 sentences, why a client cannot distinguish a slow server from a crashed one. What does that imply for failure detection?</p>\n",
+   "level": 2,
+   "solution": "<p>Lab 0 showed this: <code>docker pause</code> still accepted <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connections, but nothing replied until nginx&#39;s 5-second read timeout fired.</p>\n",
+   "answer": "<p>Both cases look identical from outside: the client sent a request and no reply has arrived. The server may be overloaded, paused, or cut off by the network, or it may have crashed. The request, or the reply, may also have been lost. The only tool is a <strong>timeout</strong>, and any timeout is a guess. Too short and you declare a slow-but-alive node dead. Too long and you wait needlessly on a dead one. So failure detectors are inherently unreliable, and protocols must stay correct when a suspected failure turns out to be false.</p>\n",
+   "qText": "Explain, in 3–4 sentences, why a client cannot distinguish a slow server from a crashed one. What does that imply for failure detection?"
+  },
+  {
+   "id": "ds-ch1:weTWnhWU",
+   "type": "free",
+   "q": "<p>Give one concrete case where two design goals pull against each other, and say what you would trade.</p>\n",
+   "level": 2,
+   "solution": "<p>The exam wants a named pair of goals, a mechanism that links them, and the trade you&#39;d make.</p>\n",
+   "answer": "<p>Several good answers, for example:</p>\n<ul>\n<li><strong>Replication transparency vs performance/scalability:</strong> hiding that data is replicated means every read must see the latest write, which needs synchronizing replicas on every update. Relaxing to eventual consistency scales better but exposes stale reads.</li>\n<li><strong>Failure transparency vs responsiveness:</strong> hiding a failure by retrying other servers makes users wait longer. Sometimes it&#39;s better to report &quot;server not responding.&quot;</li>\n<li><strong>Openness vs security:</strong> accepting plug-in components or mobile code from anywhere makes the system easier to extend and easier to attack.</li>\n</ul>\n",
+   "qText": "Give one concrete case where two design goals pull against each other, and say what you would trade."
+  },
+  {
+   "id": "ds-ch1:DfP-hB_E",
+   "type": "mc",
+   "q": "<p>A consortium of universities shares an expensive telescope, but each university has its own rules on who may use it, how usage is billed and which security checks apply. Which scalability problem is this?</p>\n",
+   "level": 2,
+   "solution": "<p>Conflicting policies across independent organizations on usage, payment, management and security is the definition of <strong>administrative</strong> scalability trouble.</p>\n",
+   "choices": [
+    "Size",
+    "Geographical",
+    "Administrative",
+    "None; it is a fault tolerance problem"
+   ],
+   "answer": 2,
+   "qText": "A consortium of universities shares an expensive telescope, but each university has its own rules on who may use it, how usage is billed and which security checks apply. Which scalability problem is this?"
+  },
+  {
+   "id": "ds-ch1:CkFcyF2i",
+   "type": "mc",
+   "q": "<p>Which statement about policy and mechanism is correct?</p>\n",
+   "level": 2,
+   "solution": "<p>Mechanisms are <em>capabilities</em> (configurable caching, multiple algorithms). Policies are <em>decisions</em> (require <abbr title=\"Advanced Encryption Standard\">AES</abbr>-256). Strict separation adds configuration parameters and management complexity; it doesn&#39;t reduce them.</p>\n",
+   "choices": [
+    "Supporting several encryption algorithms is a policy",
+    "Requiring that all traffic between data centers be encrypted with <abbr title=\"Advanced Encryption Standard\">AES</abbr> (Advanced Encryption Standard)-256 is a mechanism",
+    "Separating policy from mechanism always reduces management complexity",
+    "Allowing caching behavior to be configured at runtime is a mechanism that supports different consistency policies"
+   ],
+   "answer": 3,
+   "qText": "Which statement about policy and mechanism is correct?"
+  },
+  {
+   "id": "ds-ch1:16jNEsQl",
+   "type": "free",
+   "q": "<p>(Lecture reflection question) Your company keeps a copy of its data in a far-away data center as a geo-disaster-recovery backup. Users near that copy want to read from it for lower latency. How do you respond?</p>\n",
+   "level": 3,
+   "solution": "<p>There&#39;s no single right answer. The grader wants you to name staleness and consistency, the write path, and the capacity and failure-mode impact.</p>\n",
+   "answer": "<p>Treat it as a replication question, not a yes/no. Letting nearby users read the <abbr title=\"disaster recovery\">DR</abbr> (disaster recovery) copy improves latency and bandwidth (the <strong>replicate and cache</strong> scaling technique). But:</p>\n<ul>\n<li>The <abbr title=\"disaster recovery\">DR</abbr> copy is usually updated <strong>asynchronously</strong>, so reads can be <strong>stale</strong>. Decide whether the application tolerates that (Ch 7 consistency models).</li>\n<li>Read traffic now depends on the <abbr title=\"disaster recovery\">DR</abbr> site, so its capacity, security and monitoring must match production.</li>\n<li>Writes must still go to the primary. Otherwise you have two diverging copies and a much harder consistency problem.</li>\n<li>During a real disaster, the <abbr title=\"disaster recovery\">DR</abbr> site now carries both failover and read load.</li>\n</ul>\n<p>A reasonable answer: allow <strong>read-only</strong> access for workloads that tolerate bounded staleness, make the staleness visible, and keep writes at the primary.</p>\n",
+   "qText": "(Lecture reflection question) Your company keeps a copy of its data in a far-away data center as a geo-disaster-recovery backup. Users near that copy want to read from it for lower latency. How do you respond?"
+  },
+  {
+   "id": "ds-ch1:aObEDa_l",
+   "type": "mc",
+   "q": "<p>Which of these is NOT one of the eight fallacies?</p>\n",
+   "level": 1,
+   "solution": "<p>Clock synchronization is a real problem (Ch 5), but it isn&#39;t on Deutsch&#39;s list. The eight are: reliable, secure, homogeneous, topology fixed, latency zero, bandwidth infinite, transport cost zero, one administrator.</p>\n",
+   "choices": [
+    "The network is homogeneous",
+    "Topology doesn&#39;t change",
+    "Clocks are synchronized",
+    "There is one administrator"
+   ],
+   "answer": 2,
+   "qText": "Which of these is NOT one of the eight fallacies?"
+  },
+  {
+   "id": "ds-ch1:TPFgxaHS",
+   "type": "mc",
+   "q": "<p>(Quiz 1) A US corporation acquires a European subsidiary and connects the European systems to its US systems to get one worldwide view of revenue and support tickets. Which characterization fits best?</p>\n",
+   "level": 2,
+   "solution": "<p>On the quiz this was a pick-all question with exactly two right answers: <strong>decentralized</strong> (spread out <em>necessarily</em>, by law, not by choice) and the <strong>integrative view</strong> (joining existing systems). Business control doesn&#39;t make a system centralized, and the expansive view means growing one system by adding machines, not joining two existing ones.</p>\n",
+   "choices": [
+    "Centralized, because the US company controls the subsidiary",
+    "Decentralized, because legal rules require European data to stay in European jurisdictions, and an integrative view, because existing systems are connected into a larger one",
+    "Distributed, because the company will keep adding subsidiaries until it is big enough",
+    "An expansive view, because computers are being added to an existing system"
+   ],
+   "answer": 1,
+   "qText": "(Quiz 1) A US corporation acquires a European subsidiary and connects the European systems to its US systems to get one worldwide view of revenue and support tickets. Which characterization fits best?"
+  },
+  {
+   "id": "ds-ch1:LcA292xb",
+   "type": "mc",
+   "q": "<p>(Quiz 1) Which statement is true?</p>\n",
+   "level": 1,
+   "solution": "<p>&quot;Never scale&quot; is the misconception the slides debunk (the <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) root is logically centralized yet scales). And hardening one point is usually <em>easier</em> than hardening many.</p>\n",
+   "choices": [
+    "Centralized approaches never scale",
+    "Centralized systems are often easier to administer",
+    "It&#39;s much harder to harden a single point of failure in a centralized system than to harden a distributed system against failures"
+   ],
+   "answer": 1,
+   "qText": "(Quiz 1) Which statement is true?"
+  },
+  {
+   "id": "ds-ch1:q1mttr",
+   "type": "num",
+   "q": "<p>(Quiz 1) A system has <abbr title=\"mean time to failure\">MTTF</abbr> (mean time to failure) = 100 hours and <abbr title=\"mean time between failures\">MTBF</abbr> (mean time between failures) = 120 hours. What is its <abbr title=\"mean time to repair\">MTTR</abbr> (mean time to repair) in hours?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">MTBF = MTTF + MTTR</span>, so <span class=\"tex\">MTTR = 120 - 100 = 20</span> hours. Its availability is <span class=\"tex\">100/120 \\approx 0.83</span>.</p>\n",
+   "answer": "20",
+   "value": 20,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "20",
+   "qText": "(Quiz 1) A system has MTTF = 100 hours and MTBF = 120 hours. What is its MTTR in hours?"
+  },
+  {
+   "id": "ds-ch1:8GfQWX2V",
+   "type": "mc",
+   "q": "<p>(Quiz 1) Alice wants her message to Bob to be tamper-proof, but not secret. Which of these works? (Quiz 1 accepted two; one is listed here.)</p>\n",
+   "level": 2,
+   "solution": "<p>Only Alice can produce something with her private key, and anyone can check it with her public key, so a change to the data is detected. The quiz also accepted <span class=\"tex\">[data, SK_{alice}(data)]</span> (signing the whole message, just slower). Encrypting with Bob&#39;s public key gives secrecy, not tamper-proofing; Alice doesn&#39;t have Bob&#39;s private key; and anyone can use Alice&#39;s <em>public</em> key, so it proves nothing.</p>\n",
+   "choices": [
+    "Send <span class=\"tex\">PK_{bob}(data)</span>",
+    "Send <span class=\"tex\">SK_{bob}(data)</span>",
+    "Send <span class=\"tex\">[data,\\ SK_{alice}(H(data))]</span>: the data plus its hash signed with Alice&#39;s private key",
+    "Send <span class=\"tex\">[data,\\ PK_{alice}(data)]</span>"
+   ],
+   "answer": 2,
+   "qText": "(Quiz 1) Alice wants her message to Bob to be tamper-proof, but not secret. Which of these works? (Quiz 1 accepted two; one is listed here.)"
+  }
+ ],
+ "text": "A distributed system is many programs on many computers working together so that, from the outside, they look like one system . The hard part is that the pieces fail separately. One machine can crash while the rest keep running ( partial failure ), messages can be slow or lost, and nobody has a perfect view of what everybody else is doing. The chapter gives you four design goals : share resources, hide the distribution ( transparency ), be open to other systems, and scale . It adds two more ideas: dependability (keeps working) and security (only the right people get in). It ends with eight assumptions everyone makes about networks that are all false. Most of the rest of the course is about living without those assumptions. What counts as a distributed system The textbook's classic definition: a collection of autonomous computing elements that appears to its users as a single coherent system. Two parts matter. The nodes are autonomous : each has its own clock and its own failures, and there is no shared memory. And they must appear as one , which is where all the hard problems come from. The 4th edition sharpens this with two words that sound alike: Processes and resources are spread across computers… Why Decentralized necessarily They have to be: data owned by different organizations, trust boundaries, law (e.g., federated learning, blockchains) Distributed sufficiently We choose to spread them to meet a goal: performance, availability, scale (e.g., a replicated web service) There are also two ways to end up with one: the integrative view (connect existing networked systems into a larger one) and the expansive view (extend an existing system with more computers). Logically vs physically centralized \"Centralized doesn't scale\" and \"centralized means a single point of failure\" are both misconceptions . The root of DNS is logically centralized (one root of the name tree) but physically massively distributed (hundreds of anycast servers) and run by several organizations. A single point of failure is also often easier to manage and harden than many. The book looks at distributed systems from eight perspectives , and the lectures follow them in order: architecture (Ch 2), processes (Ch 3), communication (Ch 4), coordination (Ch 5), naming (Ch 6), consistency and replication (Ch 7), fault tolerance (Ch 8), security (Ch 9). Design goal 1: sharing resources The point of connecting computers is to share things: storage (cloud drives), streaming (peer-assisted), mail (outsourced email), web hosting (content delivery networks). John Gage's line, \"the network is the computer,\" sums it up. Design goal 2: distribution transparency Transparency means hiding the fact that processes and resources are spread across computers, possibly far apart. It's usually done by middleware , a layer between applications and the operating system. Transparency Hides… Example Access differences in data representation and how a resource is accessed Same API for a local and a remote file; little- vs big-endian handled for you Location where a resource is A URL like www.example.com/index.html says nothing about which machine serves it Relocation that a resource is moved by the system while in use A cloud provider live-migrates your VM; your connections survive Migration that a resource moves by itself and the system keeps up A phone moves between cell towers during a call Replication that there are several copies You read from whichever replica; you don't know there are three Concurrency that others share the resource at the same time Two users update the same table; locking keeps it consistent Failure the failure and recovery of a resource A retry transparently goes to a backup server Relocation vs migration This pair is the one exams test. Relocation : the system moves the object while it is being used (the object is passive). Migration : the object itself moves (a mobile user or mobile code) and the system accommodates it. Full transparency is not the goal You usually can't have full transparency, and you often shouldn't try: Latency can't be hidden. A request to another continent takes tens of milliseconds whatever you do. Failure can't be fully hidden. You cannot distinguish a slow computer from a failed one , and you can never be sure a server performed an operation before it crashed. Transparency costs performance. Keeping every replica exactly up to date, or flushing every write to disk, is slow. Sometimes exposing distribution helps. Location-based services, users in different time zones, or honestly telling a user \"the server is not responding\" instead of hanging. Design goal 3: openness An open distributed system offers components that other systems can easily use or integrate, and it can itself be built from components that come from elsewhere. That means well-defined interfaces (often an interface definition language), interoperability (two implementations can work together), portability (an application runs on a different implementation unchanged) and extensibility (you can add or replace parts). Policy vs mechanism To be open, keep policy (what to do) separate from mechanism (how it can be done): Policy (a decision) Mechanism (the capability that allows it) What consistency do we require for client-cached data? Allow caching policies to be set dynamically What may downloaded code do? Support different levels of trust for mobile code What quality of service do we adjust when bandwidth varies? Adjustable QoS parameters per data stream How much secrecy do we need? Offer several encryption algorithms The trade-off: the stricter the separation, the more mechanisms and configuration knobs you need, and the harder management gets. Hard-coding a policy is simpler but less flexible. There is no universal right answer. Dependability A component C depends on C* if C's correctness relies on C*'s correctness. Dependability has four requirements: Requirement Meaning Availability Ready for use right now (probability it works at a given instant) Reliability Keeps working continuously over an interval Safety When it fails, nothing catastrophic happens Maintainability How easily a failed system can be repaired Reliability R(t) : the probability that the component has worked correctly throughout [0, t) , given it was working at time 0. Metrics: MTTF : mean time to failure MTTR : mean time to repair MTBF = MTTF + MTTR A = \\frac{\\text{MTTF}}{\\text{MTBF}} = \\frac{\\text{MTTF}}{\\text{MTTF} + \\text{MTTR}} Worked example Availability is not reliability A system crashes for 1 ms every hour. Another never crashes but is shut down for two weeks every August. Which is more available? Which is more reliable? Show solution The first is highly available (down 1 ms out of 3,600,000 ms, so availability > 99.9999%) but unreliable : it never runs for more than an hour without failing. The second is reliable (it never fails unexpectedly) but less available : down 14 of 365 days, availability ≈ 96%. Fault, error, failure Term Meaning Example (from the slides) Failure A component doesn't live up to its specification Crashed program Error Part of a component's state that can lead to a failure Programming bug Fault The cause of an error Sloppy programmer The chain is fault → error → failure . Ways of dealing with faults: Fault prevention: stop faults from happening (\"don't hire sloppy programmers\"). Fault tolerance: mask faults (\"two independent programmers build each component\"). Fault removal: reduce how many there are, or how bad they are. Fault forecasting: estimate how many there are now and will be later. Fault tolerance is the one this course cares about (Ch 8). Security (preview of Ch 9) A distributed system that isn't secure isn't dependable either. Confidentiality: information is disclosed only to authorized parties. Integrity: changes to the system's assets happen only in authorized ways. Authentication: verifying a claimed identity. Authorization: does this identified entity have the right to do this? Trust: one entity can be sure another will act as expected. Mechanisms come down to keys. K(\\text{data}) means encrypting or decrypting with key K . Symmetric: the same secret key encrypts and decrypts, \\text{data} = D_K(E_K(\\text{data})) . Asymmetric: a public key PK and a private (secret) key SK . Anyone can encrypt with PK ; only the owner decrypts with SK . Secure hash H(\\text{data}) : fixed-length output. Any change to the data gives a completely different hash, and you can't find data matching a given hash. Digital signature: Alice signs by encrypting the hash with her private key, SK_A(H(m)) . Bob verifies with Alice's public key PK_A and compares against his own H(m) . Design goal 4: scalability \"Scalable\" gets used loosely. There are three kinds: Size scalability: more users or processes. This is where most systems stop. Geographical scalability: nodes far apart. Administrative scalability: many independent administrative domains. Why centralized solutions hit a size limit: CPU capacity, storage capacity (including the CPU–disk transfer rate), and the network between users and the service. A centralized service as a queue Model the server as one queue (M/M/1). Requests arrive at rate \\lambda and the server handles \\mu per second. The service time is S = 1/\\mu . p_k = \\left(1-\\tfrac{\\lambda}{\\mu}\\right)\\left(\\tfrac{\\lambda}{\\mu}\\right)^k \\qquad U = \\frac{\\lambda}{\\mu} \\qquad \\bar N = \\frac{U}{1-U} \\qquad X = U\\mu \\qquad R = \\frac{S}{1-U} p_k is the fraction of time with k requests in the system, U the utilization, \\bar N the average number in the system, X the throughput and R the response time. R/S = 1/(1-U) : at 50% utilization a request takes twice its service time, at 90% ten times. As U \\to 1 the system grinds to a halt. The fix is to shrink S (a faster server, or split the work). Geographical and administrative problems Geographical: many systems assume synchronous request/response (send, then wait). On a WAN the latency kills that. WAN links are also less reliable, and there is little multipoint communication, so you can't just broadcast a search. That's why separate naming and directory services exist. Administrative: domains have conflicting policies on usage, payment, management and security (computational grids, a shared radio telescope). The exception is peer-to-peer systems (BitTorrent, early Skype, Spotify's early peer-assisted streaming), where end users rather than organizations collaborate. Techniques for scaling Hide communication latency. Use asynchronous communication: send the request, do something else, handle the reply in a separate handler. Not every application fits this model. A related trick is to move computation to the client (check a form in the browser before sending it). Partition and distribute. Split data and work across machines: DNS splits the name space into zones, the web is spread across millions of servers. Replicate and cache. Put copies of data on several machines: replicated file servers and databases, mirrored sites, web caches, client file caches. The catch with replication Copies lead to inconsistency : change one copy and it differs from the others. Keeping all copies consistent at all times needs global synchronization on every update, which rules out large scale. Scaling means tolerating some inconsistency , and how much you can tolerate depends on the application. This is the whole of Chapter 7. A simple classification High-performance distributed computing Cluster: many similar high-end machines on a fast LAN, same OS, tightly managed (HPC in science). Grid: heterogeneous nodes across organizations and WANs, grouped into virtual organizations for access control. The layers are fabric (local resources), connectivity (communication and authentication protocols), resource (manage one resource), collective (discovery, scheduling, replication across many) and application . Cloud: resources rented on demand. Distributed shared memory (faking one memory across machines through virtual-memory tricks) never matched real multiprocessors and has been abandoned. Distributed information systems Transactions are all-or-nothing, with the ACID properties: Atomic (happens indivisibly), Consistent (no invariant violated), Isolated (no interference), Durable (committed means permanent). A TP monitor coordinates a transaction whose data is spread over several servers. Chapter 8's two-phase commit is how. Enterprise application integration lets applications talk directly, through RPC (a request looks like a local procedure call) or message-oriented middleware (publish to a logical contact point; subscribers receive). Four ways to integrate applications: File transfer: simple but inflexible. Shared database: flexible but needs a common schema and can become a bottleneck. RPC: good for a series of actions, but both sides must be up at the same time. Messaging: decouples sender and receiver in time and space. Pervasive systems (small, mobile, embedded, blending into the environment) Ubiquitous: continuously present. Distribution, unobtrusive interaction, context awareness, autonomy, intelligence. Mobile: location changes, so discovery matters. In practice mobile devices act as clients of cloud services (mobile cloud and edge computing). Sensor networks: many small, simple, often battery-powered nodes. Two extremes: send all data to a central database, or process queries in the network. The cloud–edge continuum runs from the devices through edge servers to the cloud. The eight fallacies Many distributed systems are needlessly complex because of mistakes that got patched later. The mistakes come from false, often hidden assumptions (the \"fallacies of distributed computing,\" due to Peter Deutsch and colleagues at Sun): The network is reliable . The network is secure . The network is homogeneous . The topology does not change. Latency is zero. Bandwidth is infinite. Transport cost is zero. There is one administrator . Lab 0 made three of these concrete docker kill a node: requests keep succeeding and one node ID just stops appearing. Nothing announced the death; you inferred it. That's partial failure . docker pause a node: the kernel still accepts TCP connections but nothing replies. The proxy waits out its 5-second timeout. From the outside you cannot tell a slow node from a dead one. Every failure detector is a timeout, and every timeout is sometimes wrong. docker network disconnect : the node is alive and thinks it's healthy, but nobody can reach it. That's a network partition , and it looks exactly like a crash. Access transparency Hiding how a resource is reached and how its data is stored, so a local thing and a remote thing are used in exactly the same way. It also hides differences between machines, such as the order in which they store the bytes of a number. ACID (atomic, consistent, isolated, durable) The four promises a transaction makes. Atomic means all of it happens or none of it does; consistent means it never breaks the rules the data must obey; isolated means transactions running at the same time don't interfere; durable means once it has finished, the result survives even a crash. Administrative scalability Whether a system still works when it spans many independent organizations (administrative domains), each with its own rules on who may use it, how it is paid for, how it is run and how it is secured. AES (Advanced Encryption Standard) A widely used symmetric encryption method, meaning one shared secret key both locks and unlocks the data. AES -256 is the version with a 256-bit key. On this page it only appears as an example of a policy choice. Anycast A network trick where many servers in different places share one address, and each request is delivered to whichever is closest. It lets something look like one server while really being hundreds. API (application programming interface) The list of operations a piece of software offers to other programs, with what each one takes in and gives back. Programs talk to each other through APIs . Asymmetric encryption Encryption with a matched pair of keys. The public key (written PK) can be given to anyone and is used to lock a message; only the private key (written SK, for secret key), which the owner keeps, can unlock it. Asynchronous communication Sending a request and carrying on with other work instead of waiting; the reply is dealt with whenever it arrives. It is the chapter's first technique for hiding latency. Authentication Checking that a person or program really is who they claim to be. It answers \"who are you?\" Authorization Checking whether someone who has already been identified is allowed to do a particular thing. It answers \"may you do this?\" Autonomous Acting on its own. Each node in a distributed system has its own clock, its own memory and its own failures, and no node can look inside another. Availability The chance that a system is working at the moment you try to use it. It is a \"right now\" measure, often given as a percentage such as 99.9%. Bandwidth How much data a network link can carry per second, like the width of a pipe. Latency is how long the trip takes; bandwidth is how much fits through at once. Assuming it is infinite is one of the eight fallacies. Cache A nearby copy of data kept so it can be read faster than fetching the original again. The catch is that the copy can go out of date when the original changes. Client A program that sends requests to a server and uses the replies. Cloud Computing power, storage and networking rented from a provider when you need it, paid for by use, instead of owning the machines yourself. Cloud–edge continuum The whole range of places where computing can happen, from small devices like phones and sensors, through edge servers placed close to those devices, up to large cloud data centers (buildings full of servers) far away. Cluster Many similar, powerful computers in one place, joined by a fast LAN (local area network), all running the same operating system and managed as one. Used for HPC (high-performance computing), such as scientific simulations. Concurrency Several things happening at the same time, such as many users or processes using the same data at once. Trouble starts when their steps interleave in a bad order. Concurrency transparency Hiding that other users share a resource at the same moment, so each user feels they have it alone while the system (for example, with locks) keeps the data correct. Confidentiality Information is revealed only to the people or programs allowed to see it. CPU (central processing unit) The processor, the chip that runs a computer's instructions. Its speed is one of the limits on how many requests a single central server can handle. Crash A program or machine suddenly stopping. A crashed node simply goes silent; nothing announces that it has died. Decentralized (4th-edition sense) A system whose parts are spread across computers because they have to be, not by choice. The reasons are things like data owned by different organizations, parties that don't fully trust each other, or the law. Dependability How far you can rely on a system. One component depends on another if it only works correctly when the other does. Dependability covers availability, reliability, safety and maintainability. Design goals The four things the chapter says a distributed system should aim for, namely sharing resources, hiding that it is distributed (transparency), being easy to combine with other systems (openness), and growing without breaking (scalability). Digital signature A way to prove who sent a message and that nobody changed it. The sender makes a hash (fingerprint) of the message and encrypts it with their private key; the receiver unlocks it with the sender's public key and checks it matches their own hash of the message. Distributed (4th-edition sense) In the 4th edition's wording, a system is distributed when its parts are spread across computers by choice, spread just enough to meet a goal such as speed, staying up, or handling more users. Compare decentralized, where the spreading is forced. Distributed information system The family of distributed systems that run an organization's day-to-day business data and programs. They are built around transactions and around getting separate applications to work together. Distributed shared memory An old idea for making many machines look like they share one big memory, by fetching memory pages over the network behind the scenes. It never matched the speed of a real multi-processor machine and has been abandoned. Distributed system Many independent computers (nodes) working together so that, to their users, they look like one single system. The hard part is that the pieces fail separately and can only coordinate by sending messages. DNS (Domain Name System) The internet's phone book. It turns names like www.example.com into the number addresses of machines. Its names are split into zones run by different servers and organizations, and its root is logically one thing but physically hundreds of servers. DR (disaster recovery) Preparing for a whole site being lost (fire, flood, power cut) by keeping a copy of the data far away. If the main site goes down, work switches over to the copy, which is called failover. Encryption Scrambling data with a key (a secret value) so that only someone holding the right key can turn it back into readable form, which is called decryption. Enterprise application integration Getting a company's separate applications to talk to each other directly. The chapter lists four ways, namely file transfer, a shared database, RPC (remote procedure call) and messaging. Error The bad part of a system's state that can lead to a failure. It is the middle link in the chain fault → error → failure. Expansive view One way a distributed system comes about, by taking an existing system and extending it with more computers. Extensibility How easily you can add new parts to a system, or replace old ones, without rebuilding the rest. Failure A component no longer doing what its spec (specification) says it should. This is what the user actually sees go wrong. Failure detector The part of a system that decides whether another node is dead. In practice it is always a timeout (\"no reply within 5 seconds, so assume it is down\"), which means it is sometimes wrong. Failure transparency Hiding from users that a resource failed and then recovered. Fallacies of distributed computing Eight false assumptions people make about networks, namely that the network is reliable, secure and homogeneous (all the same kind), that its topology (layout) never changes, that latency is zero, bandwidth infinite and transport cost zero, and that there is one administrator. Listed by Peter Deutsch and colleagues at Sun Microsystems. Fault The root cause of an error. It is the first link in the chain fault → error → failure. Fault forecasting Estimating how many faults a system has now and how many it will have later. Fault prevention Stopping faults from happening in the first place. Fault removal Cutting down how many faults exist, or how serious they are, for example by finding and fixing bugs. Fault tolerance Building a system so it keeps working correctly even when some parts go wrong, by masking (covering up) the faults. This is the approach the course cares about most (Chapter 8). Geographical scalability Whether a system still works well when its nodes are far apart, where every message takes longer and links are less reliable. Grid A computing system built from many different kinds of machines owned by different organizations and linked over a WAN (wide area network). Users are grouped into virtual organizations that decide who may use what. Grid layers (fabric, connectivity, resource, collective, application) The five layers of grid software, bottom to top. Fabric is the local machines and storage; connectivity is the communication and authentication protocols; resource manages one resource; collective finds, schedules and copies things across many resources; application is the user's program. High-performance distributed computing The family of distributed systems built for heavy computing work, which the chapter divides into clusters, grids and clouds. Homogeneous / heterogeneous Homogeneous means all the same kind; heterogeneous means a mix of different kinds. Real networks are heterogeneous (different hardware, operating systems and links), which is why \"the network is homogeneous\" is a fallacy. Host A physical or virtual machine that runs programs. One host can run several nodes or virtual machines. HPC (high-performance computing) Using many powerful computers together to finish very large calculations quickly, mostly in science and engineering. ID (identifier) A name or number that picks out one specific thing. Inconsistency When copies of the same data disagree because one copy was changed and the others haven't caught up. Reading an out-of-date copy is called a stale read. Keeping every copy identical at all times is too slow for large systems, so they tolerate some inconsistency (Chapter 7). Integrative view One way a distributed system comes about, by connecting systems that already exist on a network into a larger whole. Integrity The system's data and other assets can only be changed in allowed ways; nobody can secretly alter them. Interface (well-defined interface) A clear description of what a component offers (which operations, what goes in, what comes out) so others can use it without knowing how it works inside. Open systems need these, and they are often written in an interface definition language, a small language just for describing interfaces. Interoperability Two separately built implementations can work together because they follow the same interface. LAN (local area network) A network covering one building or site, such as an office or one data center. Fast and fairly reliable compared with a WAN (wide area network). Latency The delay for a message to get from one place to another. It can never be zero or fully hidden; a request to another continent takes tens of milliseconds whatever you do. Location transparency Hiding where a resource physically is. Logically vs physically centralized Logically centralized means there is one of something in the design (one root, one service name). Physically centralized means it really runs on one machine in one place. Something can be the first without the second, which is why \"centralized can't scale\" is a misconception. M/M/1 queue The simple math model the chapter uses for one central server. Requests arrive at random at an average rate called lambda, and one server handles them in order at an average rate called mu. The name means random arrivals, random service times, and 1 server. Maintainability How easily a failed system can be repaired. Mechanism A capability the system provides for doing something, the \"how\". It doesn't decide what should be done; that decision is policy. Message A chunk of data one node sends to another over the network. It is the only way nodes in a distributed system can share information, and messages can be slow, lost or arrive out of order. Middleware A layer of software that sits between applications and the operating system on each machine and hides the messy details of the network, so applications see something simpler. It does for a distributed system roughly what an operating system does for one computer. Migration transparency Hiding that a resource moves by itself (a mobile user or mobile code), with the system keeping up. Compare relocation, where the system does the moving. Mobile code Program code that is sent over the network to run on a different machine. Mobile computing Pervasive systems whose devices move around, like phones, so their location keeps changing and finding nearby services (discovery) matters. In practice the devices act as clients of cloud services. MOM (message-oriented middleware) Middleware that passes messages through a go-between instead of making direct calls. A sender posts a message to a named channel and whoever has signed up for that channel receives it, so sender and receiver don't need to be running at the same time or know where each other is. MTBF (mean time between failures) The average time from one failure to the next. It equals MTTF (mean time to failure) plus MTTR (mean time to repair). MTTF (mean time to failure) The average time a component runs before it fails. Availability equals MTTF divided by MTBF (mean time between failures). MTTR (mean time to repair) The average time it takes to fix a failed component and get it running again. Network The links and equipment that carry messages between computers. Network partition The network splits so that some nodes can't reach others, even though every node is still running. From either side, the unreachable nodes look exactly as if they had crashed. Node One computer, or one running program, taking part in a distributed system. It has its own memory and can only reach the others by sending messages. Openness A system is open when other systems can easily use or plug into its parts, and it can itself be built from parts made elsewhere. That takes well-defined interfaces, interoperability, portability and extensibility. OS (operating system) The base software that manages one computer's hardware and runs programs on it, such as Linux or Windows. Partial failure Some parts of a distributed system fail while the rest keep running. Usually nothing announces it, so the survivors have to work out what broke. Partitioning (partition and distribute) Splitting data or work into pieces and spreading the pieces across machines, so no single machine has to handle everything. Not the same thing as a network partition. Peer-to-peer system A system where users' own computers work together as equals, each both asking for and providing data, instead of everyone going to one central server. Pervasive system A distributed system made of small, often mobile or built-in devices that blend into everyday surroundings. The chapter's three kinds are ubiquitous, mobile and sensor networks. Policy A decision about what a system should do, the \"what\". Keeping it separate from mechanism (the \"how\") lets the decision change without rebuilding the system. Portability An application written for one system runs unchanged on a different implementation of the same interfaces. Process A running program with its own memory. In this course it usually means one participant in a distributed system. Protocol The agreed rules for a conversation between programs, covering which messages can be sent, in what format and order, and what each one means. Proxy A go-between program that takes requests from clients, forwards each one to one of several servers, and passes the reply back. QoS (quality of service) Measurable promises about how well a network or service performs, such as how much bandwidth a stream gets or how much delay is acceptable. Reliability How long a system keeps working without interruption. Formally, the chance that it has worked correctly the whole time from time 0 up to time t, given it worked at the start. Compare availability, which is about a single moment. Relocation transparency Hiding that the system moves a resource to another place while it is in use. The resource is passive and the system does the moving; compare migration, where the resource moves itself. Replica / replication A replica is one copy of some data or service; replication is keeping several such copies on different machines. It improves speed and survival, but the copies can drift apart (inconsistency). Replication transparency Hiding that there are several copies of a resource, so you use it as if there were only one. Resource Anything a system can share or use, such as storage, files, data, computing power or a network service. Response time The total time a request spends in the system, waiting in line plus being served. In the queue model it equals service time divided by (1 minus utilization), so at 90% utilization a request takes ten times its service time. RPC (remote procedure call) Calling a function that runs on another machine as if it were a normal local function call. The network messages are hidden underneath, but both sides must be running at the same time. Safety When the system does fail, nothing catastrophic happens. Scalability The ability of a system to keep working well as it grows. The chapter splits growth into three kinds, namely size (more users), geography (nodes farther apart) and administration (more independent organizations). Secure hash A function that turns any data into a short, fixed-length fingerprint. Changing the data even slightly gives a completely different fingerprint, and you can't work backwards from a fingerprint to data that produces it. Security Making sure only the right people can see or change things in a system. It covers confidentiality, integrity, authentication, authorization and trust. A system that isn't secure isn't dependable either. Sensor network Many small, simple, often battery-powered devices that measure things (temperature, motion) and report the readings. Either all the data is sent to a central database, or questions are answered inside the network itself. Server A program, or the machine running it, that waits for requests and sends back replies. Service time How long the server needs to handle one request once it starts on it, not counting time spent waiting in line. Written S; it equals 1 divided by mu, the service rate. Single point of failure One part whose failure brings the whole system down. The chapter points out it isn't automatically bad, because one part is often easier to protect and manage than many. Size scalability Whether a system keeps up as more users or processes are added. A single central server eventually runs out of processor power, storage or network capacity. Spec (specification) The description of what a component is supposed to do. A failure means the component no longer meets its spec. Symmetric encryption Encryption where the same secret key both locks and unlocks the data, so both sides must already share that key. Synchronous communication Sending a request and doing nothing else until the reply comes back. Across long distances all that waiting adds up badly. TCP (Transmission Control Protocol) The standard internet protocol for sending a reliable, in-order stream of bytes between two programs. It resends lost data and puts it back in order. Throughput How much work a system finishes per unit of time, such as requests per second. Compare latency (how long one request takes) and bandwidth (how much a link can carry). Timeout A limit on how long to wait for a reply. If nothing arrives in time, the sender gives up and assumes something went wrong, but a timeout only tells you \"no reply yet,\" not whether the other side is slow or dead. Topology The layout of a network, meaning which machines and links connect to which. It changes as machines join, leave or move, so assuming it never changes is a fallacy. TP monitor (transaction processing monitor) Software that coordinates a transaction whose data is spread over several servers, making sure the change is saved on all of them or on none. Chapter 8's two-phase commit is the method. Transaction A group of operations that must all happen or none happen. Once it finishes successfully it is committed and the result is permanent. Transactions have the ACID (atomic, consistent, isolated, durable) properties. Transparency (distribution transparency) Hiding the fact that a system is spread across many computers, so it looks like one. The chapter lists seven kinds, namely access, location, relocation, migration, replication, concurrency and failure. Full transparency is impossible and often a bad idea. Transport cost What it really costs to move data over a network, in money, battery, data caps and processing. Assuming it is zero is one of the eight fallacies. Trust Being able to count on another party, person or program, to act the way you expect. Two-phase commit A method for making several servers either all save a transaction or all cancel it. A coordinator first asks every server whether it is ready to save the change, and only if all say yes tells them to go ahead. Covered in Chapter 8. Ubiquitous computing Pervasive systems that are always present around you and fade into the background, interacting without getting in the way and adapting to the situation. URL (uniform resource locator) A web address, such as www.example.com/index.html . It names a resource without saying which machine holds it. Utilization The fraction of time a server is busy, written U. It equals how fast requests arrive divided by how fast the server can handle them (lambda divided by mu). As it nears 100%, waiting time shoots toward infinity. VM (virtual machine) A software-made computer that runs on top of a real one, with its own operating system. One physical host can run many, and a running VM can be moved to another host. WAN (wide area network) A network spanning large distances, between cities or across the internet. Slower and less reliable than a LAN (local area network), and usually unable to send one message to every machine at once (broadcast). Quiz 1's matching examples Quiz 1 matched each kind of transparency to a real example. The graded answers: Transparency Quiz 1's example Access SQL works on a relational database no matter how the data is stored physically on disk or in memory Location An S3 object's URI, s3://bucket-name/object-key , says nothing about where it's stored Relocation S3 moves objects between storage tiers and locations depending on load Migration A phone call continues as you move from one cell tower to the next Replication A CDN keeps copies of data to offload traffic and cut latency, unnoticed by users Concurrency Database transactions let you work as if you were the only user Failure A database reroutes queries to a read-only replica when the primary is down The distractor was \"eventual consistency hides that a data item has several copies.\" It doesn't fully: with eventual consistency you can notice the copies, because a read may return an old value.",
+ "sheetText": "Distributed system: autonomous nodes that appear as one coherent system. Decentralized = necessarily spread (ownership, trust, law); distributed = sufficiently spread (chosen for performance, availability). Logically centralized ≠ physically centralized ( DNS root). Goals: resource sharing · distribution transparency · openness · scalability (plus dependability and security). Transparency Hides Access data representation, how accessed Location where Relocation moved by the system while in use Migration object moves itself (mobile) Replication multiple copies Concurrency shared by others at the same time Failure failure and recovery Full transparency is impossible: latency, slow vs dead indistinguishable, can't know whether a crashed server did the op; costs performance. Openness: well-defined interfaces, interoperability, portability, extensibility. Policy (what) vs mechanism (how); strict separation means many knobs. Dependability: availability (ready now), reliability (continuous over time), safety, maintainability. A = \\frac{MTTF}{MTTF+MTTR} , MTBF = MTTF + MTTR . Fault → error → failure (sloppy programmer → bug → crash). Fault prevention / tolerance / removal / forecasting. Security: confidentiality, integrity; authentication (who are you), authorization (may you), trust. Symmetric D_K(E_K(m))=m ; asymmetric PK / SK ; hash H ; signature SK_A(H(m)) , verified with PK_A . Scalability: size, geographical, administrative. Queue: U=\\lambda/\\mu , \\bar N=\\frac{U}{1-U} , X=U\\mu , R=\\frac{S}{1-U} , S=1/\\mu , p_k=(1-U)U^k . Techniques: hide latency (async), partition/distribute, replicate/cache → inconsistency. Types: cluster (homogeneous LAN ), grid (fabric, connectivity, resource, collective, application), cloud; transactions ACID , TP monitor, RPC vs MOM ; pervasive: ubiquitous, mobile, sensor nets. 8 fallacies: network reliable · secure · homogeneous · topology fixed · latency 0 · bandwidth ∞ · transport cost 0 · one admin.",
+ "course": "ds"
+}

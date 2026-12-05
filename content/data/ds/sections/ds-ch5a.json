@@ -1,0 +1,820 @@
+{
+ "id": "ds-ch5a",
+ "week": 5,
+ "order": 5,
+ "mark": "Ch 5a",
+ "title": "Clocks",
+ "navTitle": "Coordination I: clocks",
+ "subtitle": "Physical clock synchronization (NTP, Berkeley, RBS) and logical clocks (Lamport, vector), totally and causally ordered multicast, mutual exclusion with Lamport clocks",
+ "dates": "Lecture Wed 10/21 (Part 1)",
+ "book": "Book 5.1–5.2",
+ "exams": [
+  "Midterm",
+  "Final"
+ ],
+ "status": "Checked against the 10/21 slides (Chapter 5, Part 1) and the midterm review slide on 10/23",
+ "sheet": "<p><strong>Clock basics:</strong> quartz timer + counter + holding register → ticks. Skew = difference in values. <abbr title=\"Coordinated Universal Time\">UTC</abbr> = <abbr title=\"International Atomic Time\">TAI</abbr> (atomic) + leap seconds; distributed via <abbr title=\"Global Positioning System\">GPS</abbr> and radio.</p>\n<p><strong>Precision</strong> <span class=\"tex\">\\pi</span>: <span class=\"tex\">|C_p-C_q|\\le\\pi</span> (internal). <strong>Accuracy</strong> <span class=\"tex\">\\alpha</span>: <span class=\"tex\">|C_p(t)-t|\\le\\alpha</span> (external). Drift: <span class=\"tex\">1-\\rho\\le dC/dt\\le1+\\rho</span>. <strong>Resync every <span class=\"tex\">\\pi/(2\\rho)</span>.</strong> <abbr title=\"Global Positioning System\">GPS</abbr>: 4 satellites (x, y, z, receiver clock offset).</p>\n<p><strong><abbr title=\"Network Time Protocol\">NTP</abbr>:</strong> <span class=\"tex\">T_1</span> A sends, <span class=\"tex\">T_2</span> B receives, <span class=\"tex\">T_3</span> B replies, <span class=\"tex\">T_4</span> A receives.\n<span class=\"tex\">\\theta=\\frac{(T_2-T_1)+(T_3-T_4)}{2}</span> (add to A), <span class=\"tex\">\\delta=\\frac{(T_4-T_1)-(T_3-T_2)}{2}</span>. Keep 8 pairs, use min <span class=\"tex\">\\delta</span>. Strata: sync from stratum <span class=\"tex\">k</span> → become <span class=\"tex\">k+1</span>. Never set a clock backwards; slow it down. Cristian: <span class=\"tex\">T_3 + (T_4 - T_1)/2</span>.</p>\n<p><strong>Berkeley:</strong> daemon polls, averages (incl. itself), sends <strong>adjustments</strong>. Internal only. <strong><abbr title=\"reference broadcast synchronization\">RBS</abbr>:</strong> receivers compare receive times of a reference broadcast; sender delay drops out; regression for drift.</p>\n<p><strong>Happened-before:</strong> same process order; send → receive; transitive. <span class=\"tex\">a \\parallel b</span> if neither.</p>\n<p><strong>Lamport:</strong> before each event <span class=\"tex\">C_i{+}{+}</span>; send <span class=\"tex\">ts=C_i</span>; receive <span class=\"tex\">C_j=\\max(C_j,ts)+1</span>. <span class=\"tex\">a\\to b \\Rightarrow C(a)&lt;C(b)</span>, <strong>not</strong> the converse. Total order by <span class=\"tex\">(C, pid)</span>.</p>\n<p><strong>Totally ordered multicast:</strong> timestamped multicast to all (incl. self); queue by <span class=\"tex\">(ts, pid)</span>; <abbr title=\"acknowledgment\">ACK</abbr> to all; deliver the head once a later-stamped message from <strong>every</strong> process is queued. Assumes reliable <abbr title=\"first in, first out\">FIFO</abbr>. Bank example: balance 1000, deposit 100 vs 1% interest → 1111 vs 1110 depending on order.</p>\n<p><strong>Lamport mutex:</strong> ENTER to all + own queue; everyone queues it and <abbr title=\"acknowledgments\">ACKs</abbr> <strong>immediately</strong>; enter when own request at head and heard from all; RELEASE on exit. <span class=\"tex\">3(N-1)</span> messages. One dead process blocks everyone.</p>\n<p><strong>Vector:</strong> before each event <span class=\"tex\">VC_i[i]{+}{+}</span>; send <span class=\"tex\">ts=VC_i</span>; receive: element-wise max, then <span class=\"tex\">VC_j[j]{+}{+}</span>. <span class=\"tex\">a\\to b \\iff VC(a)&lt;VC(b)</span> (all ≤, one &lt;). Neither ≤ ⇒ concurrent.</p>\n<p><strong>Causal multicast</strong> (increment on send only): deliver <span class=\"tex\">m</span> from <span class=\"tex\">P_i</span> at <span class=\"tex\">P_j</span> iff <span class=\"tex\">ts(m)[i]=VC_j[i]+1</span> and <span class=\"tex\">ts(m)[k]\\le VC_j[k]</span> for all <span class=\"tex\">k\\ne i</span>.</p>\n",
+ "overview": "<p>Every machine has its own clock, and no two agree exactly. There are two ways to deal with that:</p>\n<ul>\n<li><strong>Synchronize physical clocks</strong> as well as you can. <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) asks a time server and corrects for network delay; Berkeley averages a group&#39;s clocks. It&#39;s never perfect.</li>\n<li><strong>Stop caring about real time.</strong> Often all you need is to agree on the <strong>order</strong> of events. <strong>Lamport clocks</strong> give every event a number so that causes always get smaller numbers than their effects. <strong>Vector clocks</strong> go further and let you tell whether two events are causally related or independent (<strong>concurrent</strong>).</li>\n</ul>\n<p>This is the midterm&#39;s last topic, and it&#39;s the most calculation-heavy. The midterm review slide lists exactly this page&#39;s content under &quot;Chapter 5 – Coordination (Clocks)&quot;, including <strong>mutual exclusion built from Lamport clocks</strong>. Expect to trace timestamps on a diagram by hand.</p>\n",
+ "pitfalls": "<ul>\n<li>Forgetting the <strong>+1 on receive</strong> in Lamport clocks. It&#39;s <span class=\"tex\">\\max(C_j, ts)+1</span>, not <span class=\"tex\">\\max(C_j, ts)</span>.</li>\n<li>Taking the max in vector clocks but forgetting to then increment your <strong>own</strong> entry.</li>\n<li>Concluding <span class=\"tex\">a \\to b</span> from <span class=\"tex\">L(a) &lt; L(b)</span>. Only vector clocks let you conclude causality.</li>\n<li>Calling two events &quot;concurrent&quot; because they happened at the same real time. Concurrent means neither could have influenced the other.</li>\n<li>Setting a fast clock <strong>back</strong> to fix it. Slow it down gradually instead.</li>\n<li>In Lamport&#39;s mutual exclusion, thinking a process withholds its <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) while in the critical section. That&#39;s Ricart–Agrawala (Chapter 5b). Here everyone <abbr title=\"acknowledgments\">ACKs</abbr> right away; the <strong>queue order</strong> decides.</li>\n<li>Mixing up the <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) signs: <span class=\"tex\">\\theta</span> uses <span class=\"tex\">(T_2 - T_1) + (T_3 - T_4)</span>. Check it with the sanity test in the example.</li>\n<li>In causal multicast, confusing the &quot;next expected from the sender&quot; condition (<span class=\"tex\">= +1</span>) with the &quot;seen everything it saw&quot; condition (<span class=\"tex\">\\le</span> for the other entries).</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Math 270:</strong> <abbr title=\"reference broadcast synchronization\">RBS</abbr> (reference broadcast synchronization)&#39;s offset estimate is a sample mean, and the drift fix is a regression line. <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol)&#39;s choice of the minimum-delay sample is a crude outlier filter.</li>\n<li><strong>Chapter 7:</strong> totally ordered multicast is how <em>sequential consistency</em> is implemented; causal multicast implements <em>causal consistency</em>. Vector clocks reappear for detecting conflicting writes.</li>\n<li><strong>Lab 2:</strong> without synchronized clocks, the &quot;latest write&quot; is ambiguous. Lamport timestamps or a coordinator (2PC) give an order.</li>\n<li><strong>Written exercise (Nov 6):</strong> logical clocks. This section is what it tested.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-physical-clocks",
+   "l": 2,
+   "h": "Physical clocks",
+   "t": "Physical clocks"
+  },
+  {
+   "id": "t-precision-accuracy-drift",
+   "l": 3,
+   "h": "Precision, accuracy, drift",
+   "t": "Precision, accuracy, drift"
+  },
+  {
+   "id": "t-gps-positioning-is-timing",
+   "l": 3,
+   "h": "GPS: positioning <em>is</em> timing",
+   "t": "GPS: positioning is timing"
+  },
+  {
+   "id": "t-clock-synchronization-algorithms",
+   "l": 2,
+   "h": "Clock synchronization algorithms",
+   "t": "Clock synchronization algorithms"
+  },
+  {
+   "id": "t-ntp-and-cristian-s-idea",
+   "l": 3,
+   "h": "NTP (and Cristian&#39;s idea)",
+   "t": "NTP (and Cristian's idea)"
+  },
+  {
+   "id": "t-berkeley-algorithm",
+   "l": 3,
+   "h": "Berkeley algorithm",
+   "t": "Berkeley algorithm"
+  },
+  {
+   "id": "t-reference-broadcast-synchronization-rbs",
+   "l": 3,
+   "h": "Reference broadcast synchronization (RBS)",
+   "t": "Reference broadcast synchronization (RBS)"
+  },
+  {
+   "id": "t-logical-clocks",
+   "l": 2,
+   "h": "Logical clocks",
+   "t": "Logical clocks"
+  },
+  {
+   "id": "t-happened-before-to",
+   "l": 3,
+   "h": "Happened-before (<span class=\"tex\">\\to</span>)",
+   "t": "Happened-before ( \\to )"
+  },
+  {
+   "id": "t-lamport-clocks",
+   "l": 3,
+   "h": "Lamport clocks",
+   "t": "Lamport clocks"
+  },
+  {
+   "id": "t-totally-ordered-multicast-a-use-of-lamport-clock",
+   "l": 3,
+   "h": "Totally ordered multicast (a use of Lamport clocks)",
+   "t": "Totally ordered multicast (a use of Lamport clocks)"
+  },
+  {
+   "id": "t-mutual-exclusion-with-lamport-clocks",
+   "l": 3,
+   "h": "Mutual exclusion with Lamport clocks",
+   "t": "Mutual exclusion with Lamport clocks"
+  },
+  {
+   "id": "t-vector-clocks",
+   "l": 3,
+   "h": "Vector clocks",
+   "t": "Vector clocks"
+  },
+  {
+   "id": "t-causally-ordered-multicast",
+   "l": 3,
+   "h": "Causally ordered multicast",
+   "t": "Causally ordered multicast"
+  }
+ ],
+ "body": "<h2 id=\"t-physical-clocks\">Physical clocks</h2>\n<p>A computer &quot;clock&quot; is a <strong>timer</strong>: a quartz crystal oscillating at a known frequency. A counter decrements on each oscillation, and at zero it raises an interrupt (a <strong>clock tick</strong>) and reloads from a holding register. Crystals differ slightly, so clocks run at slightly different rates. The difference between two clocks&#39; values is <strong>clock skew</strong>.</p>\n<p><strong>Why time matters (the slides&#39; motivation):</strong> if two people edit files that depend on each other, you need to know which change came first. If you had <strong>provable bounds</strong> on how far clocks can differ, a database could use timestamps to order transactions; that&#39;s what Google Spanner does with its TrueTime clocks.</p>\n<p><strong>Real time:</strong> atomic clocks (cesium-133) define the second; the slides note real time is the average of about 50 cesium clocks worldwide. <strong><abbr title=\"International Atomic Time\">TAI</abbr></strong> (International Atomic Time) averages many atomic clocks. <strong><abbr title=\"Coordinated Universal Time\">UTC</abbr></strong> (Coordinated Universal Time) is <abbr title=\"International Atomic Time\">TAI</abbr> plus occasional <strong>leap seconds</strong> to stay aligned with the Earth&#39;s (slowing) rotation. <abbr title=\"Coordinated Universal Time\">UTC</abbr> is broadcast by shortwave radio and <strong><abbr title=\"Global Positioning System\">GPS</abbr> (Global Positioning System) satellites</strong>.</p>\n<h3 id=\"t-precision-accuracy-drift\">Precision, accuracy, drift</h3>\n<ul>\n<li><strong>Precision</strong> <span class=\"tex\">\\pi</span>: keep any two clocks within <span class=\"tex\">\\pi</span> of each other, <span class=\"tex\">|C_p(t) - C_q(t)| \\le \\pi</span>. This is <strong>internal</strong> synchronization.</li>\n<li><strong>Accuracy</strong> <span class=\"tex\">\\alpha</span>: keep each clock within <span class=\"tex\">\\alpha</span> of real time, <span class=\"tex\">|C_p(t) - t| \\le \\alpha</span>. This is <strong>external</strong> synchronization (to <abbr title=\"Coordinated Universal Time\">UTC</abbr>).</li>\n<li><strong>Maximum drift rate</strong> <span class=\"tex\">\\rho</span>: a clock&#39;s rate satisfies <span class=\"tex\">1 - \\rho \\le \\frac{dC}{dt} \\le 1 + \\rho</span>. Fast clocks run ahead, slow ones fall behind. Quartz has <span class=\"tex\">\\rho \\approx 10^{-5}</span> to <span class=\"tex\">10^{-6}</span>.</li>\n</ul>\n<p>Two clocks drifting in opposite directions separate at up to <span class=\"tex\">2\\rho</span> per second. To keep them within <span class=\"tex\">\\pi</span>, <strong>resynchronize at least every <span class=\"tex\">\\pi / (2\\rho)</span> seconds</strong>. (Some editions write the bound as <span class=\"tex\">\\delta</span>: every <span class=\"tex\">\\delta/2\\rho</span>.)</p>\n<h3 id=\"t-gps-positioning-is-timing\">GPS: positioning <em>is</em> timing</h3>\n<p>A satellite broadcasts its position and timestamp. The receiver computes its distance from the delay, <span class=\"tex\">d = c \\cdot \\Delta t</span>. But the receiver&#39;s own clock is off by an unknown <span class=\"tex\">\\Delta_r</span>. The unknowns are <span class=\"tex\">x, y, z</span> and <span class=\"tex\">\\Delta_r</span>: <strong>four unknowns, so four satellites.</strong> As a side effect, <abbr title=\"Global Positioning System\">GPS</abbr> receivers know very accurate time.</p>\n<h2 id=\"t-clock-synchronization-algorithms\">Clock synchronization algorithms</h2>\n<h3 id=\"t-ntp-and-cristian-s-idea\">NTP (and Cristian&#39;s idea)</h3>\n<p>Client A asks time server B.</p>\n<ul>\n<li><span class=\"tex\">T_1</span>: A sends the request (A&#39;s clock)</li>\n<li><span class=\"tex\">T_2</span>: B receives it (B&#39;s clock)</li>\n<li><span class=\"tex\">T_3</span>: B sends the reply (B&#39;s clock)</li>\n<li><span class=\"tex\">T_4</span>: A receives the reply (A&#39;s clock)</li>\n</ul>\n<p>Assuming the delay is the same in both directions:</p>\n<div class=\"tex-d\">\\theta = \\frac{(T_2 - T_1) + (T_3 - T_4)}{2} \\qquad \\delta = \\frac{(T_4 - T_1) - (T_3 - T_2)}{2}</div>\n<p><span class=\"tex\">\\theta</span> is A&#39;s estimated <strong>offset</strong> relative to B: add it to A&#39;s clock. <span class=\"tex\">\\delta</span> is the estimated one-way <strong>delay</strong>. The full round trip excluding B&#39;s processing time is <span class=\"tex\">(T_4 - T_1) - (T_3 - T_2)</span>.</p>\n<ul>\n<li><strong>Cristian&#39;s algorithm</strong> is the simple version: set A&#39;s clock to <span class=\"tex\">T_3 + \\frac{T_4 - T_1}{2}</span> (the server&#39;s time plus half the round trip).</li>\n<li><strong>Negative offsets (the slides ask about these): never run a clock backwards.</strong> Events would get timestamps earlier than events that already happened. If A is fast, slow it down gradually by adding less per tick until it&#39;s back in line.</li>\n<li><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) keeps the last eight <span class=\"tex\">(\\theta, \\delta)</span> pairs and trusts the one with the <strong>smallest delay</strong> (least network noise).</li>\n<li><strong>Strata:</strong> a reference clock (atomic, <abbr title=\"Global Positioning System\">GPS</abbr> (Global Positioning System)) is stratum 0. A server attached directly to one is stratum 1. A server that syncs from a stratum-<span class=\"tex\">k</span> server becomes stratum <span class=\"tex\">k+1</span>. A server won&#39;t sync from one at a <em>higher</em> stratum number than itself.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\"><abbr title=\"Network Time Protocol\">NTP</abbr> by hand</span></div><div class=\"ex-q\"><p><span class=\"tex\">T_1 = 1000</span>, <span class=\"tex\">T_2 = 1063</span>, <span class=\"tex\">T_3 = 1065</span>, <span class=\"tex\">T_4 = 1030</span> (ms, each on its own clock). Find <span class=\"tex\">\\theta</span> and <span class=\"tex\">\\delta</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">\\theta = \\frac{(1063 - 1000) + (1065 - 1030)}{2} = \\frac{63 + 35}{2} = 49</span> ms. A is <strong>49 ms behind</strong> B, so A should advance its clock by 49 ms, which is safe because it&#39;s moving forward.</p>\n<p><span class=\"tex\">\\delta = \\frac{(1030 - 1000) - (1065 - 1063)}{2} = \\frac{30 - 2}{2} = 14</span> ms one way (round trip 28 ms).</p>\n<p>Sanity check: B&#39;s reply left at 1065 on B&#39;s clock. It arrives 14 ms later, at 1079 B-time, when A reads 1030. <span class=\"tex\">1079 - 1030 = 49</span>. ✓</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-berkeley-algorithm\">Berkeley algorithm</h3>\n<p>In the book (5.1.2) but <strong>skipped on the 10/21 slides</strong>, which go from <abbr title=\"Network Time Protocol\">NTP</abbr> straight to <abbr title=\"reference broadcast synchronization\">RBS</abbr> (reference broadcast synchronization). Know it briefly. For <strong>internal</strong> synchronization when nobody has a <abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time) source:</p>\n<ol>\n<li>A <strong>time daemon</strong> polls every machine for its clock value.</li>\n<li>It computes the <strong>average</strong>, including its own and possibly ignoring outliers.</li>\n<li>It tells each machine <strong>how much to adjust</strong> (not an absolute time, so message delay matters less).</li>\n</ol>\n<p>Everyone agrees on a time, but it may not be real time.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Berkeley</span></div><div class=\"ex-q\"><p>The daemon reads 3:00; the other two machines report 2:50 and 3:25.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Offsets from the daemon: <span class=\"tex\">0, -10, +25</span> minutes. Average <span class=\"tex\">= 15/3 = +5</span>, so the target is 3:05. Adjustments: daemon <strong>+5</strong>, the 2:50 machine <strong>+15</strong>, the 3:25 machine <strong>−20</strong> (applied by slowing that clock down, not jumping back).</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-reference-broadcast-synchronization-rbs\">Reference broadcast synchronization (RBS)</h3>\n<p>For <strong>wireless sensor networks</strong>. A sender broadcasts a <strong>reference message</strong>, and the <strong>receivers</strong> compare <em>their own</em> receive times with each other. The sender&#39;s clock and its unpredictable send delay drop out: only receiver-side delay variation matters, and that&#39;s small. Over <span class=\"tex\">M</span> broadcasts, receivers <span class=\"tex\">p</span> and <span class=\"tex\">q</span> estimate their offset as the average of <span class=\"tex\">(T_{p,k} - T_{q,k})</span>. Drift is handled by fitting a line (linear regression) instead of a plain average.</p>\n<div class=\"tool-slot\" data-tool=\"clocksync\"></div>\n\n\n\n<h2 id=\"t-logical-clocks\">Logical clocks</h2>\n<p>Often processes need only <strong>agree on the order</strong> of events, not the real time.</p>\n<h3 id=\"t-happened-before-to\">Happened-before (<span class=\"tex\">\\to</span>)</h3>\n<p>Lamport&#39;s relation:</p>\n<ol>\n<li>If <span class=\"tex\">a</span> and <span class=\"tex\">b</span> are events in the <strong>same process</strong> and <span class=\"tex\">a</span> comes before <span class=\"tex\">b</span>, then <span class=\"tex\">a \\to b</span>.</li>\n<li>If <span class=\"tex\">a</span> is the <strong>sending</strong> of a message and <span class=\"tex\">b</span> is its <strong>receipt</strong>, then <span class=\"tex\">a \\to b</span>.</li>\n<li><strong>Transitive:</strong> <span class=\"tex\">a \\to b</span> and <span class=\"tex\">b \\to c</span> imply <span class=\"tex\">a \\to c</span>.</li>\n</ol>\n<p>If neither <span class=\"tex\">a \\to b</span> nor <span class=\"tex\">b \\to a</span>, the events are <strong>concurrent</strong>, written <span class=\"tex\">a \\parallel b</span>. &quot;Concurrent&quot; means <em>causally unrelated</em>, not &quot;at the same instant.&quot;</p>\n<h3 id=\"t-lamport-clocks\">Lamport clocks</h3>\n<p>Goal: <strong>if <span class=\"tex\">a \\to b</span> then <span class=\"tex\">C(a) &lt; C(b)</span>.</strong> Each process <span class=\"tex\">P_i</span> keeps a counter <span class=\"tex\">C_i</span>:</p>\n<ol>\n<li><strong>Before each event</strong> (local event, send, or delivering a received message), <span class=\"tex\">C_i \\leftarrow C_i + 1</span>.</li>\n<li><strong>Sending</strong> message <span class=\"tex\">m</span>: attach <span class=\"tex\">ts(m) = C_i</span> (the value after step 1).</li>\n<li><strong>Receiving</strong> <span class=\"tex\">m</span> at <span class=\"tex\">P_j</span>: <span class=\"tex\">C_j \\leftarrow \\max(C_j, ts(m))</span>, then do step 1 before delivering <span class=\"tex\">m</span> to the application. So the receive event gets <span class=\"tex\">\\max(C_j, ts(m)) + 1</span>.</li>\n</ol>\n<p>The middleware layer does the adjusting; applications just see timestamps.</p>\n<aside class=\"call call-warn\"><div class=\"call-label\">The converse is false</div><p><span class=\"tex\">C(a) &lt; C(b)</span> does <strong>not</strong> mean <span class=\"tex\">a \\to b</span>. Two concurrent events can have any Lamport values. Lamport clocks give a <strong>consistent total order</strong> (break ties by process <abbr title=\"identifier\">ID</abbr> (identifier): order by <span class=\"tex\">(C, i)</span>), but they can&#39;t <em>detect</em> concurrency. That needs vector clocks.</p>\n</aside>\n\n\n\n<h3 id=\"t-totally-ordered-multicast-a-use-of-lamport-clock\">Totally ordered multicast (a use of Lamport clocks)</h3>\n<p><strong>The problem:</strong> a bank database is replicated in two cities, and an account holds 1000 dollars. P1 deposits 100; P2 adds 1% interest. Replica 1 applies deposit then interest: <span class=\"tex\">1100 \\times 1.01 = \\$1111</span>. Replica 2 applies interest then deposit: <span class=\"tex\">1010 + 100 = \\$1110</span>. The replicas now disagree.</p>\n<p><strong>The fix:</strong> every process multicasts each message (timestamped with its Lamport clock) to all, including itself. Receivers put messages in a queue <strong>ordered by timestamp</strong> (ties by process <abbr title=\"identifier\">ID</abbr>) and send an <strong>acknowledgment</strong> to everyone. <span class=\"tex\">P_j</span> delivers message <span class=\"tex\">m_i</span> to its application only when both hold:</p>\n<ol>\n<li><span class=\"tex\">m_i</span> is at the <strong>head</strong> of its queue, and</li>\n<li>for <strong>every</strong> other process <span class=\"tex\">P_k</span>, the queue holds some message from <span class=\"tex\">P_k</span> with a <strong>larger</strong> timestamp (often its ack).</li>\n</ol>\n<p>Condition 2 is how <span class=\"tex\">P_j</span> knows nothing smaller can still arrive, because channels are assumed <strong>reliable and <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out)</strong>. Every replica delivers all messages in the same order, so the replicas stay identical. This is the basis of <strong>state machine replication</strong>.</p>\n<h3 id=\"t-mutual-exclusion-with-lamport-clocks\">Mutual exclusion with Lamport clocks</h3>\n<p>The slides&#39; point: totally ordered multicast makes everyone build the <strong>same queue</strong>, and mutual exclusion is just agreeing on the <strong>order</strong> in which processes enter the critical section. So reuse the queue:</p>\n<ol>\n<li><strong>To enter:</strong> add your own timestamped <strong>ENTER</strong> request to your queue and multicast it to everyone.</li>\n<li><strong>On receiving an ENTER:</strong> put it in your queue (ordered by timestamp, ties by process <abbr title=\"identifier\">ID</abbr>) and <strong><abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) right away</strong>, even if you&#39;re in the critical section or want it yourself. The queue order, not withholding the <abbr title=\"acknowledgment\">ACK</abbr>, decides who goes first.</li>\n<li><strong>Enter</strong> when your request is at the <strong>head</strong> of your queue <strong>and</strong> you&#39;ve heard from everyone else (an <abbr title=\"acknowledgment\">ACK</abbr> or any later-stamped message).</li>\n<li><strong>To exit:</strong> multicast <strong>RELEASE</strong>. Everyone removes your request, and the next request reaches the head.</li>\n</ol>\n<p>That&#39;s <span class=\"tex\">3(N-1)</span> messages per entry: <span class=\"tex\">N-1</span> requests, <span class=\"tex\">N-1</span> <abbr title=\"acknowledgments\">ACKs</abbr> and <span class=\"tex\">N-1</span> releases.</p>\n<aside class=\"call call-warn\"><div class=\"call-label\">What would you worry about running this in the cloud? (the slides' question)</div><p>It <strong>assumes reliable, <abbr title=\"first in, first out\">FIFO</abbr> channels and that every process stays alive</strong>. One crashed or partitioned process never <abbr title=\"acknowledgments\">ACKs</abbr>, so <strong>everyone blocks forever</strong>. Every node is also involved in every entry, so it&#39;s slower and less robust than one coordinator. In practice: <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) provides per-connection <abbr title=\"first in, first out\">FIFO</abbr> and retransmission; timeouts and a membership service remove dead nodes; and real systems usually use a coordinator or a replicated lock service (ZooKeeper, etcd) with <strong>leases</strong> instead. Chapter 5b compares the other mutual exclusion algorithms (after the midterm).</p>\n</aside>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Who enters first?</span></div><div class=\"ex-q\"><p>P2 multicasts ENTER at Lamport time 6. P1 multicasts ENTER at time 6 too, and P3 at time 4. Everyone <abbr title=\"acknowledgments\">ACKs</abbr> everything. In what order do they enter?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Queue order is by <span class=\"tex\">(C, \\text{pid})</span>: <span class=\"tex\">(4, P3)</span>, <span class=\"tex\">(6, P1)</span>, <span class=\"tex\">(6, P2)</span>. <strong>P3</strong> enters first. When P3 multicasts RELEASE, <strong>P1</strong> reaches the head (the tie at 6 goes to the lower process <abbr title=\"identifier\">ID</abbr>), then <strong>P2</strong>. Every process has the same queue, so they all agree.</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-vector-clocks\">Vector clocks</h3>\n<p>Vector clocks capture causality exactly: <strong><span class=\"tex\">a \\to b</span> if and only if <span class=\"tex\">VC(a) &lt; VC(b)</span>.</strong> Process <span class=\"tex\">P_i</span> keeps a vector <span class=\"tex\">VC_i</span> with one entry per process:</p>\n<ul>\n<li><span class=\"tex\">VC_i[i]</span> = the number of events that have happened at <span class=\"tex\">P_i</span> so far.</li>\n<li><span class=\"tex\">VC_i[j] = k</span> means <span class=\"tex\">P_i</span> <strong>knows</strong> that <span class=\"tex\">k</span> events have happened at <span class=\"tex\">P_j</span>.</li>\n</ul>\n<p>The rules:</p>\n<ol>\n<li><strong>Before each event</strong>, <span class=\"tex\">P_i</span> does <span class=\"tex\">VC_i[i] \\leftarrow VC_i[i] + 1</span>.</li>\n<li><strong>Sending</strong> <span class=\"tex\">m</span>: attach <span class=\"tex\">ts(m) = VC_i</span> (after step 1).</li>\n<li><strong>Receiving</strong> <span class=\"tex\">m</span> at <span class=\"tex\">P_j</span>: for every <span class=\"tex\">k</span>, <span class=\"tex\">VC_j[k] \\leftarrow \\max(VC_j[k], ts(m)[k])</span>. Then do step 1 (increment <span class=\"tex\">VC_j[j]</span>) and deliver.</li>\n</ol>\n<p><strong>Comparing</strong> two timestamps:</p>\n<ul>\n<li><span class=\"tex\">VC(a) \\le VC(b)</span> if every entry is <span class=\"tex\">\\le</span>.</li>\n<li><span class=\"tex\">VC(a) &lt; VC(b)</span> if <span class=\"tex\">\\le</span> <strong>and</strong> at least one entry is strictly smaller. That means <span class=\"tex\">a \\to b</span>.</li>\n<li>If neither <span class=\"tex\">VC(a) \\le VC(b)</span> nor <span class=\"tex\">VC(b) \\le VC(a)</span>, then <span class=\"tex\">a \\parallel b</span>.</li>\n</ul>\n<p>The slides&#39; examples: <span class=\"tex\">ts(m_2) = (2,1,0)</span> vs <span class=\"tex\">ts(m_4) = (4,3,0)</span>: every entry is ≤, so <span class=\"tex\">m_2</span> <strong>may causally precede</strong> <span class=\"tex\">m_4</span>. <span class=\"tex\">(4,1,0)</span> vs <span class=\"tex\">(2,3,0)</span>: neither is ≤ the other, so they&#39;re <strong>concurrent and may conflict</strong>. The slides say &quot;<strong>may</strong> causally depend&quot;: a smaller vector means information <em>could</em> have flowed from <span class=\"tex\">a</span> to <span class=\"tex\">b</span>, not that it did.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Trace both clocks</span></div><div class=\"ex-q\"><p>Three processes. P1: event <strong>a</strong> = send <span class=\"tex\">m_1</span> to P2, then <strong>b</strong> = a local event. P2: <strong>c</strong> = receive <span class=\"tex\">m_1</span>, then <strong>d</strong> = send <span class=\"tex\">m_2</span> to P3. P3: <strong>e</strong> = a local event, then <strong>f</strong> = receive <span class=\"tex\">m_2</span>. Give the Lamport and vector timestamps, and say whether <span class=\"tex\">b \\parallel c</span> and whether <span class=\"tex\">a \\to f</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><div class=\"tablewrap\"><table><thead><tr>\n<th>Event</th>\n<th>Lamport</th>\n<th>Vector</th>\n</tr>\n</thead><tbody><tr>\n<td>a (send <span class=\"tex\">m_1</span>)</td>\n<td>1</td>\n<td>(1,0,0)</td>\n</tr>\n<tr>\n<td>b (local)</td>\n<td>2</td>\n<td>(2,0,0)</td>\n</tr>\n<tr>\n<td>c (recv <span class=\"tex\">m_1</span>)</td>\n<td>max(0,1)+1 = <strong>2</strong></td>\n<td>max((0,0,0),(1,0,0)) then +1 at P2 → (1,1,0)</td>\n</tr>\n<tr>\n<td>d (send <span class=\"tex\">m_2</span>)</td>\n<td>3</td>\n<td>(1,2,0)</td>\n</tr>\n<tr>\n<td>e (local)</td>\n<td>1</td>\n<td>(0,0,1)</td>\n</tr>\n<tr>\n<td>f (recv <span class=\"tex\">m_2</span>)</td>\n<td>max(1,3)+1 = <strong>4</strong></td>\n<td>max((0,0,1),(1,2,0)) = (1,2,1), then +1 at P3 → <strong>(1,2,2)</strong></td>\n</tr>\n</tbody></table></div>\n<ul>\n<li><strong>b vs c:</strong> (2,0,0) vs (1,1,0). Neither is ≤ the other, so they&#39;re <strong>concurrent</strong>, even though their Lamport values are equal (2 and 2).</li>\n<li><strong>a vs f:</strong> (1,0,0) &lt; (1,2,2), so <span class=\"tex\">a \\to f</span> (a → c → d → f).</li>\n<li><strong>e vs a:</strong> (0,0,1) vs (1,0,0), concurrent, although <span class=\"tex\">L(e) = 1 = L(a)</span>.</li>\n</ul>\n</div></details></div>\n\n\n\n\n\n<div class=\"tool-slot\" data-tool=\"clocks\"></div>\n\n\n\n<h3 id=\"t-causally-ordered-multicast\">Causally ordered multicast</h3>\n<p>A weaker, cheaper goal than total order: deliver a message only after <strong>all messages that causally precede it</strong>. Use vector clocks where processes <strong>increment only when sending</strong>. When <span class=\"tex\">P_j</span> receives <span class=\"tex\">m</span> from <span class=\"tex\">P_i</span> with timestamp <span class=\"tex\">ts(m)</span>, it delays delivery until both hold:</p>\n<ol>\n<li><span class=\"tex\">ts(m)[i] = VC_j[i] + 1</span>: <span class=\"tex\">m</span> is the <strong>next</strong> message <span class=\"tex\">P_j</span> expects from <span class=\"tex\">P_i</span>.</li>\n<li><span class=\"tex\">ts(m)[k] \\le VC_j[k]</span> for all <span class=\"tex\">k \\ne i</span>: <span class=\"tex\">P_j</span> has already seen every message <span class=\"tex\">P_i</span> had seen when it sent <span class=\"tex\">m</span>.</li>\n</ol>\n<p>On delivery, <span class=\"tex\">VC_j[i] \\leftarrow VC_j[i] + 1</span> (equivalently, take the element-wise max).</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Should P3 deliver?</span></div><div class=\"ex-q\"><p><span class=\"tex\">P_1</span> sends <span class=\"tex\">m</span> with <span class=\"tex\">ts = (1,0,0)</span>. <span class=\"tex\">P_2</span> delivers <span class=\"tex\">m</span>, then sends <span class=\"tex\">m^*</span> with <span class=\"tex\">ts = (1,1,0)</span>. <span class=\"tex\">P_3</span> has <span class=\"tex\">VC_3 = (0,0,0)</span> and receives <span class=\"tex\">m^*</span> <strong>before</strong> <span class=\"tex\">m</span>. Deliver it?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Check <span class=\"tex\">m^*</span> from <span class=\"tex\">P_2</span>: condition 1, <span class=\"tex\">ts[2] = 1 = VC_3[2] + 1</span> ✓. Condition 2, <span class=\"tex\">ts[1] = 1 &gt; VC_3[1] = 0</span> ✗. <span class=\"tex\">P_3</span> hasn&#39;t seen <span class=\"tex\">m</span>, which <span class=\"tex\">P_2</span> had seen, so <strong>delay <span class=\"tex\">m^*</span></strong>. When <span class=\"tex\">m</span> arrives (<span class=\"tex\">ts = (1,0,0)</span>: <span class=\"tex\">1 = 0 + 1</span> ✓, others 0 ≤ 0 ✓) deliver it, making <span class=\"tex\">VC_3 = (1,0,0)</span>. Now <span class=\"tex\">m^*</span> passes both conditions, so deliver it. <span class=\"tex\">VC_3 = (1,1,0)</span>.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">The slides&#39; causal-multicast question</span></div><div class=\"ex-q\"><p><span class=\"tex\">P_3</span> has <span class=\"tex\">VC_3 = [0, 2, 2]</span> and receives <span class=\"tex\">m</span> from <span class=\"tex\">P_1</span> with <span class=\"tex\">ts(m) = [1, 3, 0]</span>. What does <span class=\"tex\">P_3</span> know, and what does it do?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>What <span class=\"tex\">P_3</span> knows:</strong> it has delivered 0 messages from <span class=\"tex\">P_1</span> and 2 from <span class=\"tex\">P_2</span>, and it has sent 2 of its own (with increment-on-send, entry 3 counts <span class=\"tex\">P_3</span>&#39;s sends).</p>\n<p><strong>The check:</strong></p>\n<ul>\n<li>Condition 1, from the sender: <span class=\"tex\">ts[1] = 1 = VC_3[1] + 1</span> ✓, so <span class=\"tex\">m</span> is the next message expected from <span class=\"tex\">P_1</span>.</li>\n<li>Condition 2, everyone else: <span class=\"tex\">ts[2] = 3 &gt; VC_3[2] = 2</span> ✗, and <span class=\"tex\">ts[3] = 0 \\le 2</span> ✓.</li>\n</ul>\n<p><span class=\"tex\">P_1</span> had seen <strong>3</strong> messages from <span class=\"tex\">P_2</span> when it sent <span class=\"tex\">m</span>, but <span class=\"tex\">P_3</span> has only seen 2. So <strong><span class=\"tex\">P_3</span> postpones <span class=\"tex\">m</span></strong> until <span class=\"tex\">P_2</span>&#39;s third message arrives and is delivered. Then <span class=\"tex\">VC_3 = [0,3,2]</span>, both conditions hold, <span class=\"tex\">m</span> is delivered, and <span class=\"tex\">VC_3 = [1,3,2]</span>.</p>\n</div></details></div>\n\n\n\n\n\n\n\n\n\n\n",
+ "vocab": [
+  {
+   "term": "2PC (two-phase commit)",
+   "def": "A way for several machines to make one change together or not at all. A coordinator first asks every machine &quot;are you ready to make this change?&quot;, then tells them all the final decision: do it, or cancel.",
+   "eg": "This page names it only as one way to give Lab 2&#39;s writes an order without relying on synchronized clocks."
+  },
+  {
+   "term": "Accuracy (of a clock)",
+   "def": "How close each clock stays to the real time, meaning <abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time). An accuracy of alpha (α) means no clock is ever more than α away from real time.",
+   "eg": "If the official time is 3:00:00 and your laptop says 3:00:02, it is 2 seconds off, so an accuracy bound of 1 second has been broken."
+  },
+  {
+   "term": "ACK (acknowledgment)",
+   "def": "A short reply that means &quot;I got your message.&quot; In totally ordered multicast and Lamport mutual exclusion, every process sends an <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) for every message, to everyone.",
+   "eg": "Like a cook shouting &quot;got it!&quot; when a waiter hangs up a new order ticket."
+  },
+  {
+   "term": "Atomic clock",
+   "def": "An extremely steady clock that counts the vibrations of cesium-133 atoms; the official length of one second is defined this way. The slides say real time is the average of about 50 cesium clocks around the world.",
+   "eg": ""
+  },
+  {
+   "term": "Berkeley algorithm",
+   "def": "A way for a group of machines to agree on one shared time when none of them has a source of real time. A time daemon asks for everyone&#39;s clock value, averages them, and tells each machine how much to adjust (a clock that is ahead slows down instead of jumping back).",
+   "eg": "A shift manager checks every waiter&#39;s watch, works out the average, and tells each waiter &quot;you&#39;re 3 minutes slow, add 3&quot; rather than announcing a time."
+  },
+  {
+   "term": "Causally ordered multicast",
+   "def": "Sending messages to a group with one rule: a process delivers a message only after every message that could have influenced it. Unrelated (concurrent) messages may be delivered in different orders at different processes.",
+   "eg": "In a group chat you never see the reply &quot;yes, 7 works&quot; before the question &quot;dinner at 7?&quot; that it answers, but two unrelated messages can show up in either order."
+  },
+  {
+   "term": "Causally related",
+   "def": "Event a is causally related to event b if a could have influenced b, because information could have flowed from a to b inside one process or through messages. &quot;Causally precedes&quot; means the same thing, written a → b.",
+   "eg": "A waiter writes an order (a), hands the ticket to the kitchen, and the cook starts that dish (b): a could have influenced b."
+  },
+  {
+   "term": "Clock skew",
+   "def": "The difference between the times two clocks show at the same moment.",
+   "eg": "Your phone says 3:00 and the microwave says 3:02, a skew of 2 minutes."
+  },
+  {
+   "term": "Clock tick",
+   "def": "The interrupt a computer&#39;s timer raises each time its countdown reaches zero. The operating system counts these ticks to keep track of time.",
+   "eg": ""
+  },
+  {
+   "term": "Concurrent (events)",
+   "def": "Two events where neither could have influenced the other, so neither happened-before the other. Written a ∥ b; it does not mean &quot;at the same instant.&quot;",
+   "eg": "Two friends in different cities each post in a group chat before seeing the other&#39;s post. The posts are concurrent even if they were minutes apart."
+  },
+  {
+   "term": "Coordinator",
+   "def": "One process put in charge of a task, so the others ask it instead of all talking to each other. For mutual exclusion, a coordinator simply gives permission to enter to one process at a time.",
+   "eg": "The restaurant host who decides which waiting party gets the next free table."
+  },
+  {
+   "term": "Cristian&#39;s algorithm",
+   "def": "The simplest clock sync: ask a time server for the time, then set your clock to the server&#39;s answer plus half the round trip (the time from sending your request to getting the reply). It assumes the reply took exactly half the round trip to reach you.",
+   "eg": ""
+  },
+  {
+   "term": "Critical section",
+   "def": "A piece of code that uses a shared resource and that only one process may run at a time.",
+   "eg": "Only one waiter at a time can use the restaurant&#39;s single card reader."
+  },
+  {
+   "term": "Delay (NTP)",
+   "def": "Written delta (δ). In <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol), the estimated time a message takes to travel one way between client and server: half the round trip, after removing the time the server spent before replying.",
+   "eg": "In the page&#39;s worked example, a 30 millisecond round trip minus 2 milliseconds spent at the server gives a 14 millisecond one-way delay."
+  },
+  {
+   "term": "DNS (Domain Name System)",
+   "def": "The internet&#39;s phone book: it turns names like google.com into the number addresses computers actually use to reach each other.",
+   "eg": ""
+  },
+  {
+   "term": "Drift rate",
+   "def": "How fast a clock gains or loses time compared with a perfect clock. A maximum drift rate of rho (ρ) means the clock&#39;s speed stays between 1 − ρ and 1 + ρ; for quartz clocks that works out to roughly 0.1 to 1 second per day.",
+   "eg": "Two clocks drifting in opposite directions pull apart at up to twice the drift rate, so to stay within a precision of pi (π) they must resync at least every π divided by 2ρ seconds."
+  },
+  {
+   "term": "Event",
+   "def": "Anything that happens at a process and gets a timestamp: a local step, sending a message, or receiving one.",
+   "eg": ""
+  },
+  {
+   "term": "External synchronization",
+   "def": "Keeping every clock close to real time, meaning <abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time). It is measured by accuracy; <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) and <abbr title=\"Global Positioning System\">GPS</abbr> (Global Positioning System) do this.",
+   "eg": ""
+  },
+  {
+   "term": "FIFO (first in, first out)",
+   "def": "Messages on a connection arrive in the same order they were sent. Totally ordered multicast and Lamport mutual exclusion assume <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) channels.",
+   "eg": "Lab 1&#39;s <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection on port 9090 hands the server your PUT line and then your GET line in the order you typed them."
+  },
+  {
+   "term": "GPS (Global Positioning System)",
+   "def": "Satellites that broadcast their position and the exact time. A receiver needs four of them because it has four unknowns (its x, y and z position plus how wrong its own clock is), so it ends up knowing very accurate time as a side effect.",
+   "eg": ""
+  },
+  {
+   "term": "Happened-before",
+   "def": "Lamport&#39;s rule for when one event must come before another, written a → b: a is earlier in the same process, or a sends a message that b receives, or there is a chain of these steps leading from a to b.",
+   "eg": ""
+  },
+  {
+   "term": "iff (if and only if)",
+   "def": "Math shorthand meaning a statement works in both directions: each side implies the other.",
+   "eg": "The sheet&#39;s &quot;a → b iff VC(a) &lt; VC(b)&quot; (VC = vector clock) says: if a happened-before b then a&#39;s vector is smaller, and if a&#39;s vector is smaller then a happened-before b."
+  },
+  {
+   "term": "Internal synchronization",
+   "def": "Keeping a group&#39;s clocks close to each other, without caring whether they match real time. It is measured by precision; the Berkeley algorithm does this.",
+   "eg": ""
+  },
+  {
+   "term": "Lamport clock",
+   "def": "A counter each process uses in place of real time, built so that if a happened-before b, a always gets the smaller number (the reverse is not guaranteed). Add 1 before every event, stamp outgoing messages with the counter, and on receiving take the larger of your counter and the message&#39;s stamp, then add 1.",
+   "eg": "P1 is at 7 and sends, so the message is stamped 8. P2 is at 3 when it arrives, so the receive event gets max(3, 8) + 1 = 9."
+  },
+  {
+   "term": "Lamport mutual exclusion",
+   "def": "Taking turns in a critical section by reusing totally ordered multicast. Send a timestamped ENTER request to everyone and queue it yourself; everyone queues it and <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledges) right away; enter when your request is first in your queue and you have heard from everyone; send RELEASE when you leave.",
+   "eg": "Requests (4, P3), (6, P1), (6, P2) enter in that order, because the tie at 6 goes to the lower PID (process <abbr title=\"identifier\">ID</abbr>). Each entry costs 3(N − 1) messages, and one crashed process blocks everyone."
+  },
+  {
+   "term": "Leap second",
+   "def": "An extra second occasionally added to <abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time) so it stays in step with the Earth&#39;s rotation, which is slowly getting slower.",
+   "eg": ""
+  },
+  {
+   "term": "Lease",
+   "def": "A lock that expires on its own after a set time unless the holder renews it. If the holder crashes, the lock frees itself instead of blocking everyone forever.",
+   "eg": "A restaurant holds your reservation for 15 minutes; if you don&#39;t show up, the table goes to someone else."
+  },
+  {
+   "term": "Lock service",
+   "def": "A separate system, itself run on several machines so it survives crashes, whose only job is handing out locks and leases to other programs. ZooKeeper and etcd are well-known ones; real systems use these instead of Lamport mutual exclusion.",
+   "eg": ""
+  },
+  {
+   "term": "Logical clock",
+   "def": "A counter that tracks the order of events rather than the real time of day. Lamport clocks and vector clocks are both logical clocks.",
+   "eg": ""
+  },
+  {
+   "term": "Membership service",
+   "def": "A component that keeps track of which processes are currently alive and part of the group, usually by noticing who stops answering within a time limit. It lets the group drop a dead process instead of waiting on it forever.",
+   "eg": ""
+  },
+  {
+   "term": "Middleware",
+   "def": "A software layer that sits between the application and the network and handles shared chores for it. Here the middleware updates the clocks and attaches timestamps, so the application just sees the results.",
+   "eg": ""
+  },
+  {
+   "term": "Monotonic",
+   "def": "Only ever moving forward, never backwards. A clock must stay monotonic, or something done later could get an earlier timestamp than something done before it.",
+   "eg": "If your clock jumped back 50 milliseconds, a file you just saved could look older than one saved earlier, and a build tool that compares file times would skip work it needed to do."
+  },
+  {
+   "term": "Multicast",
+   "def": "Sending one message to a whole chosen group of processes at once (on this page, usually everyone, including yourself). A broadcast is the same idea aimed at everyone on the network.",
+   "eg": "One post in a group chat reaches every member."
+  },
+  {
+   "term": "Mutex (mutual exclusion)",
+   "def": "Making sure only one process at a time is inside a critical section. A distributed system has no shared memory to hold a lock, so processes must agree by sending messages.",
+   "eg": "A restaurant with one bathroom key: whoever holds the key goes in, and everyone else waits."
+  },
+  {
+   "term": "Node",
+   "def": "One computer, or one running program, in a distributed system. It has its own memory and clock and can reach the others only by sending messages.",
+   "eg": "Each kvnode container in your lab&#39;s Docker Compose setup is a node."
+  },
+  {
+   "term": "NTP (Network Time Protocol)",
+   "def": "The standard internet method for setting a computer&#39;s clock from a time server. Four timestamps (client sends, server receives, server replies, client receives) give the clock&#39;s offset and the network delay, assuming the trip takes equally long each way.",
+   "eg": ""
+  },
+  {
+   "term": "Offset (NTP)",
+   "def": "Written theta (θ). In <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol), how far the client&#39;s clock is behind the server&#39;s (positive) or ahead of it (negative). The client adds a positive offset; for a negative one it slows its clock down rather than jumping back.",
+   "eg": "In the page&#39;s worked example the offset is 49 milliseconds, so the client moves its clock forward by 49 milliseconds."
+  },
+  {
+   "term": "Partition (network partition)",
+   "def": "The network splits so some machines cannot reach others, even though all of them are still running. To the others, a partitioned process looks just like a crashed one: it never answers.",
+   "eg": ""
+  },
+  {
+   "term": "PID (process ID)",
+   "def": "A number that identifies a process. Equal Lamport timestamps are broken by PID (process <abbr title=\"identifier\">ID</abbr>), lower first, so every process sorts events the same way.",
+   "eg": "(6, P1) comes before (6, P2)."
+  },
+  {
+   "term": "Precision (of clocks)",
+   "def": "How close a group&#39;s clocks stay to each other. A precision of pi (π) means any two clocks differ by at most π; keeping it is internal synchronization.",
+   "eg": ""
+  },
+  {
+   "term": "Process",
+   "def": "A running program that takes part in the system, named P1, P2, P3 on this page. Each has its own clock and talks to the others only by messages.",
+   "eg": ""
+  },
+  {
+   "term": "RBS (Reference Broadcast Synchronization)",
+   "def": "Clock sync for wireless sensor networks. One node broadcasts a plain message and the receivers compare the times at which each of them got it, so the sender&#39;s clock and its unpredictable sending delay drop out.",
+   "eg": "Over many broadcasts, two receivers average the gaps between their receive times to estimate their offset, and fit a straight line through the gaps to account for drift."
+  },
+  {
+   "term": "Reliable channel",
+   "def": "A connection that never loses, duplicates or garbles messages: everything sent eventually arrives. Totally ordered multicast assumes it; <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) gets close by resending anything lost.",
+   "eg": ""
+  },
+  {
+   "term": "Replica",
+   "def": "One copy of the same data, kept on a different machine. Replicas stay identical only if they apply the same updates in the same order.",
+   "eg": "The page&#39;s bank keeps a copy of each account in two cities; applying a deposit and an interest payment in different orders leaves one copy at 1111 dollars and the other at 1110."
+  },
+  {
+   "term": "Ricart–Agrawala",
+   "def": "Another distributed mutual exclusion algorithm, covered in Chapter 5b. Unlike Lamport&#39;s, a process holds back its reply while it is in the critical section (or wants it and asked first), so don&#39;t mix the two up.",
+   "eg": ""
+  },
+  {
+   "term": "Slewing",
+   "def": "Fixing a clock that is ahead by making it run slightly slow (adding a bit less time per tick) until it is back in line, instead of jumping it backwards. This keeps the clock monotonic.",
+   "eg": ""
+  },
+  {
+   "term": "Spanner and TrueTime",
+   "def": "Spanner is a Google database spread over many sites worldwide, and TrueTime is its clock system, which guarantees a known limit on how wrong any clock can be. With that provable bound, Spanner can order transactions (groups of database changes) by timestamp.",
+   "eg": ""
+  },
+  {
+   "term": "State machine replication",
+   "def": "Keeping replicas identical by starting them in the same state and having each apply the same operations in the same order. Totally ordered multicast supplies that order.",
+   "eg": "Two cooks with the same recipes who get the same tickets in the same order turn out the same dishes."
+  },
+  {
+   "term": "Stratum",
+   "def": "In <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol), a server&#39;s level: how many steps it is from a reference clock. The reference clock (atomic or <abbr title=\"Global Positioning System\">GPS</abbr>, Global Positioning System) is stratum 0, a server attached to it is stratum 1, and syncing from a stratum k server makes you stratum k + 1.",
+   "eg": ""
+  },
+  {
+   "term": "TAI (International Atomic Time)",
+   "def": "A time scale made by averaging many atomic clocks around the world; it ignores the Earth&#39;s rotation and has no leap seconds (the letters come from its French name). <abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time) is <abbr title=\"International Atomic Time\">TAI</abbr> (International Atomic Time) adjusted by leap seconds.",
+   "eg": ""
+  },
+  {
+   "term": "TCP (Transmission Control Protocol)",
+   "def": "The standard way to send data over an internet connection so it arrives complete and in order, with lost pieces resent automatically. It provides the per-connection <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) order and resending that Lamport&#39;s algorithms assume.",
+   "eg": "Lab 1&#39;s line-based protocol on port 9090 runs over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol)."
+  },
+  {
+   "term": "Time daemon",
+   "def": "In the Berkeley algorithm, the machine that polls everyone&#39;s clock, computes the average and sends out adjustments. A &quot;daemon&quot; is a program that runs in the background as a service.",
+   "eg": ""
+  },
+  {
+   "term": "Timer (computer clock)",
+   "def": "The hardware behind a computer&#39;s clock: a quartz crystal vibrating at a steady rate, a counter that counts down on each vibration, and a holding register that refills the counter, with a clock tick each time it hits zero. No two crystals vibrate at exactly the same rate, so clocks slowly drift apart.",
+   "eg": ""
+  },
+  {
+   "term": "Timestamp",
+   "def": "A value attached to an event or message saying when it happened by some clock: a single number for a Lamport clock, a list of numbers for a vector clock. Written ts(m) for message m.",
+   "eg": ""
+  },
+  {
+   "term": "Total order",
+   "def": "An ordering that puts every pair of events in a definite order, with no ties left. Lamport clocks give one by sorting on (clock value, PID), PID meaning process <abbr title=\"identifier\">ID</abbr>; concurrent events end up in an arbitrary but agreed order.",
+   "eg": ""
+  },
+  {
+   "term": "Totally ordered multicast",
+   "def": "Multicast in which every process delivers all messages in exactly the same order. Each message carries a Lamport timestamp and waits in a sorted queue until it is first and a later-stamped message (often an <abbr title=\"acknowledgment\">ACK</abbr>, acknowledgment) has arrived from every other process.",
+   "eg": "It keeps the two bank replicas from ending up at 1111 and 1110 dollars."
+  },
+  {
+   "term": "UTC (Coordinated Universal Time)",
+   "def": "The world&#39;s official time: <abbr title=\"International Atomic Time\">TAI</abbr> (International Atomic Time) adjusted with leap seconds to match the Earth&#39;s rotation. It is broadcast by shortwave radio and <abbr title=\"Global Positioning System\">GPS</abbr> (Global Positioning System) satellites.",
+   "eg": ""
+  },
+  {
+   "term": "VC (vector clock)",
+   "def": "Shorthand in the formulas. VC(a), read &quot;vector clock of a&quot;, is the vector stamped on event a, and VC with subscript i and index j is process i&#39;s count of events at process j.",
+   "eg": ""
+  },
+  {
+   "term": "Vector clock",
+   "def": "Each process keeps a list of counters, one per process, where entry j means &quot;I know of this many events at process j.&quot; Add 1 to your own entry before each event, stamp messages with the whole list, and on receiving take the larger value in each position, then add 1 to your own entry.",
+   "eg": "Event a happened-before b exactly when every entry of a&#39;s vector is ≤ b&#39;s and at least one is smaller. (2,0,0) vs (1,1,0): neither is ≤ the other, so those events are concurrent."
+  },
+  {
+   "term": "Wireless sensor network",
+   "def": "Many small, battery-powered devices with sensors that talk to each other by radio. <abbr title=\"reference broadcast synchronization\">RBS</abbr> (Reference Broadcast Synchronization) was designed for them.",
+   "eg": "Temperature sensors scattered across a farm field, reporting readings over radio."
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch5a:kIpnVFpD",
+   "q": "<p>Lamport mutual exclusion in four steps?</p>\n",
+   "a": "<p>(1) Queue your own timestamped ENTER and multicast it. (2) Everyone queues it by <span class=\"tex\">(ts, pid)</span> and <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments) right away. (3) Enter when your request heads your queue and you&#39;ve heard from everyone. (4) Multicast RELEASE on exit.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:oyXE_xTg",
+   "q": "<p>Messages per critical-section entry with Lamport mutual exclusion?</p>\n",
+   "a": "<p><span class=\"tex\">3(N-1)</span> — requests, <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments) and releases.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5a:5XIFOLmS",
+   "q": "<p>Assumptions behind totally ordered multicast and Lamport mutual exclusion?</p>\n",
+   "a": "<p>Reliable, <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) channels and no crashes. A process that dies never <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments), so everyone else blocks.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:45EsXVvf",
+   "q": "<p>Totally ordered multicast delivery rule?</p>\n",
+   "a": "<p>Deliver the message at the head of the queue once, for every other process, a message with a larger timestamp from that process is in the queue.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:I-PaLhGS",
+   "q": "<p>Clock <strong>precision</strong> vs <strong>accuracy</strong>?</p>\n",
+   "a": "<p>Precision <span class=\"tex\">\\pi</span>: any two clocks within <span class=\"tex\">\\pi</span> of each other (internal sync). Accuracy <span class=\"tex\">\\alpha</span>: each clock within <span class=\"tex\">\\alpha</span> of real time/<abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time: external sync).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch5a:cwrZiwZA",
+   "q": "<p>Maximum drift rate <span class=\"tex\">\\rho</span>: definition?</p>\n",
+   "a": "<p><span class=\"tex\">1-\\rho \\le dC/dt \\le 1+\\rho</span>: how far a clock&#39;s rate may deviate from perfect.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch5a:VSIFjTP7",
+   "q": "<p>How often must clocks with drift <span class=\"tex\">\\rho</span> resync to stay within <span class=\"tex\">\\pi</span>?</p>\n",
+   "a": "<p>At least every <span class=\"tex\">\\pi/(2\\rho)</span> seconds (they can separate at <span class=\"tex\">2\\rho</span> per second).</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5a:q8xtfalq",
+   "q": "<p><abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time) vs <abbr title=\"International Atomic Time\">TAI</abbr> (International Atomic Time)?</p>\n",
+   "a": "<p><abbr title=\"International Atomic Time\">TAI</abbr> = International Atomic Time (average of cesium clocks). <abbr title=\"Coordinated Universal Time\">UTC</abbr> = <abbr title=\"International Atomic Time\">TAI</abbr> adjusted by leap seconds to track the Earth&#39;s rotation.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch5a:uSeHA20p",
+   "q": "<p>Why does <abbr title=\"Global Positioning System\">GPS</abbr> (Global Positioning System) need 4 satellites?</p>\n",
+   "a": "<p>Four unknowns. The receiver&#39;s x, y, z position plus its own clock offset.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:aT7kThwr",
+   "q": "<p><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) offset formula <span class=\"tex\">\\theta</span>?</p>\n",
+   "a": "<p><span class=\"tex\">\\theta = \\frac{(T_2 - T_1) + (T_3 - T_4)}{2}</span> (A adds <span class=\"tex\">\\theta</span> to its clock).</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5a:CbzTqJu9",
+   "q": "<p><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) delay formula <span class=\"tex\">\\delta</span>?</p>\n",
+   "a": "<p><span class=\"tex\">\\delta = \\frac{(T_4 - T_1) - (T_3 - T_2)}{2}</span>, the one-way delay estimate (round trip minus server time, halved).</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch5a:iblbpVCL",
+   "q": "<p>Why does <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) never set a clock backwards?</p>\n",
+   "a": "<p>It would break monotonicity. Later events would get earlier timestamps (e.g., <code>make</code> compares file times). Instead, slow the clock down gradually.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:cLeln2_u",
+   "q": "<p><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) strata?</p>\n",
+   "a": "<p>Stratum 0 = reference clock; stratum 1 = server attached to it; syncing from stratum k makes you k+1.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:Dw1bE-Hf",
+   "q": "<p>Berkeley algorithm in three steps?</p>\n",
+   "a": "<p>The daemon polls all clocks, averages them (including its own), and sends each machine the <strong>adjustment</strong> it needs. Internal sync only.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:wY9ijhAY",
+   "q": "<p>Why does the Berkeley daemon send adjustments instead of the new time?</p>\n",
+   "a": "<p>An adjustment isn&#39;t invalidated by the message&#39;s transit delay the way an absolute time would be.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:qNekGBuL",
+   "q": "<p>Key trick of Reference Broadcast Synchronization?</p>\n",
+   "a": "<p>Receivers compare their receive times of the same broadcast among themselves, so the sender&#39;s unpredictable send delay drops out of the critical path.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:Kqfu34IF",
+   "q": "<p>Three rules of Lamport&#39;s happened-before?</p>\n",
+   "a": "<p>(1) Same process, a before b ⇒ a → b. (2) a = send(m), b = receive(m) ⇒ a → b. (3) Transitivity.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch5a:_66tRPd_",
+   "q": "<p>What does <span class=\"tex\">a \\parallel b</span> mean?</p>\n",
+   "a": "<p>Concurrent. Neither <span class=\"tex\">a \\to b</span> nor <span class=\"tex\">b \\to a</span>; causally unrelated.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch5a:Fny6VBJm",
+   "q": "<p>Lamport clock update rules?</p>\n",
+   "a": "<p>Before each event <span class=\"tex\">C_i \\mathrel{+}= 1</span>; send with <span class=\"tex\">ts = C_i</span>; on receive, <span class=\"tex\">C_j = \\max(C_j, ts)</span>, then <span class=\"tex\">+1</span>.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:3gVQmXb3",
+   "q": "<p>Does <span class=\"tex\">C(a) &lt; C(b)</span> imply <span class=\"tex\">a \\to b</span> for Lamport clocks?</p>\n",
+   "a": "<p><strong>No.</strong> Only <span class=\"tex\">a \\to b \\Rightarrow C(a) &lt; C(b)</span>. Concurrent events can have any values.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "ds-ch5a:gj6xK5bD",
+   "q": "<p>How do you get a total order from Lamport clocks?</p>\n",
+   "a": "<p>Order by <span class=\"tex\">(C, \\text{process id})</span>, breaking ties by process <abbr title=\"identifier\">ID</abbr> (identifier).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:J4aDGZf6",
+   "q": "<p>Totally ordered multicast algorithm?</p>\n",
+   "a": "<p>Timestamp each message with Lamport time and multicast it to all (including self); receivers queue by timestamp and multicast <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments); deliver the head of the queue once every process has ACKed it.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:d8WvjW4u",
+   "q": "<p>Why does a replicated bank need totally ordered multicast?</p>\n",
+   "a": "<p>Deposit and interest updates applied in different orders at different replicas give different balances. Total order makes every replica apply updates identically.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch5a:Vgm6M1uF",
+   "q": "<p>Meaning of <span class=\"tex\">VC_i[j] = k</span>?</p>\n",
+   "a": "<p>P_i knows that k events have occurred at P_j.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch5a:-hhNVWj_",
+   "q": "<p>Vector clock update rules?</p>\n",
+   "a": "<p>Before each event <span class=\"tex\">VC_i[i] \\mathrel{+}= 1</span>; send with <span class=\"tex\">ts = VC_i</span>; on receive take the element-wise max with <span class=\"tex\">ts</span>, then increment your own entry.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:2CPRFbEl",
+   "q": "<p>How do you compare vector timestamps?</p>\n",
+   "a": "<p><span class=\"tex\">VC(a) &lt; VC(b)</span> iff every entry ≤ and at least one &lt;, which means <span class=\"tex\">a \\to b</span>. If neither ≤ the other, <span class=\"tex\">a \\parallel b</span>.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:9YUVPN9k",
+   "q": "<p>Causal delivery conditions for <span class=\"tex\">m</span> from <span class=\"tex\">P_i</span> at <span class=\"tex\">P_j</span>?</p>\n",
+   "a": "<p>(1) <span class=\"tex\">ts(m)[i] = VC_j[i] + 1</span> (next from <span class=\"tex\">P_i</span>); (2) <span class=\"tex\">ts(m)[k] \\le VC_j[k]</span> for all <span class=\"tex\">k \\ne i</span> (seen what <span class=\"tex\">P_i</span> had seen).</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "ds-ch5a:dcmrIpLm",
+   "q": "<p>Causal vs totally ordered multicast?</p>\n",
+   "a": "<p>Causal: only causally related messages must be delivered in order; concurrent ones may arrive in any order. Total: every process delivers <strong>all</strong> messages in the same order.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch5a:GHaZ3jFb",
+   "q": "<p>Cristian&#39;s algorithm estimate?</p>\n",
+   "a": "<p>Set the client clock to <span class=\"tex\">T_3 + \\frac{T_4 - T_1}{2}</span>: server time plus half the round trip.</p>\n",
+   "tag": "formula"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch5a:lmutex1",
+   "type": "mc",
+   "q": "<p>With Lamport&#39;s mutual exclusion, requests carry <span class=\"tex\">(6, P2)</span>, <span class=\"tex\">(4, P3)</span> and <span class=\"tex\">(6, P1)</span>. Everyone has ACKed everything. Who enters the critical section <strong>second</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p>Queue order is by <span class=\"tex\">(C, \\text{pid})</span>: <span class=\"tex\">(4, P3)</span>, <span class=\"tex\">(6, P1)</span>, <span class=\"tex\">(6, P2)</span>. P3 goes first; the tie at 6 goes to the lower <abbr title=\"identifier\">ID</abbr> (identifier), so <strong>P1</strong> is second. Real time plays no part.</p>\n",
+   "choices": [
+    "P2",
+    "P1",
+    "P3",
+    "Whoever requested first in real time"
+   ],
+   "answer": 1,
+   "qText": "With Lamport's mutual exclusion, requests carry (6, P2) , (4, P3) and (6, P1) . Everyone has ACKed everything. Who enters the critical section second ?"
+  },
+  {
+   "id": "ds-ch5a:lmutex2",
+   "type": "free",
+   "q": "<p>The slides ask: imagine Lamport&#39;s mutual exclusion running on real servers in the cloud. What would you be worried about?</p>\n",
+   "level": 2,
+   "solution": "<p>In practice: <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) gives per-connection <abbr title=\"first in, first out\">FIFO</abbr> and retries; timeouts and a membership service drop dead nodes; and most systems use a single coordinator or a replicated lock service (ZooKeeper, etcd) with leases instead.</p>\n",
+   "answer": "<p>It assumes <strong>reliable <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) channels</strong> and that <strong>no process crashes</strong>. If one process dies or is partitioned, it never <abbr title=\"acknowledgments\">ACKs</abbr> (acknowledgments), so no one can enter again: the whole group blocks. Every entry costs <span class=\"tex\">3(N-1)</span> messages and needs every node, so it&#39;s slow and fragile as <span class=\"tex\">N</span> grows. Lost or reordered messages break the agreement on queue order.</p>\n",
+   "qText": "The slides ask: imagine Lamport's mutual exclusion running on real servers in the cloud. What would you be worried about?"
+  },
+  {
+   "id": "ds-ch5a:causalvc",
+   "type": "mc",
+   "q": "<p>Causal multicast (increment on send only). <span class=\"tex\">P_3</span> has <span class=\"tex\">VC_3 = [0, 2, 2]</span> and receives <span class=\"tex\">m</span> from <span class=\"tex\">P_1</span> with <span class=\"tex\">ts(m) = [1, 3, 0]</span>. What does <span class=\"tex\">P_3</span> do?</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">ts[1] = 1 = VC_3[1] + 1</span>, so <span class=\"tex\">m</span> is next from <span class=\"tex\">P_1</span>. But <span class=\"tex\">ts[2] = 3 &gt; VC_3[2] = 2</span>: <span class=\"tex\">P_1</span> had seen a message from <span class=\"tex\">P_2</span> that <span class=\"tex\">P_3</span> hasn&#39;t. Wait for it.</p>\n",
+   "choices": [
+    "Delivers m right away",
+    "Postpones m until it has delivered a third message from P2",
+    "Postpones m until P1 resends it",
+    "Discards m as a duplicate"
+   ],
+   "answer": 1,
+   "qText": "Causal multicast (increment on send only). P_3 has VC_3 = [0, 2, 2] and receives m from P_1 with ts(m) = [1, 3, 0] . What does P_3 do?"
+  },
+  {
+   "id": "ds-ch5a:tobank",
+   "type": "num",
+   "q": "<p>An account holds 1000 dollars. One update deposits 100 dollars; another adds 1% interest. What balance results if <strong>interest is applied first</strong>?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">1000 \\times 1.01 = 1010</span>, then <span class=\"tex\">+100 = 1110</span>. The other order gives <span class=\"tex\">1100 \\times 1.01 = 1111</span>. That disagreement is why replicas need totally ordered multicast.</p>\n",
+   "answer": "1110",
+   "value": 1110,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1110",
+   "qText": "An account holds 1000 dollars. One update deposits 100 dollars; another adds 1% interest. What balance results if interest is applied first ?"
+  },
+  {
+   "id": "ds-ch5a:ntp1",
+   "type": "num",
+   "q": "<p><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) exchange: <span class=\"tex\">T_1 = 200</span>, <span class=\"tex\">T_2 = 250</span>, <span class=\"tex\">T_3 = 252</span>, <span class=\"tex\">T_4 = 222</span> (ms, each on the local clock of the process that recorded it). What is A&#39;s offset <span class=\"tex\">\\theta</span> relative to B?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\theta = \\frac{(250 - 200) + (252 - 222)}{2} = \\frac{50 + 30}{2} = 40</span> ms. A is 40 ms behind B, so it advances its clock by 40 ms.</p>\n",
+   "answer": "40",
+   "value": 40,
+   "tol": 0.005,
+   "unit": "ms",
+   "answerHtml": "40",
+   "qText": "NTP exchange: T_1 = 200 , T_2 = 250 , T_3 = 252 , T_4 = 222 (ms, each on the local clock of the process that recorded it). What is A's offset \\theta relative to B?"
+  },
+  {
+   "id": "ds-ch5a:ntp2",
+   "type": "num",
+   "q": "<p>Same exchange (<span class=\"tex\">T_1 = 200</span>, <span class=\"tex\">T_2 = 250</span>, <span class=\"tex\">T_3 = 252</span>, <span class=\"tex\">T_4 = 222</span>). What is the one-way delay estimate <span class=\"tex\">\\delta</span>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\delta = \\frac{(222 - 200) - (252 - 250)}{2} = \\frac{22 - 2}{2} = 10</span> ms.</p>\n",
+   "answer": "10",
+   "value": 10,
+   "tol": 0.005,
+   "unit": "ms",
+   "answerHtml": "10",
+   "qText": "Same exchange ( T_1 = 200 , T_2 = 250 , T_3 = 252 , T_4 = 222 ). What is the one-way delay estimate \\delta ?"
+  },
+  {
+   "id": "ds-ch5a:ntp3",
+   "type": "num",
+   "q": "<p><abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) exchange where the client is <strong>ahead</strong>: <span class=\"tex\">T_1 = 5000</span>, <span class=\"tex\">T_2 = 4960</span>, <span class=\"tex\">T_3 = 4962</span>, <span class=\"tex\">T_4 = 5022</span>. Compute <span class=\"tex\">\\theta</span> (include the sign).</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">\\theta = \\frac{(4960 - 5000) + (4962 - 5022)}{2} = \\frac{-40 - 60}{2} = -50</span> ms. A is 50 ms fast. It must <strong>slow down</strong> gradually rather than jump back 50 ms.</p>\n",
+   "answer": "-50",
+   "value": -50,
+   "tol": 0.005,
+   "unit": "ms",
+   "answerHtml": "-50",
+   "qText": "NTP exchange where the client is ahead : T_1 = 5000 , T_2 = 4960 , T_3 = 4962 , T_4 = 5022 . Compute \\theta (include the sign)."
+  },
+  {
+   "id": "ds-ch5a:resync",
+   "type": "num",
+   "q": "<p>Clocks have maximum drift rate <span class=\"tex\">\\rho = 10^{-5}</span> and must stay within <span class=\"tex\">\\pi = 1</span> ms of each other. How often, in seconds, must they resynchronize at minimum?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\pi/(2\\rho) = 10^{-3} / (2 \\times 10^{-5}) = 50</span> seconds.</p>\n",
+   "answer": "50",
+   "value": 50,
+   "tol": 0.005,
+   "unit": "s",
+   "answerHtml": "50",
+   "qText": "Clocks have maximum drift rate \\rho = 10^{-5} and must stay within \\pi = 1 ms of each other. How often, in seconds, must they resynchronize at minimum?"
+  },
+  {
+   "id": "ds-ch5a:berk",
+   "type": "num",
+   "q": "<p>Berkeley algorithm: the daemon reads 10:00; three machines report 9:58, 10:07 and 10:03. What adjustment, in minutes, does the daemon send to the <strong>10:07</strong> machine?</p>\n",
+   "level": 2,
+   "solution": "<p>Offsets from the daemon: <span class=\"tex\">0, -2, +7, +3</span>. Average <span class=\"tex\">= 8/4 = +2</span>, so the target is 10:02. The 10:07 machine adjusts by <span class=\"tex\">10{:}02 - 10{:}07 = -5</span> minutes (by slowing down). Check: daemon +2, the 9:58 machine +4, the 10:03 machine −1.</p>\n",
+   "answer": "-5",
+   "value": -5,
+   "tol": 0.005,
+   "unit": "min",
+   "answerHtml": "-5",
+   "qText": "Berkeley algorithm: the daemon reads 10:00; three machines report 9:58, 10:07 and 10:03. What adjustment, in minutes, does the daemon send to the 10:07 machine?"
+  },
+  {
+   "id": "ds-ch5a:lamp1",
+   "type": "num",
+   "q": "<p>P1 has Lamport clock 7 and sends a message. P2&#39;s clock is 3 when that message arrives. What Lamport timestamp does P2 assign to the <strong>receive</strong> event?</p>\n",
+   "level": 2,
+   "solution": "<p>P1 increments before sending, so <span class=\"tex\">ts(m) = 8</span>. P2: <span class=\"tex\">\\max(3, 8) + 1 = 9</span>.</p>\n",
+   "answer": "9",
+   "value": 9,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "9",
+   "qText": "P1 has Lamport clock 7 and sends a message. P2's clock is 3 when that message arrives. What Lamport timestamp does P2 assign to the receive event?"
+  },
+  {
+   "id": "ds-ch5a:lamp2",
+   "type": "num",
+   "q": "<p>P1: a (send m1 to P2), b (local). P2: c (receive m1), d (send m2 to P3). P3: e (local), f (receive m2). All clocks start at 0. What is the Lamport timestamp of f?</p>\n",
+   "level": 2,
+   "solution": "<p>a=1 (ts(m1)=1), b=2; c = max(0,1)+1 = 2, d = 3 (ts(m2) = 3); e = 1, f = max(1,3)+1 = 4.</p>\n",
+   "answer": "4",
+   "value": 4,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "4",
+   "qText": "P1: a (send m1 to P2), b (local). P2: c (receive m1), d (send m2 to P3). P3: e (local), f (receive m2). All clocks start at 0. What is the Lamport timestamp of f?"
+  },
+  {
+   "id": "ds-ch5a:fHTirFyu",
+   "type": "free",
+   "q": "<p>Same scenario (P1: a send m1, b local; P2: c receive m1, d send m2; P3: e local, f receive m2). Give all six vector timestamps and state whether b ∥ c, a → f, and e ∥ d.</p>\n",
+   "level": 2,
+   "solution": "<p>Note <span class=\"tex\">L(b) = L(c) = 2</span> and <span class=\"tex\">L(e) = L(a) = 1</span>. Equal or ordered Lamport values say nothing about causality.</p>\n",
+   "answer": "<p>a (1,0,0), b (2,0,0), c (1,1,0), d (1,2,0), e (0,0,1), f (1,2,2).</p>\n<ul>\n<li><strong>b ∥ c:</strong> (2,0,0) vs (1,1,0), neither ≤ the other. Concurrent.</li>\n<li><strong>a → f:</strong> (1,0,0) ≤ (1,2,2) with strict inequality. Yes.</li>\n<li><strong>e ∥ d:</strong> (0,0,1) vs (1,2,0). Concurrent (e happens before f, but it has no relation to d).</li>\n</ul>\n",
+   "qText": "Same scenario (P1: a send m1, b local; P2: c receive m1, d send m2; P3: e local, f receive m2). Give all six vector timestamps and state whether b ∥ c, a → f, and e ∥ d."
+  },
+  {
+   "id": "ds-ch5a:BwQzVkP8",
+   "type": "mc",
+   "q": "<p>Two events have vector timestamps <span class=\"tex\">VC(x) = (2, 4, 1)</span> and <span class=\"tex\">VC(y) = (3, 4, 0)</span>. Which is true?</p>\n",
+   "level": 2,
+   "solution": "<p>x has the larger third entry (1 &gt; 0); y has the larger first entry (3 &gt; 2). Neither vector is ≤ the other, so the events are concurrent.</p>\n",
+   "choices": [
+    "x → y",
+    "y → x",
+    "x ∥ y",
+    "x and y are the same event"
+   ],
+   "answer": 2,
+   "qText": "Two events have vector timestamps VC(x) = (2, 4, 1) and VC(y) = (3, 4, 0) . Which is true?"
+  },
+  {
+   "id": "ds-ch5a:EqzHAU_i",
+   "type": "mc",
+   "q": "<p><span class=\"tex\">L(a) = 5</span> and <span class=\"tex\">L(b) = 9</span> (Lamport clocks). What can you conclude?</p>\n",
+   "level": 2,
+   "solution": "<p>If <span class=\"tex\">b \\to a</span> then <span class=\"tex\">L(b) &lt; L(a)</span>, which is false, so <span class=\"tex\">b \\not\\to a</span>. But <span class=\"tex\">a \\to b</span> and <span class=\"tex\">a \\parallel b</span> are both still possible. That&#39;s all you can say.</p>\n",
+   "choices": [
+    "a → b",
+    "b does not happen before a",
+    "a ∥ b",
+    "Nothing at all"
+   ],
+   "answer": 1,
+   "qText": "L(a) = 5 and L(b) = 9 (Lamport clocks). What can you conclude?"
+  },
+  {
+   "id": "ds-ch5a:Dp8U_Y3K",
+   "type": "mc",
+   "q": "<p>Causal multicast (increment on send only). <span class=\"tex\">P_3</span> has <span class=\"tex\">VC_3 = (2, 1, 0)</span> and receives <span class=\"tex\">m</span> from <span class=\"tex\">P_2</span> with <span class=\"tex\">ts(m) = (3, 2, 0)</span>. What should it do?</p>\n",
+   "level": 3,
+   "solution": "<p>Condition 1 for sender <span class=\"tex\">P_2</span>: <span class=\"tex\">ts[2] = 2 = VC_3[2] + 1</span> ✓. Condition 2: <span class=\"tex\">ts[1] = 3 &gt; VC_3[1] = 2</span> ✗. <span class=\"tex\">P_2</span> had seen a third message from <span class=\"tex\">P_1</span> that <span class=\"tex\">P_3</span> hasn&#39;t delivered yet, so delay.</p>\n",
+   "choices": [
+    "Deliver m now",
+    "Delay m: it&#39;s not the next message expected from P2",
+    "Delay m: P2 had seen a message from P1 that P3 hasn&#39;t",
+    "Discard m as a duplicate"
+   ],
+   "answer": 2,
+   "qText": "Causal multicast (increment on send only). P_3 has VC_3 = (2, 1, 0) and receives m from P_2 with ts(m) = (3, 2, 0) . What should it do?"
+  },
+  {
+   "id": "ds-ch5a:S-cBecy1",
+   "type": "free",
+   "q": "<p>Explain with the replicated-bank example why totally ordered multicast is needed, and how Lamport timestamps plus acknowledgments achieve it.</p>\n",
+   "level": 2,
+   "solution": "<p>The <abbr title=\"acknowledgments\">ACKs</abbr> guarantee that no update with a smaller timestamp can still be in transit when the head is delivered.</p>\n",
+   "answer": "<p>The account ($1,000) is replicated in two cities. A customer deposits $100 and the bank simultaneously adds 1% interest. If replica 1 does deposit then interest: <span class=\"tex\">(1000+100)\\times1.01 = 1111</span>. Replica 2 does interest then deposit: <span class=\"tex\">1000\\times1.01+100 = 1110</span>. The replicas disagree.</p>\n<p>Fix: each update is multicast to all replicas with its Lamport timestamp. Every replica keeps a queue ordered by <span class=\"tex\">(timestamp, sender\\ id)</span> and multicasts an <abbr title=\"acknowledgment\">ACK</abbr> (acknowledgment) for each update. A replica applies the update at the head of its queue only when every process has ACKed it. With reliable <abbr title=\"first in, first out\">FIFO</abbr> (first in, first out) channels, all replicas see the same queue order and apply updates identically.</p>\n",
+   "qText": "Explain with the replicated-bank example why totally ordered multicast is needed, and how Lamport timestamps plus acknowledgments achieve it."
+  },
+  {
+   "id": "ds-ch5a:X4JEoQM9",
+   "type": "mc",
+   "q": "<p>Which algorithm synchronizes a group&#39;s clocks with each other but not necessarily with real time?</p>\n",
+   "level": 1,
+   "solution": "<p>Berkeley averages the group&#39;s clocks. It&#39;s internal synchronization, and the result can drift from <abbr title=\"Coordinated Universal Time\">UTC</abbr> (Coordinated Universal Time).</p>\n",
+   "choices": [
+    "<abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol)",
+    "Berkeley",
+    "<abbr title=\"Global Positioning System\">GPS</abbr> (Global Positioning System)",
+    "Cristian&#39;s algorithm"
+   ],
+   "answer": 1,
+   "qText": "Which algorithm synchronizes a group's clocks with each other but not necessarily with real time?"
+  },
+  {
+   "id": "ds-ch5a:mr0R3pyV",
+   "type": "free",
+   "q": "<p>Why is setting a clock backwards dangerous, and what does <abbr title=\"Network Time Protocol\">NTP</abbr> (Network Time Protocol) do instead when a clock is fast?</p>\n",
+   "level": 2,
+   "solution": "<p>Linux&#39;s <code>adjtime</code> / <abbr title=\"Network Time Protocol\">NTP</abbr> slewing works exactly this way.</p>\n",
+   "answer": "<p>Many programs assume time never decreases. A backwards jump can give a later event (a newly written file) an earlier timestamp than an older one, so <code>make</code> may skip rebuilding, or logs appear out of order. <abbr title=\"Network Time Protocol\">NTP</abbr> instead slews the clock: it adds slightly less per tick than normal until the offset is gone, so the clock slows down but never goes backwards.</p>\n",
+   "qText": "Why is setting a clock backwards dangerous, and what does NTP do instead when a clock is fast?"
+  }
+ ],
+ "text": "Every machine has its own clock, and no two agree exactly. There are two ways to deal with that: Synchronize physical clocks as well as you can. NTP asks a time server and corrects for network delay; Berkeley averages a group's clocks. It's never perfect. Stop caring about real time. Often all you need is to agree on the order of events. Lamport clocks give every event a number so that causes always get smaller numbers than their effects. Vector clocks go further and let you tell whether two events are causally related or independent ( concurrent ). This is the midterm's last topic, and it's the most calculation-heavy. The midterm review slide lists exactly this page's content under \"Chapter 5 – Coordination (Clocks)\", including mutual exclusion built from Lamport clocks . Expect to trace timestamps on a diagram by hand. Physical clocks A computer \"clock\" is a timer : a quartz crystal oscillating at a known frequency. A counter decrements on each oscillation, and at zero it raises an interrupt (a clock tick ) and reloads from a holding register. Crystals differ slightly, so clocks run at slightly different rates. The difference between two clocks' values is clock skew . Why time matters (the slides' motivation): if two people edit files that depend on each other, you need to know which change came first. If you had provable bounds on how far clocks can differ, a database could use timestamps to order transactions; that's what Google Spanner does with its TrueTime clocks. Real time: atomic clocks (cesium-133) define the second; the slides note real time is the average of about 50 cesium clocks worldwide. TAI (International Atomic Time) averages many atomic clocks. UTC (Coordinated Universal Time) is TAI plus occasional leap seconds to stay aligned with the Earth's (slowing) rotation. UTC is broadcast by shortwave radio and GPS satellites . Precision, accuracy, drift Precision \\pi : keep any two clocks within \\pi of each other, |C_p(t) - C_q(t)| \\le \\pi . This is internal synchronization. Accuracy \\alpha : keep each clock within \\alpha of real time, |C_p(t) - t| \\le \\alpha . This is external synchronization (to UTC). Maximum drift rate \\rho : a clock's rate satisfies 1 - \\rho \\le \\frac{dC}{dt} \\le 1 + \\rho . Fast clocks run ahead, slow ones fall behind. Quartz has \\rho \\approx 10^{-5} to 10^{-6} . Two clocks drifting in opposite directions separate at up to 2\\rho per second. To keep them within \\pi , resynchronize at least every \\pi / (2\\rho) seconds . (Some editions write the bound as \\delta : every \\delta/2\\rho .) GPS: positioning is timing A satellite broadcasts its position and timestamp. The receiver computes its distance from the delay, d = c \\cdot \\Delta t . But the receiver's own clock is off by an unknown \\Delta_r . The unknowns are x, y, z and \\Delta_r : four unknowns, so four satellites. As a side effect, GPS receivers know very accurate time. Clock synchronization algorithms NTP (and Cristian's idea) Client A asks time server B. T_1 : A sends the request (A's clock) T_2 : B receives it (B's clock) T_3 : B sends the reply (B's clock) T_4 : A receives the reply (A's clock) Assuming the delay is the same in both directions: \\theta = \\frac{(T_2 - T_1) + (T_3 - T_4)}{2} \\qquad \\delta = \\frac{(T_4 - T_1) - (T_3 - T_2)}{2} \\theta is A's estimated offset relative to B: add it to A's clock. \\delta is the estimated one-way delay . The full round trip excluding B's processing time is (T_4 - T_1) - (T_3 - T_2) . Cristian's algorithm is the simple version: set A's clock to T_3 + \\frac{T_4 - T_1}{2} (the server's time plus half the round trip). Negative offsets (the slides ask about these): never run a clock backwards. Events would get timestamps earlier than events that already happened. If A is fast, slow it down gradually by adding less per tick until it's back in line. NTP keeps the last eight (\\theta, \\delta) pairs and trusts the one with the smallest delay (least network noise). Strata: a reference clock (atomic, GPS) is stratum 0. A server attached directly to one is stratum 1. A server that syncs from a stratum- k server becomes stratum k+1 . A server won't sync from one at a higher stratum number than itself. Worked example NTP by hand T_1 = 1000 , T_2 = 1063 , T_3 = 1065 , T_4 = 1030 (ms, each on its own clock). Find \\theta and \\delta . Show solution \\theta = \\frac{(1063 - 1000) + (1065 - 1030)}{2} = \\frac{63 + 35}{2} = 49 ms. A is 49 ms behind B, so A should advance its clock by 49 ms, which is safe because it's moving forward. \\delta = \\frac{(1030 - 1000) - (1065 - 1063)}{2} = \\frac{30 - 2}{2} = 14 ms one way (round trip 28 ms). Sanity check: B's reply left at 1065 on B's clock. It arrives 14 ms later, at 1079 B-time, when A reads 1030. 1079 - 1030 = 49 . ✓ Berkeley algorithm In the book (5.1.2) but skipped on the 10/21 slides , which go from NTP straight to RBS. Know it briefly. For internal synchronization when nobody has a UTC source: A time daemon polls every machine for its clock value. It computes the average , including its own and possibly ignoring outliers. It tells each machine how much to adjust (not an absolute time, so message delay matters less). Everyone agrees on a time, but it may not be real time. Worked example Berkeley The daemon reads 3:00; the other two machines report 2:50 and 3:25. Show solution Offsets from the daemon: 0, -10, +25 minutes. Average = 15/3 = +5 , so the target is 3:05. Adjustments: daemon +5 , the 2:50 machine +15 , the 3:25 machine −20 (applied by slowing that clock down, not jumping back). Reference broadcast synchronization (RBS) For wireless sensor networks . A sender broadcasts a reference message , and the receivers compare their own receive times with each other. The sender's clock and its unpredictable send delay drop out: only receiver-side delay variation matters, and that's small. Over M broadcasts, receivers p and q estimate their offset as the average of (T_{p,k} - T_{q,k}) . Drift is handled by fitting a line (linear regression) instead of a plain average. Logical clocks Often processes need only agree on the order of events, not the real time. Happened-before ( \\to ) Lamport's relation: If a and b are events in the same process and a comes before b , then a \\to b . If a is the sending of a message and b is its receipt , then a \\to b . Transitive: a \\to b and b \\to c imply a \\to c . If neither a \\to b nor b \\to a , the events are concurrent , written a \\parallel b . \"Concurrent\" means causally unrelated , not \"at the same instant.\" Lamport clocks Goal: if a \\to b then C(a) < C(b) . Each process P_i keeps a counter C_i : Before each event (local event, send, or delivering a received message), C_i \\leftarrow C_i + 1 . Sending message m : attach ts(m) = C_i (the value after step 1). Receiving m at P_j : C_j \\leftarrow \\max(C_j, ts(m)) , then do step 1 before delivering m to the application. So the receive event gets \\max(C_j, ts(m)) + 1 . The middleware layer does the adjusting; applications just see timestamps. The converse is false C(a) < C(b) does not mean a \\to b . Two concurrent events can have any Lamport values. Lamport clocks give a consistent total order (break ties by process ID: order by (C, i) ), but they can't detect concurrency. That needs vector clocks. Totally ordered multicast (a use of Lamport clocks) The problem: a bank database is replicated in two cities, and an account holds 1000 dollars. P1 deposits 100; P2 adds 1% interest. Replica 1 applies deposit then interest: 1100 \\times 1.01 = \\$1111 . Replica 2 applies interest then deposit: 1010 + 100 = \\$1110 . The replicas now disagree. The fix: every process multicasts each message (timestamped with its Lamport clock) to all, including itself. Receivers put messages in a queue ordered by timestamp (ties by process ID) and send an acknowledgment to everyone. P_j delivers message m_i to its application only when both hold: m_i is at the head of its queue, and for every other process P_k , the queue holds some message from P_k with a larger timestamp (often its ack). Condition 2 is how P_j knows nothing smaller can still arrive, because channels are assumed reliable and FIFO . Every replica delivers all messages in the same order, so the replicas stay identical. This is the basis of state machine replication . Mutual exclusion with Lamport clocks The slides' point: totally ordered multicast makes everyone build the same queue , and mutual exclusion is just agreeing on the order in which processes enter the critical section. So reuse the queue: To enter: add your own timestamped ENTER request to your queue and multicast it to everyone. On receiving an ENTER: put it in your queue (ordered by timestamp, ties by process ID) and ACK right away , even if you're in the critical section or want it yourself. The queue order, not withholding the ACK, decides who goes first. Enter when your request is at the head of your queue and you've heard from everyone else (an ACK or any later-stamped message). To exit: multicast RELEASE . Everyone removes your request, and the next request reaches the head. That's 3(N-1) messages per entry: N-1 requests, N-1 ACKs and N-1 releases. What would you worry about running this in the cloud? (the slides' question) It assumes reliable, FIFO channels and that every process stays alive . One crashed or partitioned process never ACKs, so everyone blocks forever . Every node is also involved in every entry, so it's slower and less robust than one coordinator. In practice: TCP provides per-connection FIFO and retransmission; timeouts and a membership service remove dead nodes; and real systems usually use a coordinator or a replicated lock service (ZooKeeper, etcd) with leases instead. Chapter 5b compares the other mutual exclusion algorithms (after the midterm). Worked example Who enters first? P2 multicasts ENTER at Lamport time 6. P1 multicasts ENTER at time 6 too, and P3 at time 4. Everyone ACKs everything. In what order do they enter? Show solution Queue order is by (C, \\text{pid}) : (4, P3) , (6, P1) , (6, P2) . P3 enters first. When P3 multicasts RELEASE, P1 reaches the head (the tie at 6 goes to the lower process ID), then P2 . Every process has the same queue, so they all agree. Vector clocks Vector clocks capture causality exactly: a \\to b if and only if VC(a) < VC(b) . Process P_i keeps a vector VC_i with one entry per process: VC_i[i] = the number of events that have happened at P_i so far. VC_i[j] = k means P_i knows that k events have happened at P_j . The rules: Before each event , P_i does VC_i[i] \\leftarrow VC_i[i] + 1 . Sending m : attach ts(m) = VC_i (after step 1). Receiving m at P_j : for every k , VC_j[k] \\leftarrow \\max(VC_j[k], ts(m)[k]) . Then do step 1 (increment VC_j[j] ) and deliver. Comparing two timestamps: VC(a) \\le VC(b) if every entry is \\le . VC(a) < VC(b) if \\le and at least one entry is strictly smaller. That means a \\to b . If neither VC(a) \\le VC(b) nor VC(b) \\le VC(a) , then a \\parallel b . The slides' examples: ts(m_2) = (2,1,0) vs ts(m_4) = (4,3,0) : every entry is ≤, so m_2 may causally precede m_4 . (4,1,0) vs (2,3,0) : neither is ≤ the other, so they're concurrent and may conflict . The slides say \" may causally depend\": a smaller vector means information could have flowed from a to b , not that it did. Worked example Trace both clocks Three processes. P1: event a = send m_1 to P2, then b = a local event. P2: c = receive m_1 , then d = send m_2 to P3. P3: e = a local event, then f = receive m_2 . Give the Lamport and vector timestamps, and say whether b \\parallel c and whether a \\to f . Show solution Event Lamport Vector a (send m_1 ) 1 (1,0,0) b (local) 2 (2,0,0) c (recv m_1 ) max(0,1)+1 = 2 max((0,0,0),(1,0,0)) then +1 at P2 → (1,1,0) d (send m_2 ) 3 (1,2,0) e (local) 1 (0,0,1) f (recv m_2 ) max(1,3)+1 = 4 max((0,0,1),(1,2,0)) = (1,2,1), then +1 at P3 → (1,2,2) b vs c: (2,0,0) vs (1,1,0). Neither is ≤ the other, so they're concurrent , even though their Lamport values are equal (2 and 2). a vs f: (1,0,0) < (1,2,2), so a \\to f (a → c → d → f). e vs a: (0,0,1) vs (1,0,0), concurrent, although L(e) = 1 = L(a) . Causally ordered multicast A weaker, cheaper goal than total order: deliver a message only after all messages that causally precede it . Use vector clocks where processes increment only when sending . When P_j receives m from P_i with timestamp ts(m) , it delays delivery until both hold: ts(m)[i] = VC_j[i] + 1 : m is the next message P_j expects from P_i . ts(m)[k] \\le VC_j[k] for all k \\ne i : P_j has already seen every message P_i had seen when it sent m . On delivery, VC_j[i] \\leftarrow VC_j[i] + 1 (equivalently, take the element-wise max). Worked example Should P3 deliver? P_1 sends m with ts = (1,0,0) . P_2 delivers m , then sends m^* with ts = (1,1,0) . P_3 has VC_3 = (0,0,0) and receives m^* before m . Deliver it? Show solution Check m^* from P_2 : condition 1, ts[2] = 1 = VC_3[2] + 1 ✓. Condition 2, ts[1] = 1 > VC_3[1] = 0 ✗. P_3 hasn't seen m , which P_2 had seen, so delay m^* . When m arrives ( ts = (1,0,0) : 1 = 0 + 1 ✓, others 0 ≤ 0 ✓) deliver it, making VC_3 = (1,0,0) . Now m^* passes both conditions, so deliver it. VC_3 = (1,1,0) . Worked example The slides' causal-multicast question P_3 has VC_3 = [0, 2, 2] and receives m from P_1 with ts(m) = [1, 3, 0] . What does P_3 know, and what does it do? Show solution What P_3 knows: it has delivered 0 messages from P_1 and 2 from P_2 , and it has sent 2 of its own (with increment-on-send, entry 3 counts P_3 's sends). The check: Condition 1, from the sender: ts[1] = 1 = VC_3[1] + 1 ✓, so m is the next message expected from P_1 . Condition 2, everyone else: ts[2] = 3 > VC_3[2] = 2 ✗, and ts[3] = 0 \\le 2 ✓. P_1 had seen 3 messages from P_2 when it sent m , but P_3 has only seen 2. So P_3 postpones m until P_2 's third message arrives and is delivered. Then VC_3 = [0,3,2] , both conditions hold, m is delivered, and VC_3 = [1,3,2] . 2PC (two-phase commit) A way for several machines to make one change together or not at all. A coordinator first asks every machine \"are you ready to make this change?\", then tells them all the final decision: do it, or cancel. Accuracy (of a clock) How close each clock stays to the real time, meaning UTC (Coordinated Universal Time). An accuracy of alpha (α) means no clock is ever more than α away from real time. ACK (acknowledgment) A short reply that means \"I got your message.\" In totally ordered multicast and Lamport mutual exclusion, every process sends an ACK (acknowledgment) for every message, to everyone. Atomic clock An extremely steady clock that counts the vibrations of cesium-133 atoms; the official length of one second is defined this way. The slides say real time is the average of about 50 cesium clocks around the world. Berkeley algorithm A way for a group of machines to agree on one shared time when none of them has a source of real time. A time daemon asks for everyone's clock value, averages them, and tells each machine how much to adjust (a clock that is ahead slows down instead of jumping back). Causally ordered multicast Sending messages to a group with one rule: a process delivers a message only after every message that could have influenced it. Unrelated (concurrent) messages may be delivered in different orders at different processes. Causally related Event a is causally related to event b if a could have influenced b, because information could have flowed from a to b inside one process or through messages. \"Causally precedes\" means the same thing, written a → b. Clock skew The difference between the times two clocks show at the same moment. Clock tick The interrupt a computer's timer raises each time its countdown reaches zero. The operating system counts these ticks to keep track of time. Concurrent (events) Two events where neither could have influenced the other, so neither happened-before the other. Written a ∥ b; it does not mean \"at the same instant.\" Coordinator One process put in charge of a task, so the others ask it instead of all talking to each other. For mutual exclusion, a coordinator simply gives permission to enter to one process at a time. Cristian's algorithm The simplest clock sync: ask a time server for the time, then set your clock to the server's answer plus half the round trip (the time from sending your request to getting the reply). It assumes the reply took exactly half the round trip to reach you. Critical section A piece of code that uses a shared resource and that only one process may run at a time. Delay (NTP) Written delta (δ). In NTP (Network Time Protocol), the estimated time a message takes to travel one way between client and server: half the round trip, after removing the time the server spent before replying. DNS (Domain Name System) The internet's phone book: it turns names like google.com into the number addresses computers actually use to reach each other. Drift rate How fast a clock gains or loses time compared with a perfect clock. A maximum drift rate of rho (ρ) means the clock's speed stays between 1 − ρ and 1 + ρ; for quartz clocks that works out to roughly 0.1 to 1 second per day. Event Anything that happens at a process and gets a timestamp: a local step, sending a message, or receiving one. External synchronization Keeping every clock close to real time, meaning UTC (Coordinated Universal Time). It is measured by accuracy; NTP (Network Time Protocol) and GPS (Global Positioning System) do this. FIFO (first in, first out) Messages on a connection arrive in the same order they were sent. Totally ordered multicast and Lamport mutual exclusion assume FIFO (first in, first out) channels. GPS (Global Positioning System) Satellites that broadcast their position and the exact time. A receiver needs four of them because it has four unknowns (its x, y and z position plus how wrong its own clock is), so it ends up knowing very accurate time as a side effect. Happened-before Lamport's rule for when one event must come before another, written a → b: a is earlier in the same process, or a sends a message that b receives, or there is a chain of these steps leading from a to b. iff (if and only if) Math shorthand meaning a statement works in both directions: each side implies the other. Internal synchronization Keeping a group's clocks close to each other, without caring whether they match real time. It is measured by precision; the Berkeley algorithm does this. Lamport clock A counter each process uses in place of real time, built so that if a happened-before b, a always gets the smaller number (the reverse is not guaranteed). Add 1 before every event, stamp outgoing messages with the counter, and on receiving take the larger of your counter and the message's stamp, then add 1. Lamport mutual exclusion Taking turns in a critical section by reusing totally ordered multicast. Send a timestamped ENTER request to everyone and queue it yourself; everyone queues it and ACKs (acknowledges) right away; enter when your request is first in your queue and you have heard from everyone; send RELEASE when you leave. Leap second An extra second occasionally added to UTC (Coordinated Universal Time) so it stays in step with the Earth's rotation, which is slowly getting slower. Lease A lock that expires on its own after a set time unless the holder renews it. If the holder crashes, the lock frees itself instead of blocking everyone forever. Lock service A separate system, itself run on several machines so it survives crashes, whose only job is handing out locks and leases to other programs. ZooKeeper and etcd are well-known ones; real systems use these instead of Lamport mutual exclusion. Logical clock A counter that tracks the order of events rather than the real time of day. Lamport clocks and vector clocks are both logical clocks. Membership service A component that keeps track of which processes are currently alive and part of the group, usually by noticing who stops answering within a time limit. It lets the group drop a dead process instead of waiting on it forever. Middleware A software layer that sits between the application and the network and handles shared chores for it. Here the middleware updates the clocks and attaches timestamps, so the application just sees the results. Monotonic Only ever moving forward, never backwards. A clock must stay monotonic, or something done later could get an earlier timestamp than something done before it. Multicast Sending one message to a whole chosen group of processes at once (on this page, usually everyone, including yourself). A broadcast is the same idea aimed at everyone on the network. Mutex (mutual exclusion) Making sure only one process at a time is inside a critical section. A distributed system has no shared memory to hold a lock, so processes must agree by sending messages. Node One computer, or one running program, in a distributed system. It has its own memory and clock and can reach the others only by sending messages. NTP (Network Time Protocol) The standard internet method for setting a computer's clock from a time server. Four timestamps (client sends, server receives, server replies, client receives) give the clock's offset and the network delay, assuming the trip takes equally long each way. Offset (NTP) Written theta (θ). In NTP (Network Time Protocol), how far the client's clock is behind the server's (positive) or ahead of it (negative). The client adds a positive offset; for a negative one it slows its clock down rather than jumping back. Partition (network partition) The network splits so some machines cannot reach others, even though all of them are still running. To the others, a partitioned process looks just like a crashed one: it never answers. PID (process ID) A number that identifies a process. Equal Lamport timestamps are broken by PID (process ID ), lower first, so every process sorts events the same way. Precision (of clocks) How close a group's clocks stay to each other. A precision of pi (π) means any two clocks differ by at most π; keeping it is internal synchronization. Process A running program that takes part in the system, named P1, P2, P3 on this page. Each has its own clock and talks to the others only by messages. RBS (Reference Broadcast Synchronization) Clock sync for wireless sensor networks. One node broadcasts a plain message and the receivers compare the times at which each of them got it, so the sender's clock and its unpredictable sending delay drop out. Reliable channel A connection that never loses, duplicates or garbles messages: everything sent eventually arrives. Totally ordered multicast assumes it; TCP (Transmission Control Protocol) gets close by resending anything lost. Replica One copy of the same data, kept on a different machine. Replicas stay identical only if they apply the same updates in the same order. Ricart–Agrawala Another distributed mutual exclusion algorithm, covered in Chapter 5b. Unlike Lamport's, a process holds back its reply while it is in the critical section (or wants it and asked first), so don't mix the two up. Slewing Fixing a clock that is ahead by making it run slightly slow (adding a bit less time per tick) until it is back in line, instead of jumping it backwards. This keeps the clock monotonic. Spanner and TrueTime Spanner is a Google database spread over many sites worldwide, and TrueTime is its clock system, which guarantees a known limit on how wrong any clock can be. With that provable bound, Spanner can order transactions (groups of database changes) by timestamp. State machine replication Keeping replicas identical by starting them in the same state and having each apply the same operations in the same order. Totally ordered multicast supplies that order. Stratum In NTP (Network Time Protocol), a server's level: how many steps it is from a reference clock. The reference clock (atomic or GPS , Global Positioning System) is stratum 0, a server attached to it is stratum 1, and syncing from a stratum k server makes you stratum k + 1. TAI (International Atomic Time) A time scale made by averaging many atomic clocks around the world; it ignores the Earth's rotation and has no leap seconds (the letters come from its French name). UTC (Coordinated Universal Time) is TAI (International Atomic Time) adjusted by leap seconds. TCP (Transmission Control Protocol) The standard way to send data over an internet connection so it arrives complete and in order, with lost pieces resent automatically. It provides the per-connection FIFO (first in, first out) order and resending that Lamport's algorithms assume. Time daemon In the Berkeley algorithm, the machine that polls everyone's clock, computes the average and sends out adjustments. A \"daemon\" is a program that runs in the background as a service. Timer (computer clock) The hardware behind a computer's clock: a quartz crystal vibrating at a steady rate, a counter that counts down on each vibration, and a holding register that refills the counter, with a clock tick each time it hits zero. No two crystals vibrate at exactly the same rate, so clocks slowly drift apart. Timestamp A value attached to an event or message saying when it happened by some clock: a single number for a Lamport clock, a list of numbers for a vector clock. Written ts(m) for message m. Total order An ordering that puts every pair of events in a definite order, with no ties left. Lamport clocks give one by sorting on (clock value, PID), PID meaning process ID ; concurrent events end up in an arbitrary but agreed order. Totally ordered multicast Multicast in which every process delivers all messages in exactly the same order. Each message carries a Lamport timestamp and waits in a sorted queue until it is first and a later-stamped message (often an ACK , acknowledgment) has arrived from every other process. UTC (Coordinated Universal Time) The world's official time: TAI (International Atomic Time) adjusted with leap seconds to match the Earth's rotation. It is broadcast by shortwave radio and GPS (Global Positioning System) satellites. VC (vector clock) Shorthand in the formulas. VC(a), read \"vector clock of a\", is the vector stamped on event a, and VC with subscript i and index j is process i's count of events at process j. Vector clock Each process keeps a list of counters, one per process, where entry j means \"I know of this many events at process j.\" Add 1 to your own entry before each event, stamp messages with the whole list, and on receiving take the larger value in each position, then add 1 to your own entry. Wireless sensor network Many small, battery-powered devices with sensors that talk to each other by radio. RBS (Reference Broadcast Synchronization) was designed for them.",
+ "sheetText": "Clock basics: quartz timer + counter + holding register → ticks. Skew = difference in values. UTC = TAI (atomic) + leap seconds; distributed via GPS and radio. Precision \\pi : |C_p-C_q|\\le\\pi (internal). Accuracy \\alpha : |C_p(t)-t|\\le\\alpha (external). Drift: 1-\\rho\\le dC/dt\\le1+\\rho . Resync every \\pi/(2\\rho) . GPS : 4 satellites (x, y, z, receiver clock offset). NTP : T_1 A sends, T_2 B receives, T_3 B replies, T_4 A receives. \\theta=\\frac{(T_2-T_1)+(T_3-T_4)}{2} (add to A), \\delta=\\frac{(T_4-T_1)-(T_3-T_2)}{2} . Keep 8 pairs, use min \\delta . Strata: sync from stratum k → become k+1 . Never set a clock backwards; slow it down. Cristian: T_3 + (T_4 - T_1)/2 . Berkeley: daemon polls, averages (incl. itself), sends adjustments . Internal only. RBS : receivers compare receive times of a reference broadcast; sender delay drops out; regression for drift. Happened-before: same process order; send → receive; transitive. a \\parallel b if neither. Lamport: before each event C_i{+}{+} ; send ts=C_i ; receive C_j=\\max(C_j,ts)+1 . a\\to b \\Rightarrow C(a)<C(b) , not the converse. Total order by (C, pid) . Totally ordered multicast: timestamped multicast to all (incl. self); queue by (ts, pid) ; ACK to all; deliver the head once a later-stamped message from every process is queued. Assumes reliable FIFO . Bank example: balance 1000, deposit 100 vs 1% interest → 1111 vs 1110 depending on order. Lamport mutex: ENTER to all + own queue; everyone queues it and ACKs immediately ; enter when own request at head and heard from all; RELEASE on exit. 3(N-1) messages. One dead process blocks everyone. Vector: before each event VC_i[i]{+}{+} ; send ts=VC_i ; receive: element-wise max, then VC_j[j]{+}{+} . a\\to b \\iff VC(a)<VC(b) (all ≤, one <). Neither ≤ ⇒ concurrent. Causal multicast (increment on send only): deliver m from P_i at P_j iff ts(m)[i]=VC_j[i]+1 and ts(m)[k]\\le VC_j[k] for all k\\ne i .",
+ "course": "ds"
+}

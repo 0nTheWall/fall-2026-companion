@@ -1,0 +1,501 @@
+{
+ "id": "st-ex1",
+ "week": 5,
+ "order": 4.5,
+ "mark": "Ex1",
+ "title": "Exam 1 review",
+ "subtitle": "Thursday 10/22, 2:30–4:20. Weeks 1–4, one handwritten one-sided note sheet, no calculator",
+ "dates": "Exam was Thu 10/22 · graded 11/2 (see Gradescope) · solutions video posted 11/5",
+ "book": "Instructor's Exam 1 page on Canvas; MIT 18.05 practice exam 1",
+ "exams": [
+  "Exam 1 (Thu 10/22)"
+ ],
+ "sheet": "<p><strong>Your sheet is one handwritten side.</strong> Spend it on what you&#39;d look up, not on what you already know cold.</p>\n<p><strong>Counting:</strong> <span class=\"tex\">n^k</span> (ordered, repeats allowed) · <span class=\"tex\">\\frac{n!}{(n-k)!}</span> (ordered, no repeats) · <span class=\"tex\">\\binom nk</span> (unordered) · subsets <span class=\"tex\">2^n</span>. Inclusion–exclusion for 3 sets. De Morgan: <span class=\"tex\">(A\\cup B)^c = A^c\\cap B^c</span>.</p>\n<p><strong>Rules:</strong> <span class=\"tex\">P(A\\cup B) = P(A)+P(B)-P(A\\cap B)</span> · <span class=\"tex\">P(A\\mid B) = \\frac{P(A\\cap B)}{P(B)}</span> · independent ⇔ <span class=\"tex\">P(A\\cap B) = P(A)P(B)</span> · disjoint with positive probabilities ⇒ <strong>not</strong> independent · <span class=\"tex\">B\\subset A</span> ⇒ not independent unless <span class=\"tex\">P(A)=1</span> or <span class=\"tex\">P(B)=0</span> · &quot;at least one&quot; = <span class=\"tex\">1 - P(\\text{none})</span>.</p>\n<p><strong>Bayes:</strong> <span class=\"tex\">P(H\\mid +) = \\frac{P(+\\mid H)P(H)}{P(+\\mid H)P(H) + P(+\\mid H^c)P(H^c)}</span> · sensitivity <span class=\"tex\">P(+\\mid D)</span> · specificity <span class=\"tex\">P(-\\mid D^c)</span> · false-positive rate = 1 − specificity.</p>\n<p><strong>Random variables:</strong> <span class=\"tex\">E[X] = \\sum x p(x)</span> or <span class=\"tex\">\\int x f</span> · <span class=\"tex\">\\text{Var} = E[X^2] - \\mu^2</span> · <span class=\"tex\">E[aX+b] = aE[X]+b</span> · <span class=\"tex\">\\text{Var}(aX+b) = a^2\\text{Var}(X)</span> · independent: <span class=\"tex\">\\text{Var}(X\\pm Y) = \\text{Var}X + \\text{Var}Y</span>.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th><abbr title=\"probability mass function\">PMF</abbr>/<abbr title=\"probability density function\">PDF</abbr></th>\n<th>mean</th>\n<th>var</th>\n</tr>\n</thead><tbody><tr>\n<td>Binomial(<span class=\"tex\">n,p</span>)</td>\n<td><span class=\"tex\">\\binom nk p^k q^{n-k}</span></td>\n<td><span class=\"tex\">np</span></td>\n<td><span class=\"tex\">npq</span></td>\n</tr>\n<tr>\n<td>Geometric(<span class=\"tex\">p</span>), trials</td>\n<td><span class=\"tex\">q^{k-1}p</span></td>\n<td><span class=\"tex\">\\frac1p</span></td>\n<td><span class=\"tex\">\\frac{q}{p^2}</span></td>\n</tr>\n<tr>\n<td>Poisson(<span class=\"tex\">\\lambda</span>)</td>\n<td><span class=\"tex\">e^{-\\lambda}\\frac{\\lambda^k}{k!}</span></td>\n<td><span class=\"tex\">\\lambda</span></td>\n<td><span class=\"tex\">\\lambda</span></td>\n</tr>\n<tr>\n<td>Uniform(<span class=\"tex\">a,b</span>)</td>\n<td><span class=\"tex\">\\frac1{b-a}</span></td>\n<td><span class=\"tex\">\\frac{a+b}2</span></td>\n<td><span class=\"tex\">\\frac{(b-a)^2}{12}</span></td>\n</tr>\n<tr>\n<td>Exponential(<span class=\"tex\">\\lambda</span>)</td>\n<td><span class=\"tex\">\\lambda e^{-\\lambda x}</span>, tail <span class=\"tex\">e^{-\\lambda t}</span></td>\n<td><span class=\"tex\">\\frac1\\lambda</span></td>\n<td><span class=\"tex\">\\frac1{\\lambda^2}</span></td>\n</tr>\n<tr>\n<td>Normal</td>\n<td><span class=\"tex\">Z = \\frac{X-\\mu}\\sigma</span></td>\n<td><span class=\"tex\">\\mu</span></td>\n<td><span class=\"tex\">\\sigma^2</span></td>\n</tr>\n</tbody></table></div>\n<p><strong>Continuous:</strong> <span class=\"tex\">\\int f = 1</span> (find constants this way) · <span class=\"tex\">F(x) = \\int_{-\\infty}^x f</span> · <span class=\"tex\">P(X=a) = 0</span>. <strong><abbr title=\"cumulative distribution function\">CDF</abbr> graph:</strong> never decreases, 0 → 1, filled dot on top.</p>\n<p><strong>Normal:</strong> <span class=\"tex\">\\Phi(-z) = 1-\\Phi(z)</span> · 68–95–99.7 · <span class=\"tex\">\\Phi(1)=.8413</span>, <span class=\"tex\">\\Phi(1.645)=.95</span>, <span class=\"tex\">\\Phi(1.96)=.975</span>, <span class=\"tex\">\\Phi(2)=.9772</span> · binomial ≈ <span class=\"tex\">N(np, npq)</span> with ±0.5.</p>\n",
+ "overview": "<p>Exam 1 covers <strong>everything through Week 4</strong>: counting, probability rules, conditional probability and Bayes, discrete random variables, and continuous random variables, including uniform, exponential and normal. Expect <strong>7–8 questions</strong>, harder than the module practice problems but easier than the homework. There&#39;s a mix of straightforward calculations and &quot;explain why&quot; questions.</p>\n<p>There&#39;s <strong>no calculator</strong>. Whenever arithmetic gets ugly, <strong>stop and leave the expression</strong>, like <span class=\"tex\">\\binom{10}{3}(0.2)^3(0.8)^7</span>. Most of the points are in setting the problem up correctly.</p>\n<p>What to do with the time left, in the order the instructor recommends:</p>\n<ol>\n<li>Redo old homework and the module practice problems.</li>\n<li>Do <abbr title=\"Massachusetts Institute of Technology\">MIT</abbr> (Massachusetts Institute of Technology) 18.05&#39;s practice exam 1 problems <strong>10, 13, 22, 25, 26, 31, 42, 52</strong>. If you want more, try 1–35, 41–45, 52, 53 and 55.</li>\n<li>Work through last year&#39;s Exam 1, timed. Video solutions are on Canvas.</li>\n</ol>\n<p>The <strong>Practice</strong> tab here is a mock exam in the same style, with new numbers and contexts. Do it closed-book, with only your note sheet.</p>\n",
+ "pitfalls": "<ul>\n<li>Calling disjoint events independent. If <span class=\"tex\">P(A), P(B) &gt; 0</span> and <span class=\"tex\">A\\cap B = \\varnothing</span>, then <span class=\"tex\">P(A\\cap B) = 0 \\ne P(A)P(B)</span>.</li>\n<li>Using <abbr title=\"Massachusetts Institute of Technology\">MIT</abbr> (Massachusetts Institute of Technology)&#39;s failures geometric instead of this course&#39;s trials version: <span class=\"tex\">(1-p)^{k-1}p</span>, mean <span class=\"tex\">\\frac1p</span>.</li>\n<li><span class=\"tex\">\\text{Var}(aX + b)</span>: the <span class=\"tex\">+b</span> disappears and the <span class=\"tex\">a</span> gets <strong>squared</strong>.</li>\n<li><span class=\"tex\">\\text{Var}(X - Y)</span> for independent <span class=\"tex\">X, Y</span> is <span class=\"tex\">\\text{Var}X + \\text{Var}Y</span>. Variances never subtract.</li>\n<li>Standardizing with <span class=\"tex\">\\sigma^2</span> instead of <span class=\"tex\">\\sigma</span>.</li>\n<li>Plugging the exponential <strong>mean</strong> into <span class=\"tex\">e^{-\\lambda t}</span>. The rate is <span class=\"tex\">\\lambda = 1/\\text{mean}</span>.</li>\n<li><span class=\"tex\">P(X &gt; a) = 1 - \\Phi(z)</span>, not <span class=\"tex\">\\Phi(z)</span>.</li>\n<li>In a two-stage <abbr title=\"probability mass function\">PMF</abbr> (probability mass function), forgetting values that only one branch can produce, or not checking that the total is 1.</li>\n<li>Confusing <span class=\"tex\">P(A\\mid B)</span> with <span class=\"tex\">P(B\\mid A)</span>. Write which one the question asks for <strong>before</strong> computing.</li>\n<li>Using permutations where order doesn&#39;t matter (toppings get mixed), or combinations where it does (stacked in order).</li>\n</ul>\n",
+ "connect": "<ul>\n<li>Each row of the &quot;What last year&#39;s exam asked&quot; table links to the week that teaches it. The <a href=\"#st.quiz\">Weeks 1–4 quiz</a> mixes problems from all four weeks.</li>\n<li>The <strong>Reference</strong> tab prints the long version. This page&#39;s study sheet is the short version, sized to copy by hand onto one side.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-logistics",
+   "l": 2,
+   "h": "Logistics",
+   "t": "Logistics"
+  },
+  {
+   "id": "t-what-last-year-s-exam-asked",
+   "l": 2,
+   "h": "What last year&#39;s exam asked",
+   "t": "What last year's exam asked"
+  },
+  {
+   "id": "t-two-stage-experiments-question-type-4",
+   "l": 2,
+   "h": "Two-stage experiments (question type 4)",
+   "t": "Two-stage experiments (question type 4)"
+  },
+  {
+   "id": "t-leaving-answers-unsimplified",
+   "l": 2,
+   "h": "Leaving answers unsimplified",
+   "t": "Leaving answers unsimplified"
+  },
+  {
+   "id": "t-reading-a-cdf-graph",
+   "l": 2,
+   "h": "Reading a CDF graph",
+   "t": "Reading a CDF graph"
+  },
+  {
+   "id": "t-normal-approximation-to-the-binomial",
+   "l": 2,
+   "h": "Normal approximation to the binomial",
+   "t": "Normal approximation to the binomial"
+  }
+ ],
+ "body": "<h2 id=\"t-logistics\">Logistics</h2>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Exam 1</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>When</strong></td>\n<td><strong>Thursday Oct 22, 2:30–4:20</strong> (110 minutes). Moved from Wednesday Oct 21</td>\n</tr>\n<tr>\n<td><strong>Where</strong></td>\n<td><strong>B204</strong> (confirmed by the 10/22 reminder announcement; an earlier announcement had said B201)</td>\n</tr>\n<tr>\n<td><strong>Covers</strong></td>\n<td>Weeks 1–4, including Week 4</td>\n</tr>\n<tr>\n<td><strong>Allowed</strong></td>\n<td><strong>One sheet of notes, one side, handwritten</strong>, 8.5 × 11 in. No calculator, no electronics</td>\n</tr>\n<tr>\n<td><strong>Format</strong></td>\n<td>About 7–8 questions. Answers left unsimplified unless the question says to simplify</td>\n</tr>\n</tbody></table></div>\n<p>Links (Canvas needs you signed in):</p>\n<ul>\n<li><a href=\"https://bc.instructure.com/courses/2737084/pages/exam-1-information\">Exam 1 information page</a>, which has last year&#39;s exam and the video solutions</li>\n<li><a href=\"https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_prac_exam01_all_pdf\">MIT 18.05 practice exam 1 problems</a> and <a href=\"https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_prac_exam01_all_sol_pdf\">their solutions</a></li>\n</ul>\n<aside class=\"call call-conv\"><div class=\"call-label\">MIT's geometric is not this course's geometric</div><p>The 18.05 practice problems define the geometric distribution as the number of <strong>failures</strong> before the first success, with mean <span class=\"tex\">\\frac{1-p}{p}</span>. This course counts <strong>trials up to and including</strong> the first success: <span class=\"tex\">P(X=k) = (1-p)^{k-1}p</span>, mean <span class=\"tex\">\\frac1p</span>. Last year&#39;s exam used the trials version, with <span class=\"tex\">(0.8)^4(0.2)</span> for &quot;first success on photo 5.&quot; When an <abbr title=\"Massachusetts Institute of Technology\">MIT</abbr> (Massachusetts Institute of Technology) solution looks one off, this is why.</p>\n</aside>\n\n\n\n<h2 id=\"t-what-last-year-s-exam-asked\">What last year&#39;s exam asked</h2>\n<p>Last year&#39;s Exam 1 had 8 questions, one per idea. Here they are by type, with where each one lives on this site:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>#</th>\n<th>Type of question</th>\n<th>Where</th>\n</tr>\n</thead><tbody><tr>\n<td>1</td>\n<td>Yes/no with a reason: disjoint vs independent; a subset vs independent</td>\n<td><a href=\"#st.sec.st-w2.notes\">Week 2</a></td>\n</tr>\n<tr>\n<td>2</td>\n<td>Counting: any number of toppings (<span class=\"tex\">2^n</span>), choose exactly <span class=\"tex\">k</span>, ordered <span class=\"tex\">k</span></td>\n<td><a href=\"#st.sec.st-w1.notes\">Week 1</a></td>\n</tr>\n<tr>\n<td>3</td>\n<td>Diagnostic test: sensitivity, specificity and a rare condition. <span class=\"tex\">P(\\text{alert})</span>, then <span class=\"tex\">P(\\text{real} \\mid \\text{alert})</span></td>\n<td><a href=\"#st.sec.st-w2.notes\">Week 2</a></td>\n</tr>\n<tr>\n<td>4</td>\n<td>The <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) of a <strong>two-stage</strong> experiment (a coin decides which die you roll)</td>\n<td><a href=\"#st.sec.st-w3.notes\">Weeks 2–3</a></td>\n</tr>\n<tr>\n<td>5</td>\n<td><span class=\"tex\">E[X]</span> and <span class=\"tex\">\\text{Var}(X)</span> from a <abbr title=\"probability mass function\">PMF</abbr> table</td>\n<td><a href=\"#st.sec.st-w3.notes\">Week 3</a></td>\n</tr>\n<tr>\n<td>6</td>\n<td>A density with an unknown constant: find it, find the <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function), find an interval probability</td>\n<td><a href=\"#st.sec.st-w4.notes\">Week 4</a></td>\n</tr>\n<tr>\n<td>7</td>\n<td>Geometric vs binomial: &quot;first success on trial 5&quot; vs &quot;exactly 3 of 10,&quot; and explain the difference</td>\n<td><a href=\"#st.sec.st-w3.notes\">Week 3</a></td>\n</tr>\n<tr>\n<td>8</td>\n<td>Bayes with a <strong>symbol</strong>: answer in terms of <span class=\"tex\">p</span></td>\n<td><a href=\"#st.sec.st-w2.notes\">Week 2</a></td>\n</tr>\n</tbody></table></div>\n<p>Last year&#39;s exam had <strong>no normal, uniform or exponential question</strong>. This year&#39;s Week 4 covered all three, plus a normal approximation to a binomial in the homework, so be ready for at least one.</p>\n<h2 id=\"t-two-stage-experiments-question-type-4\">Two-stage experiments (question type 4)</h2>\n<p>When the first step decides how the second step works, use the <strong>law of total probability</strong> for every value of <span class=\"tex\">X</span>:</p>\n<div class=\"tex-d\">P(X = x) = P(\\text{stage A})\\,P(X = x \\mid A) + P(\\text{stage B})\\,P(X = x \\mid B)</div>\n<p>List every value <span class=\"tex\">X</span> can take from <strong>either</strong> branch, fill in the table, and check that it <strong>adds to 1</strong>.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Die decides the coins</span></div><div class=\"ex-q\"><p>Roll a fair 4-sided die. On a 1 or 2, flip one fair coin; on a 3 or 4, flip two. <span class=\"tex\">X</span> is the number of heads. Find the <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) of <span class=\"tex\">X</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Each branch has probability <span class=\"tex\">\\frac12</span>.</p>\n<ul>\n<li><span class=\"tex\">P(X=0) = \\frac12\\cdot\\frac12 + \\frac12\\cdot\\frac14 = \\frac38</span></li>\n<li><span class=\"tex\">P(X=1) = \\frac12\\cdot\\frac12 + \\frac12\\cdot\\frac12 = \\frac12</span></li>\n<li><span class=\"tex\">P(X=2) = \\frac12\\cdot 0 + \\frac12\\cdot\\frac14 = \\frac18</span></li>\n</ul>\n<p>Check: <span class=\"tex\">\\frac38 + \\frac48 + \\frac18 = 1</span>. Then <span class=\"tex\">E[X] = 0 + \\frac12 + \\frac28 = \\frac34</span>.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-leaving-answers-unsimplified\">Leaving answers unsimplified</h2>\n<p>Write the <strong>setup</strong> first: define <span class=\"tex\">X</span>, name its distribution and parameters, then write the expression. That&#39;s where the partial credit is.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Situation</th>\n<th>Leave it as</th>\n</tr>\n</thead><tbody><tr>\n<td>Binomial, exactly 3 of 10 with <span class=\"tex\">p = 0.2</span></td>\n<td><span class=\"tex\">\\binom{10}{3}(0.2)^3(0.8)^7</span></td>\n</tr>\n<tr>\n<td>Geometric, first success on trial 5</td>\n<td><span class=\"tex\">(0.8)^4(0.2)</span></td>\n</tr>\n<tr>\n<td>Poisson(<span class=\"tex\">\\lambda=3</span>), exactly 2</td>\n<td><span class=\"tex\">e^{-3}\\frac{3^2}{2!}</span></td>\n</tr>\n<tr>\n<td>Exponential tail, rate <span class=\"tex\">\\lambda</span>, past <span class=\"tex\">t</span></td>\n<td><span class=\"tex\">e^{-\\lambda t}</span>, e.g. <span class=\"tex\">e^{-1.2}</span></td>\n</tr>\n<tr>\n<td>Normal</td>\n<td><span class=\"tex\">1 - \\Phi(2)</span>, or <span class=\"tex\">\\Phi(-0.83)</span>. Use 68–95–99.7 when <span class=\"tex\">z</span> is 1, 2 or 3</td>\n</tr>\n<tr>\n<td>Bayes</td>\n<td><span class=\"tex\">\\dfrac{(0.02)(0.9)}{(0.02)(0.9) + (0.98)(0.05)}</span></td>\n</tr>\n<tr>\n<td>Counting</td>\n<td><span class=\"tex\">2^6</span>, <span class=\"tex\">\\binom63</span>, <span class=\"tex\">6\\cdot5\\cdot4</span></td>\n</tr>\n<tr>\n<td>Variance from a table</td>\n<td><span class=\"tex\">\\sum x^2 p(x) - \\big(\\sum x\\,p(x)\\big)^2</span> with the numbers plugged in</td>\n</tr>\n</tbody></table></div>\n<p>If a question says &quot;actually simplify this one,&quot; as last year&#39;s <span class=\"tex\">E[X]</span> question did, the arithmetic is meant to be easy.</p>\n<h2 id=\"t-reading-a-cdf-graph\">Reading a CDF graph</h2>\n<p>This was on the Week 4 homework. A function can be a <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) only if it:</p>\n<ol>\n<li><strong>Never decreases</strong></li>\n<li>Goes to <strong>0 on the far left</strong> and <strong>1 on the far right</strong>, and stays within <span class=\"tex\">[0,1]</span></li>\n<li>Is <strong>right-continuous</strong>: at a jump, the filled dot is on the <strong>upper</strong> step</li>\n</ol>\n<p>Jumps mean a <strong>discrete</strong> variable, with the jump height equal to <span class=\"tex\">P(X = x)</span>. A smooth climb means <strong>continuous</strong>. A curve that levels off below 1, or ever goes down, is <strong>not</strong> a <abbr title=\"cumulative distribution function\">CDF</abbr>.</p>\n<h2 id=\"t-normal-approximation-to-the-binomial\">Normal approximation to the binomial</h2>\n<p>Also from the Week 4 homework. When <span class=\"tex\">n</span> is large, Binomial(<span class=\"tex\">n, p</span>) is approximately normal with <span class=\"tex\">\\mu = np</span> and <span class=\"tex\">\\sigma = \\sqrt{np(1-p)}</span>. Because the binomial is whole numbers only, add <strong>half a unit at each end</strong> (the <strong>continuity correction</strong>):</p>\n<div class=\"tex-d\">P(a \\le X \\le b) \\approx \\Phi\\!\\left(\\frac{b + 0.5 - np}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a - 0.5 - np}{\\sigma}\\right)</div>\n<p>The full treatment is in <a href=\"#st.sec.st-w6.notes\">Week 6</a>.</p>\n",
+ "vocab": [],
+ "cards": [
+  {
+   "id": "st-ex1:VJ2Ipqqs",
+   "q": "<p>Disjoint events with positive probabilities — independent?</p>\n",
+   "a": "<p>Never. <span class=\"tex\">P(A\\cap B) = 0</span> but <span class=\"tex\">P(A)P(B) &gt; 0</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-ex1:VZL15poT",
+   "q": "<p>If <span class=\"tex\">B \\subset A</span> with <span class=\"tex\">0 &lt; P(B)</span> and <span class=\"tex\">P(A) &lt; 1</span>, can <span class=\"tex\">A</span> and <span class=\"tex\">B</span> be independent?</p>\n",
+   "a": "<p>No. <span class=\"tex\">P(A\\cap B) = P(B)</span>, and independence would need <span class=\"tex\">P(B) = P(A)P(B)</span>, so <span class=\"tex\">P(A) = 1</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-ex1:VEv_C6EL",
+   "q": "<p>If <span class=\"tex\">A</span> and <span class=\"tex\">B</span> are independent, are <span class=\"tex\">A^c</span> and <span class=\"tex\">B</span>?</p>\n",
+   "a": "<p>Yes. <span class=\"tex\">P(A^c\\cap B) = P(B) - P(A)P(B) = P(A^c)P(B)</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-ex1:cE021zTZ",
+   "q": "<p>Which model is &quot;the first success happens on trial <span class=\"tex\">k</span>&quot;?</p>\n",
+   "a": "<p>Geometric (trials). <span class=\"tex\">P(X=k) = (1-p)^{k-1}p</span>.</p>\n",
+   "tag": "model"
+  },
+  {
+   "id": "st-ex1:4aKLLMlc",
+   "q": "<p>Which model is &quot;exactly <span class=\"tex\">k</span> successes in <span class=\"tex\">n</span> independent trials&quot;?</p>\n",
+   "a": "<p>Binomial(<span class=\"tex\">n, p</span>). <span class=\"tex\">\\binom nk p^k (1-p)^{n-k}</span>.</p>\n",
+   "tag": "model"
+  },
+  {
+   "id": "st-ex1:IJqn8-tB",
+   "q": "<p>Which model is &quot;the number of events in a fixed interval at an average rate&quot;?</p>\n",
+   "a": "<p>Poisson(<span class=\"tex\">\\lambda</span>)</p>\n",
+   "tag": "model"
+  },
+  {
+   "id": "st-ex1:6iKlb9I1",
+   "q": "<p>Which model is &quot;a waiting time when events happen at a constant rate&quot;?</p>\n",
+   "a": "<p>Exponential(<span class=\"tex\">\\lambda</span>), which is memoryless.</p>\n",
+   "tag": "model"
+  },
+  {
+   "id": "st-ex1:9ZuvQ_ZP",
+   "q": "<p>Which model is &quot;any value in <span class=\"tex\">[a,b]</span> equally likely&quot;?</p>\n",
+   "a": "<p>Uniform(<span class=\"tex\">a,b</span>)</p>\n",
+   "tag": "model"
+  },
+  {
+   "id": "st-ex1:glX0yGu_",
+   "q": "<p>Recipe for the <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) of a two-stage experiment?</p>\n",
+   "a": "<p>For each value <span class=\"tex\">x</span>, add up (probability of each branch) × <span class=\"tex\">P(X=x \\mid \\text{branch})</span>. List values from all branches and check that the total is 1.</p>\n",
+   "tag": "method"
+  },
+  {
+   "id": "st-ex1:w730Vcb0",
+   "q": "<p>Three things that make a graph a valid <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function)?</p>\n",
+   "a": "<p>It never decreases, goes from 0 to 1, and is right-continuous (filled dot on the upper step).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-ex1:2LnHCOto",
+   "q": "<p>Continuity correction for <span class=\"tex\">P(a \\le X \\le b)</span>, <span class=\"tex\">X</span> binomial?</p>\n",
+   "a": "<p>Use the normal on <span class=\"tex\">[a - 0.5,\\ b + 0.5]</span> with <span class=\"tex\">\\mu = np</span>, <span class=\"tex\">\\sigma = \\sqrt{np(1-p)}</span>.</p>\n",
+   "tag": "formula"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-ex1:ex1-pmfcheck",
+   "type": "mc",
+   "q": "<p>The Exam 1 page jokes that the number of questions has <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) <span class=\"tex\">P(X=6)=0.05</span>, <span class=\"tex\">P(X=7)=0.55</span>, <span class=\"tex\">P(X=8)=0.45</span>, <span class=\"tex\">P(X=9)=0.05</span>. Is that a valid <abbr title=\"probability mass function\">PMF</abbr>?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">0.05 + 0.55 + 0.45 + 0.05 = 1.10</span>. A <abbr title=\"probability mass function\">PMF</abbr> needs every value in <span class=\"tex\">[0,1]</span> <strong>and</strong> a total of exactly 1.</p>\n",
+   "choices": [
+    "Yes, every probability is between 0 and 1",
+    "No, the probabilities add to 1.10",
+    "No, a <abbr title=\"probability mass function\">PMF</abbr> cannot have a value above 0.5",
+    "Yes, because the values 6–9 are consecutive"
+   ],
+   "answer": 1,
+   "qText": "The Exam 1 page jokes that the number of questions has PMF P(X=6)=0.05 , P(X=7)=0.55 , P(X=8)=0.45 , P(X=9)=0.05 . Is that a valid PMF?"
+  },
+  {
+   "id": "st-ex1:ex1-indep-a",
+   "type": "mc",
+   "q": "<p><span class=\"tex\">P(A) = 0.3</span>, <span class=\"tex\">P(B) = 0.4</span>, and <span class=\"tex\">A</span> and <span class=\"tex\">B</span> are disjoint. Which is true?</p>\n",
+   "level": 1,
+   "solution": "<p>Disjoint means <span class=\"tex\">P(A\\cap B) = 0</span>, but independence needs <span class=\"tex\">P(A\\cap B) = P(A)P(B) = 0.12</span>. Disjoint events <strong>depend</strong> on each other heavily: if <span class=\"tex\">A</span> happens, <span class=\"tex\">B</span> can&#39;t.</p>\n",
+   "choices": [
+    "<span class=\"tex\">A</span> and <span class=\"tex\">B</span> are independent, since disjoint events don&#39;t affect each other",
+    "<span class=\"tex\">A</span> and <span class=\"tex\">B</span> are not independent, since <span class=\"tex\">P(A\\cap B) = 0 \\ne 0.12</span>",
+    "There isn&#39;t enough information",
+    "<span class=\"tex\">A</span> and <span class=\"tex\">B</span> are independent only if <span class=\"tex\">P(A\\cup B) = 0.7</span>"
+   ],
+   "answer": 1,
+   "qText": "P(A) = 0.3 , P(B) = 0.4 , and A and B are disjoint. Which is true?"
+  },
+  {
+   "id": "st-ex1:ex1-indep-b",
+   "type": "free",
+   "q": "<p><span class=\"tex\">B \\subset A</span> with <span class=\"tex\">0 &lt; P(B) &lt; P(A) &lt; 1</span>. Can <span class=\"tex\">A</span> and <span class=\"tex\">B</span> be independent? Answer yes or no and give a one-line reason.</p>\n",
+   "level": 2,
+   "solution": "<p>Intuition: knowing <span class=\"tex\">B</span> happened <strong>guarantees</strong> <span class=\"tex\">A</span> happened, so <span class=\"tex\">P(A \\mid B) = 1 \\ne P(A)</span>. Learning <span class=\"tex\">B</span> changes the probability of <span class=\"tex\">A</span>.</p>\n",
+   "answer": "<p><strong>No.</strong> Since <span class=\"tex\">B \\subset A</span>, <span class=\"tex\">P(A \\cap B) = P(B)</span>. Independence would need <span class=\"tex\">P(B) = P(A)P(B)</span>, so <span class=\"tex\">P(A) = 1</span>, which contradicts <span class=\"tex\">P(A) &lt; 1</span>.</p>\n",
+   "qText": "B \\subset A with 0 < P(B) < P(A) < 1 . Can A and B be independent? Answer yes or no and give a one-line reason."
+  },
+  {
+   "id": "st-ex1:ex1-count-a",
+   "type": "num",
+   "q": "<p>A pizza place offers 8 toppings. How many different pizzas are possible if you may choose <strong>any number</strong> of toppings, including none?</p>\n",
+   "level": 1,
+   "solution": "<p>Each topping is in or out: <span class=\"tex\">2^8 = 256</span>.</p>\n",
+   "answer": "256",
+   "value": 256,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "256",
+   "qText": "A pizza place offers 8 toppings. How many different pizzas are possible if you may choose any number of toppings, including none?"
+  },
+  {
+   "id": "st-ex1:ex1-count-b",
+   "type": "num",
+   "q": "<p>Same 8 toppings. How many pizzas have <strong>exactly 3</strong> toppings?</p>\n",
+   "level": 1,
+   "solution": "<p>Order doesn&#39;t matter: <span class=\"tex\">\\binom83 = \\frac{8\\cdot7\\cdot6}{3!} = 56</span>.</p>\n",
+   "answer": "56",
+   "value": 56,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "56",
+   "qText": "Same 8 toppings. How many pizzas have exactly 3 toppings?"
+  },
+  {
+   "id": "st-ex1:ex1-count-c",
+   "type": "num",
+   "q": "<p>An ice cream shop has 8 flavors. How many 3-scoop cones are there if the scoops are stacked (<strong>order matters</strong>) and no flavor repeats?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">8 \\cdot 7 \\cdot 6 = 336</span>. Compare <span class=\"tex\">\\binom83 = 56</span>: each unordered set of 3 can be stacked in <span class=\"tex\">3! = 6</span> orders.</p>\n",
+   "answer": "336",
+   "value": 336,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "336",
+   "qText": "An ice cream shop has 8 flavors. How many 3-scoop cones are there if the scoops are stacked ( order matters ) and no flavor repeats?"
+  },
+  {
+   "id": "st-ex1:ex1-count-d",
+   "type": "num",
+   "q": "<p>Same cone, but flavors <strong>may repeat</strong> (order still matters). How many cones?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">8^3 = 512</span>.</p>\n",
+   "answer": "512",
+   "value": 512,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "512",
+   "qText": "Same cone, but flavors may repeat (order still matters). How many cones?"
+  },
+  {
+   "id": "st-ex1:ex1-dx-a",
+   "type": "num",
+   "q": "<p>1% of people have a condition. A test has sensitivity 95% and specificity 90%. What is <span class=\"tex\">P(\\text{positive})</span>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(+) = (0.01)(0.95) + (0.99)(0.10) = 0.0095 + 0.099 = 0.1085</span>. The false-positive rate is <span class=\"tex\">1 - 0.90 = 0.10</span>.</p>\n",
+   "answer": "0.1085",
+   "value": 0.1085,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.1085",
+   "qText": "1% of people have a condition. A test has sensitivity 95% and specificity 90%. What is P(\\text{positive}) ?"
+  },
+  {
+   "id": "st-ex1:ex1-dx-b",
+   "type": "num",
+   "q": "<p>Same test. Given a positive result, what is the probability the person has the condition? (Expression allowed.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\dfrac{(0.01)(0.95)}{(0.01)(0.95) + (0.99)(0.10)} = \\dfrac{0.0095}{0.1085} \\approx 0.088</span>. Under 9%: most positives are false alarms because the condition is rare.</p>\n",
+   "answer": "0.0095/0.1085",
+   "value": 0.087557604,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "(0.01)(0.95) / [(0.01)(0.95) + (0.99)(0.10)] ≈ 0.088",
+   "qText": "Same test. Given a positive result, what is the probability the person has the condition? (Expression allowed.)"
+  },
+  {
+   "id": "st-ex1:ex1-two-a",
+   "type": "num",
+   "q": "<p>Roll a fair 4-sided die. On 1–2 flip one fair coin; on 3–4 flip two fair coins. <span class=\"tex\">X</span> is the number of heads. Find <span class=\"tex\">P(X = 0)</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\frac12\\cdot\\frac12 + \\frac12\\cdot\\frac14 = \\frac14 + \\frac18 = \\frac38</span>.</p>\n",
+   "answer": "3/8",
+   "value": 0.375,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "3/8",
+   "qText": "Roll a fair 4-sided die. On 1–2 flip one fair coin; on 3–4 flip two fair coins. X is the number of heads. Find P(X = 0) ."
+  },
+  {
+   "id": "st-ex1:ex1-two-b",
+   "type": "num",
+   "q": "<p>Same setup. Find <span class=\"tex\">E[X]</span>.</p>\n",
+   "level": 3,
+   "solution": "<p><abbr title=\"probability mass function\">PMF</abbr> (probability mass function): <span class=\"tex\">P(0) = \\frac38</span>, <span class=\"tex\">P(1) = \\frac12</span>, <span class=\"tex\">P(2) = \\frac18</span> (adds to 1). <span class=\"tex\">E[X] = 0\\cdot\\frac38 + 1\\cdot\\frac12 + 2\\cdot\\frac18 = \\frac34</span>. Shortcut: <span class=\"tex\">E[X] = \\frac12(0.5) + \\frac12(1) = 0.75</span>.</p>\n",
+   "answer": "3/4",
+   "value": 0.75,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "3/4",
+   "qText": "Same setup. Find E[X] ."
+  },
+  {
+   "id": "st-ex1:ex1-ev-a",
+   "type": "num",
+   "q": "<p><span class=\"tex\">P(X=0)=0.1</span>, <span class=\"tex\">P(X=1)=0.3</span>, <span class=\"tex\">P(X=2)=0.4</span>, <span class=\"tex\">P(X=4)=0.2</span>. Find <span class=\"tex\">E[X]</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">0 + 0.3 + 0.8 + 0.8 = 1.9</span>.</p>\n",
+   "answer": "1.9",
+   "value": 1.9,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.9",
+   "qText": "P(X=0)=0.1 , P(X=1)=0.3 , P(X=2)=0.4 , P(X=4)=0.2 . Find E[X] ."
+  },
+  {
+   "id": "st-ex1:ex1-ev-b",
+   "type": "num",
+   "q": "<p>Same <abbr title=\"probability mass function\">PMF</abbr> (probability mass function). Find <span class=\"tex\">\\text{Var}(X)</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">E[X^2] = 0 + 0.3 + 1.6 + 3.2 = 5.1</span>. <span class=\"tex\">\\text{Var} = 5.1 - 1.9^2 = 5.1 - 3.61 = 1.49</span>. On the exam, <span class=\"tex\">5.1 - (1.9)^2</span> is a fine place to stop.</p>\n",
+   "answer": "1.49",
+   "value": 1.49,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.49",
+   "qText": "Same PMF. Find \\text{Var}(X) ."
+  },
+  {
+   "id": "st-ex1:ex1-ev-c",
+   "type": "num",
+   "q": "<p>Same <abbr title=\"probability mass function\">PMF</abbr> (probability mass function). Find <span class=\"tex\">\\text{Var}(3X - 2)</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">3^2 \\cdot 1.49 = 13.41</span>. The <span class=\"tex\">-2</span> shifts everything and changes no spread.</p>\n",
+   "answer": "13.41",
+   "value": 13.41,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "13.41",
+   "qText": "Same PMF. Find \\text{Var}(3X - 2) ."
+  },
+  {
+   "id": "st-ex1:ex1-pdf-a",
+   "type": "num",
+   "q": "<p><span class=\"tex\">f(x) = c(4 - x^2)</span> for <span class=\"tex\">0 \\le x \\le 2</span>, and 0 otherwise. Find <span class=\"tex\">c</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\int_0^2 (4 - x^2)\\,dx = 8 - \\frac83 = \\frac{16}{3}</span>, so <span class=\"tex\">c = \\frac{3}{16}</span>.</p>\n",
+   "answer": "3/16",
+   "value": 0.1875,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "3/16",
+   "qText": "f(x) = c(4 - x^2) for 0 \\le x \\le 2 , and 0 otherwise. Find c ."
+  },
+  {
+   "id": "st-ex1:ex1-pdf-b",
+   "type": "num",
+   "q": "<p>Same density. Find <span class=\"tex\">P(X &lt; 1)</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">F(x) = \\frac{3}{16}\\left(4x - \\frac{x^3}{3}\\right)</span> on <span class=\"tex\">[0, 2]</span>. <span class=\"tex\">F(1) = \\frac{3}{16}\\cdot\\frac{11}{3} = \\frac{11}{16}</span>.</p>\n",
+   "answer": "11/16",
+   "value": 0.6875,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "11/16",
+   "qText": "Same density. Find P(X < 1) ."
+  },
+  {
+   "id": "st-ex1:ex1-pdf-c",
+   "type": "num",
+   "q": "<p>Same density. Find <span class=\"tex\">E[X]</span>.</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">\\frac{3}{16}\\int_0^2 (4x - x^3)\\,dx = \\frac{3}{16}(8 - 4) = \\frac34</span>.</p>\n",
+   "answer": "3/4",
+   "value": 0.75,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "3/4",
+   "qText": "Same density. Find E[X] ."
+  },
+  {
+   "id": "st-ex1:ex1-geo",
+   "type": "num",
+   "q": "<p>Each incoming email is spam with probability 0.3, independently. What is the probability that the <strong>first</strong> spam is the 4th email? (Expression allowed.)</p>\n",
+   "level": 1,
+   "solution": "<p>Geometric (trials): three non-spam, then spam: <span class=\"tex\">(0.7)^3(0.3) = 0.1029</span>.</p>\n",
+   "answer": "0.7^3*0.3",
+   "value": 0.1029,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "(0.7)³(0.3)",
+   "qText": "Each incoming email is spam with probability 0.3, independently. What is the probability that the first spam is the 4th email? (Expression allowed.)"
+  },
+  {
+   "id": "st-ex1:ex1-bin",
+   "type": "num",
+   "q": "<p>Same emails. What is the probability that <strong>exactly 2</strong> of the first 6 are spam? (Expression allowed; write <span class=\"tex\">\\binom62</span> as 15.)</p>\n",
+   "level": 2,
+   "solution": "<p>Binomial(6, 0.3): <span class=\"tex\">\\binom62(0.3)^2(0.7)^4 = 15(0.09)(0.2401) \\approx 0.324</span>.</p>\n",
+   "answer": "15*0.3^2*0.7^4",
+   "value": 0.324135,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "C(6,2)(0.3)²(0.7)⁴",
+   "qText": "Same emails. What is the probability that exactly 2 of the first 6 are spam? (Expression allowed; write \\binom62 as 15.)"
+  },
+  {
+   "id": "st-ex1:ex1-geobin",
+   "type": "free",
+   "q": "<p>In your own words: why is &quot;the first spam is email 4&quot; geometric, and &quot;exactly 2 spam among 6&quot; binomial?</p>\n",
+   "level": 2,
+   "solution": "<p>The tell: is the number of trials fixed? If yes, binomial. If you stop at the first success, geometric.</p>\n",
+   "answer": "<p><strong>Geometric:</strong> the number of trials isn&#39;t fixed; we wait until the first success and <span class=\"tex\">X</span> is <strong>which trial</strong> it lands on. <strong>Binomial:</strong> the number of trials is <strong>fixed</strong> at 6, and <span class=\"tex\">X</span> <strong>counts</strong> the successes.</p>\n",
+   "qText": "In your own words: why is \"the first spam is email 4\" geometric, and \"exactly 2 spam among 6\" binomial?"
+  },
+  {
+   "id": "st-ex1:ex1-bayes-p",
+   "type": "free",
+   "q": "<p>A drawer holds coins. With probability <span class=\"tex\">q</span> you pick a two-headed coin; otherwise a fair coin. You flip it twice and get two heads. Find <span class=\"tex\">P(\\text{two-headed} \\mid HH)</span> in terms of <span class=\"tex\">q</span>.</p>\n",
+   "level": 3,
+   "solution": "<p>The two-headed coin gives <span class=\"tex\">HH</span> with probability 1; the fair coin gives it with probability <span class=\"tex\">\\frac14</span>. Check: at <span class=\"tex\">q = \\frac13</span> the answer is <span class=\"tex\">\\frac{4/3}{2} = \\frac23</span>.</p>\n",
+   "answer": "<div class=\"tex-d\">\\frac{q \\cdot 1}{q \\cdot 1 + (1-q)\\cdot\\frac14} = \\frac{4q}{1 + 3q}</div>\n",
+   "qText": "A drawer holds coins. With probability q you pick a two-headed coin; otherwise a fair coin. You flip it twice and get two heads. Find P(\\text{two-headed} \\mid HH) in terms of q ."
+  },
+  {
+   "id": "st-ex1:ex1-bayes-num",
+   "type": "num",
+   "q": "<p>Same drawer with <span class=\"tex\">q = \\tfrac13</span>. What is <span class=\"tex\">P(\\text{two-headed} \\mid HH)</span>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\dfrac{1/3}{1/3 + (2/3)(1/4)} = \\dfrac{1/3}{1/2} = \\dfrac23</span>.</p>\n",
+   "answer": "2/3",
+   "value": 0.6666667,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "2/3",
+   "qText": "Same drawer with q = \\tfrac13 . What is P(\\text{two-headed} \\mid HH) ?"
+  },
+  {
+   "id": "st-ex1:ex1-norm-a",
+   "type": "num",
+   "q": "<p>Commute times are <span class=\"tex\">N(30, 5^2)</span> minutes. Find <span class=\"tex\">P(T &gt; 40)</span> using <span class=\"tex\">\\Phi(2) = 0.9772</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">z = \\frac{40-30}{5} = 2</span>. <span class=\"tex\">1 - \\Phi(2) = 0.0228</span>. On the exam, <span class=\"tex\">1 - \\Phi(2)</span> is a full answer.</p>\n",
+   "answer": "0.0228",
+   "value": 0.0228,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "0.0228",
+   "qText": "Commute times are N(30, 5^2) minutes. Find P(T > 40) using \\Phi(2) = 0.9772 ."
+  },
+  {
+   "id": "st-ex1:ex1-norm-b",
+   "type": "num",
+   "q": "<p>Same commutes. Only 5% of commutes take longer than what time? (Use <span class=\"tex\">z = 1.645</span>.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">30 + 1.645 \\times 5 = 38.225</span> minutes.</p>\n",
+   "answer": "38.225",
+   "value": 38.225,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "38.225",
+   "qText": "Same commutes. Only 5% of commutes take longer than what time? (Use z = 1.645 .)"
+  },
+  {
+   "id": "st-ex1:ex1-exp",
+   "type": "num",
+   "q": "<p>Customers arrive at a rate of 2 per minute, so the time <span class=\"tex\">T</span> until the next arrival is Exponential(2). Find <span class=\"tex\">P(T &gt; 1.5)</span>. (Expression allowed.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(T &gt; t) = e^{-\\lambda t} = e^{-2(1.5)} = e^{-3} \\approx 0.0498</span>. The mean wait is <span class=\"tex\">\\frac12</span> minute.</p>\n",
+   "answer": "exp(-3)",
+   "value": 0.049787068,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "e^(−3)",
+   "qText": "Customers arrive at a rate of 2 per minute, so the time T until the next arrival is Exponential(2). Find P(T > 1.5) . (Expression allowed.)"
+  },
+  {
+   "id": "st-ex1:ex1-unif",
+   "type": "num",
+   "q": "<p>A bus shows up at a uniformly random time in the next 20 minutes. What is <span class=\"tex\">\\text{Var}</span> of your wait (in minutes²)? (Fraction allowed.)</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">\\frac{(20-0)^2}{12} = \\frac{400}{12} = \\frac{100}{3}</span>. The mean is 10, and <span class=\"tex\">P(\\text{wait} &gt; 15) = \\frac{5}{20} = \\frac14</span>.</p>\n",
+   "answer": "100/3",
+   "value": 33.333333,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "100/3",
+   "qText": "A bus shows up at a uniformly random time in the next 20 minutes. What is \\text{Var} of your wait (in minutes²)? (Fraction allowed.)"
+  },
+  {
+   "id": "st-ex1:ex1-cc",
+   "type": "num",
+   "q": "<p>Flip a fair coin 100 times. Using the normal approximation <strong>with</strong> continuity correction, estimate <span class=\"tex\">P(45 \\le X \\le 55)</span>. Use <span class=\"tex\">\\Phi(1.1) = 0.8643</span>.</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">\\mu = 50</span>, <span class=\"tex\">\\sigma = \\sqrt{100 \\cdot 0.25} = 5</span>. Use <span class=\"tex\">[44.5, 55.5]</span>: <span class=\"tex\">z = \\pm 1.1</span>. <span class=\"tex\">2\\Phi(1.1) - 1 = 0.7286</span>. (The exact binomial answer is about 0.729.)</p>\n",
+   "answer": "0.7286",
+   "value": 0.7286,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "0.7286",
+   "qText": "Flip a fair coin 100 times. Using the normal approximation with continuity correction, estimate P(45 \\le X \\le 55) . Use \\Phi(1.1) = 0.8643 ."
+  },
+  {
+   "id": "st-ex1:ex1-cdf",
+   "type": "mc",
+   "q": "<p>Which of these can be the <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) of a random variable?</p>\n",
+   "level": 2,
+   "solution": "<p>A <abbr title=\"cumulative distribution function\">CDF</abbr> never decreases, goes from 0 to 1, and is right-continuous (filled dot on top). The staircase means a <strong>discrete</strong> variable.</p>\n",
+   "choices": [
+    "A smooth curve that rises from 0 and levels off at 0.8",
+    "A staircase rising from 0 to 1, with the filled dot at the upper step of each jump",
+    "A curve that rises to 1 and then dips back to 0.9",
+    "A staircase rising from 0 to 1, with the filled dot at the lower step of each jump"
+   ],
+   "answer": 1,
+   "qText": "Which of these can be the CDF of a random variable?"
+  },
+  {
+   "id": "st-ex1:ex1-dice-var",
+   "type": "num",
+   "q": "<p><span class=\"tex\">\\text{Var}</span> of one fair die roll is <span class=\"tex\">\\frac{35}{12}</span>. What is <span class=\"tex\">\\text{Var}</span> of the <strong>sum</strong> of two independent dice?</p>\n",
+   "level": 2,
+   "solution": "<p>Independent variances add: <span class=\"tex\">2 \\cdot \\frac{35}{12} = \\frac{35}{6}</span>. (Not <span class=\"tex\">4 \\cdot \\frac{35}{12}</span>: that would be <span class=\"tex\">\\text{Var}(2X)</span>, one die doubled.)</p>\n",
+   "answer": "35/6",
+   "value": 5.8333333,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "35/6",
+   "qText": "\\text{Var} of one fair die roll is \\frac{35}{12} . What is \\text{Var} of the sum of two independent dice?"
+  }
+ ],
+ "text": "Exam 1 covers everything through Week 4 : counting, probability rules, conditional probability and Bayes, discrete random variables, and continuous random variables, including uniform, exponential and normal. Expect 7–8 questions , harder than the module practice problems but easier than the homework. There's a mix of straightforward calculations and \"explain why\" questions. There's no calculator . Whenever arithmetic gets ugly, stop and leave the expression , like \\binom{10}{3}(0.2)^3(0.8)^7 . Most of the points are in setting the problem up correctly. What to do with the time left, in the order the instructor recommends: Redo old homework and the module practice problems. Do MIT 18.05's practice exam 1 problems 10, 13, 22, 25, 26, 31, 42, 52 . If you want more, try 1–35, 41–45, 52, 53 and 55. Work through last year's Exam 1, timed. Video solutions are on Canvas. The Practice tab here is a mock exam in the same style, with new numbers and contexts. Do it closed-book, with only your note sheet. Logistics Exam 1 When Thursday Oct 22, 2:30–4:20 (110 minutes). Moved from Wednesday Oct 21 Where The 10/12 announcement says B201 ; the Exam 1 Information page says B204 . Check before you go Covers Weeks 1–4, including Week 4 Allowed One sheet of notes, one side, handwritten , 8.5 × 11 in. No calculator, no electronics Format About 7–8 questions. Answers left unsimplified unless the question says to simplify Links (Canvas needs you signed in): Exam 1 information page , which has last year's exam and the video solutions MIT 18.05 practice exam 1 problems and their solutions MIT's geometric is not this course's geometric The 18.05 practice problems define the geometric distribution as the number of failures before the first success, with mean \\frac{1-p}{p} . This course counts trials up to and including the first success: P(X=k) = (1-p)^{k-1}p , mean \\frac1p . Last year's exam used the trials version, with (0.8)^4(0.2) for \"first success on photo 5.\" When an MIT solution looks one off, this is why. What last year's exam asked Last year's Exam 1 had 8 questions, one per idea. Here they are by type, with where each one lives on this site: # Type of question Where 1 Yes/no with a reason: disjoint vs independent; a subset vs independent Week 2 2 Counting: any number of toppings ( 2^n ), choose exactly k , ordered k Week 1 3 Diagnostic test: sensitivity, specificity and a rare condition. P(\\text{alert}) , then P(\\text{real} \\mid \\text{alert}) Week 2 4 The PMF of a two-stage experiment (a coin decides which die you roll) Weeks 2–3 5 E[X] and \\text{Var}(X) from a PMF table Week 3 6 A density with an unknown constant: find it, find the CDF, find an interval probability Week 4 7 Geometric vs binomial: \"first success on trial 5\" vs \"exactly 3 of 10,\" and explain the difference Week 3 8 Bayes with a symbol : answer in terms of p Week 2 Last year's exam had no normal, uniform or exponential question . This year's Week 4 covered all three, plus a normal approximation to a binomial in the homework, so be ready for at least one. Two-stage experiments (question type 4) When the first step decides how the second step works, use the law of total probability for every value of X : P(X = x) = P(\\text{stage A})\\,P(X = x \\mid A) + P(\\text{stage B})\\,P(X = x \\mid B) List every value X can take from either branch, fill in the table, and check that it adds to 1 . Worked example Die decides the coins Roll a fair 4-sided die. On a 1 or 2, flip one fair coin; on a 3 or 4, flip two. X is the number of heads. Find the PMF of X . Show solution Each branch has probability \\frac12 . P(X=0) = \\frac12\\cdot\\frac12 + \\frac12\\cdot\\frac14 = \\frac38 P(X=1) = \\frac12\\cdot\\frac12 + \\frac12\\cdot\\frac12 = \\frac12 P(X=2) = \\frac12\\cdot 0 + \\frac12\\cdot\\frac14 = \\frac18 Check: \\frac38 + \\frac48 + \\frac18 = 1 . Then E[X] = 0 + \\frac12 + \\frac28 = \\frac34 . Leaving answers unsimplified Write the setup first: define X , name its distribution and parameters, then write the expression. That's where the partial credit is. Situation Leave it as Binomial, exactly 3 of 10 with p = 0.2 \\binom{10}{3}(0.2)^3(0.8)^7 Geometric, first success on trial 5 (0.8)^4(0.2) Poisson( \\lambda=3 ), exactly 2 e^{-3}\\frac{3^2}{2!} Exponential tail, rate \\lambda , past t e^{-\\lambda t} , e.g. e^{-1.2} Normal 1 - \\Phi(2) , or \\Phi(-0.83) . Use 68–95–99.7 when z is 1, 2 or 3 Bayes \\dfrac{(0.02)(0.9)}{(0.02)(0.9) + (0.98)(0.05)} Counting 2^6 , \\binom63 , 6\\cdot5\\cdot4 Variance from a table \\sum x^2 p(x) - \\big(\\sum x\\,p(x)\\big)^2 with the numbers plugged in If a question says \"actually simplify this one,\" as last year's E[X] question did, the arithmetic is meant to be easy. Reading a CDF graph This was on the Week 4 homework. A function can be a CDF only if it: Never decreases Goes to 0 on the far left and 1 on the far right , and stays within [0,1] Is right-continuous : at a jump, the filled dot is on the upper step Jumps mean a discrete variable, with the jump height equal to P(X = x) . A smooth climb means continuous . A curve that levels off below 1, or ever goes down, is not a CDF. Normal approximation to the binomial Also from the Week 4 homework. When n is large, Binomial( n, p ) is approximately normal with \\mu = np and \\sigma = \\sqrt{np(1-p)} . Because the binomial is whole numbers only, add half a unit at each end (the continuity correction ): P(a \\le X \\le b) \\approx \\Phi\\!\\left(\\frac{b + 0.5 - np}{\\sigma}\\right) - \\Phi\\!\\left(\\frac{a - 0.5 - np}{\\sigma}\\right) The full treatment is in Week 6 .",
+ "sheetText": "Your sheet is one handwritten side. Spend it on what you'd look up, not on what you already know cold. Counting: n^k (ordered, repeats allowed) · \\frac{n!}{(n-k)!} (ordered, no repeats) · \\binom nk (unordered) · subsets 2^n . Inclusion–exclusion for 3 sets. De Morgan: (A\\cup B)^c = A^c\\cap B^c . Rules: P(A\\cup B) = P(A)+P(B)-P(A\\cap B) · P(A\\mid B) = \\frac{P(A\\cap B)}{P(B)} · independent ⇔ P(A\\cap B) = P(A)P(B) · disjoint with positive probabilities ⇒ not independent · B\\subset A ⇒ not independent unless P(A)=1 or P(B)=0 · \"at least one\" = 1 - P(\\text{none}) . Bayes: P(H\\mid +) = \\frac{P(+\\mid H)P(H)}{P(+\\mid H)P(H) + P(+\\mid H^c)P(H^c)} · sensitivity P(+\\mid D) · specificity P(-\\mid D^c) · false-positive rate = 1 − specificity. Random variables: E[X] = \\sum x p(x) or \\int x f · \\text{Var} = E[X^2] - \\mu^2 · E[aX+b] = aE[X]+b · \\text{Var}(aX+b) = a^2\\text{Var}(X) · independent: \\text{Var}(X\\pm Y) = \\text{Var}X + \\text{Var}Y . PMF / PDF mean var Binomial( n,p ) \\binom nk p^k q^{n-k} np npq Geometric( p ), trials q^{k-1}p \\frac1p \\frac{q}{p^2} Poisson( \\lambda ) e^{-\\lambda}\\frac{\\lambda^k}{k!} \\lambda \\lambda Uniform( a,b ) \\frac1{b-a} \\frac{a+b}2 \\frac{(b-a)^2}{12} Exponential( \\lambda ) \\lambda e^{-\\lambda x} , tail e^{-\\lambda t} \\frac1\\lambda \\frac1{\\lambda^2} Normal Z = \\frac{X-\\mu}\\sigma \\mu \\sigma^2 Continuous: \\int f = 1 (find constants this way) · F(x) = \\int_{-\\infty}^x f · P(X=a) = 0 . CDF graph: never decreases, 0 → 1, filled dot on top. Normal: \\Phi(-z) = 1-\\Phi(z) · 68–95–99.7 · \\Phi(1)=.8413 , \\Phi(1.645)=.95 , \\Phi(1.96)=.975 , \\Phi(2)=.9772 · binomial ≈ N(np, npq) with ±0.5.",
+ "course": "st"
+}

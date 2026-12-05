@@ -1,0 +1,666 @@
+{
+ "id": "st-w10",
+ "week": 10,
+ "mark": "W10",
+ "title": "Markov chains & Monte Carlo",
+ "subtitle": "Back to probability: processes whose next step depends only on where they are now. Transition diagrams and recurrences, transition matrices and their powers, stationary and limiting distributions, then simulation: long-run proportions, PageRank and the Metropolis algorithm",
+ "dates": "Weeks of 11/23 and 11/30 · Homework 10 initial post due Sun 12/6, comments Tue 12/8 · Final Thu 12/10",
+ "book": "LibreTexts, Introductory Probability (Grinstead and Snell) 11.1 and 11.3 (ergodic chains), read lightly: the book uses more linear algebra than the course; no reading for lesson 10.3",
+ "exams": [
+  "Final (Thu 12/10)"
+ ],
+ "status": "Teaching version, rewritten 12/3 from lessons 10.1–10.3 (last updated 11/30), the 10.2 and 10.3 Python activities and Homework 10 (not yet due, so the homework table points to methods only)",
+ "sheet": "<p><strong>Markov property:</strong> <span class=\"tex\">P(X_{n+1} \\mid X_n, \\ldots, X_0) = P(X_{n+1} \\mid X_n)</span>. Not independence. More memory → redefine the state as the last <span class=\"tex\">k</span> days (<span class=\"tex\">2^k</span> states; from <span class=\"tex\">(x, y)</span> you can only go to <span class=\"tex\">(y, z)</span>).</p>\n<p><strong>Diagram:</strong> arrows out of each state sum to 1. <strong>Tree / total probability:</strong> <span class=\"tex\">P(S_{n+1}) = P(S_n)\\,a + (1 - P(S_n))\\,b</span>. Weather (0.8, 0.6): <span class=\"tex\">p_{n+1} = 0.2p_n + 0.6</span>; from sunny 1, .8, .76, .752 → 0.75. Fixed point: solve <span class=\"tex\">p = 0.2p + 0.6</span>.</p>\n<p><strong>Matrix <span class=\"tex\">A</span>:</strong> <span class=\"tex\">A_{ij} = P(i \\to j)</span>; rows = from, each row sums to 1. Row vector <span class=\"tex\">v_{n+1} = v_n A</span>, <span class=\"tex\">v_n = v_0A^n</span>; <span class=\"tex\">(A^n)_{ij}</span> = <span class=\"tex\">n</span>-step probability. Weather <span class=\"tex\">A^2 = \\begin{pmatrix}.76 &amp; .24\\\\ .72 &amp; .28\\end{pmatrix}</span>. Server <span class=\"tex\">\\begin{pmatrix}.9 &amp; .1\\\\ .4 &amp; .6\\end{pmatrix}^2 = \\begin{pmatrix}.85 &amp; .15\\\\ .60 &amp; .40\\end{pmatrix}</span>.</p>\n<p><strong>Stationary:</strong> <span class=\"tex\">\\pi A = \\pi</span>, <span class=\"tex\">\\sum\\pi_i = 1</span> (one equation is redundant). Two states, leave rates <span class=\"tex\">a, b</span>: <span class=\"tex\">\\pi = (\\frac{b}{a+b}, \\frac{a}{a+b})</span>. Weather (.75, .25); server (.8, .2); I/P/O <span class=\"tex\">(\\frac29, \\frac59, \\frac29)</span>.</p>\n<p><strong>Limiting:</strong> <span class=\"tex\">v_0A^n \\to \\pi</span> for every <span class=\"tex\">v_0</span>; rows of <span class=\"tex\">A^n \\to \\pi</span>. Limiting ⇒ stationary, not conversely. <span class=\"tex\">B = \\begin{pmatrix}0&amp;1\\\\1&amp;0\\end{pmatrix}</span>: stationary (.5, .5), no limit (periodic). <span class=\"tex\">C = I</span>: every vector stationary. Some <span class=\"tex\">A^k</span> all positive ⇒ limit exists.</p>\n<p><strong>Python:</strong> <code>np.linalg.matrix_power(A, n)</code>, <code>v0 @ A</code>; <code>A**2</code> is entrywise (wrong).</p>\n<p><strong>Simulation:</strong> final states of many runs ≈ <span class=\"tex\">v_n</span>; one long run&#39;s share of time ≈ stationary π (alternating chain: 100% / 0% / 50%). Burn-in = drop early steps.</p>\n<p><strong>PageRank:</strong> stationary probability of a random surfer. Lesson&#39;s 4 pages: (4, 2, 4, 1)/11.</p>\n<p><strong>Metropolis:</strong> propose <span class=\"tex\">y</span> (symmetric); accept with <span class=\"tex\">\\min(1, \\pi(y)/\\pi(x))</span>; reject → record <span class=\"tex\">x</span> again. Constant cancels. <span class=\"tex\">e^{-x^4}</span>: 1 → 0.5 accept 1; 0.5 → 1 accept <span class=\"tex\">e^{-0.9375} \\approx 0.39</span>. Samples correlated; slow mixing.</p>\n<p><strong>Monte Carlo error</strong> <span class=\"tex\">\\propto 1/\\sqrt N</span>: 10× accuracy = 100× runs.</p>\n",
+ "overview": "<p>Weeks 6–9 were <strong>statistics</strong>: given a sample, what can we say about the population? Lesson 10.1 points out that this last week goes <strong>back to probability</strong>: assuming the model is right, what will we see happen?</p>\n<p>The model is a <strong>Markov chain</strong>: a system that moves randomly between <strong>states</strong> (sunny or rainy, a server up or down, which web page you&#39;re on), where the next state depends <strong>only on the current one</strong>. Unlike almost everything since Week 3, the steps are <strong>not independent</strong>: tomorrow depends on today. But they depend on <em>only</em> today, which keeps the math manageable.</p>\n<ul>\n<li><strong>Lesson 10.1:</strong> the Markov property, transition diagrams, and computing a few steps ahead with trees, the law of total probability, or a recurrence.</li>\n<li><strong>Lesson 10.2:</strong> a <strong>transition matrix</strong> does all of that at once. Its powers give <span class=\"tex\">n</span>-step probabilities, and many chains settle into a <strong>stationary distribution</strong> no matter where they start.</li>\n<li><strong>Lesson 10.3:</strong> <strong>Monte Carlo</strong> simulation of chains: the long-run share of time in each state, Google&#39;s PageRank, and <strong>Markov chain Monte Carlo</strong>, which builds a chain on purpose so that its long run samples a distribution you can&#39;t compute directly, like Week 9&#39;s posteriors.</li>\n</ul>\n<p>On the final (emphasis on Weeks 8–10, no calculator), expect small chains: 2×2 or 3×3 matrices, a stationary distribution by hand, a Metropolis acceptance probability left as <span class=\"tex\">e^{\\ldots}</span>. You don&#39;t need to memorize Python formatting.</p>\n",
+ "pitfalls": "<ul>\n<li>Columns summing to 1 instead of rows. Rows are &quot;from&quot; and must each sum to 1.</li>\n<li>Multiplying <span class=\"tex\">A v</span> with a column vector instead of <span class=\"tex\">v A</span> with a row vector; or reading <span class=\"tex\">(A^n)_{ij}</span> as &quot;from <span class=\"tex\">j</span> to <span class=\"tex\">i</span>.&quot;</li>\n<li>Writing <code>A**2</code> in NumPy. It squares each entry; use <code>np.linalg.matrix_power(A, 2)</code> or <code>A @ A</code>.</li>\n<li>Answering &quot;probability day 3 is sunny&quot; with <span class=\"tex\">0.8^3</span>, the probability that days 1–3 are <strong>all</strong> sunny.</li>\n<li>Thinking the Markov property means independence. The next state depends on the current one, just not on earlier ones.</li>\n<li>Forgetting <span class=\"tex\">\\sum \\pi_i = 1</span> when solving for the stationary distribution; the other equations only fix the ratios.</li>\n<li>Thinking &quot;stationary&quot; means the chain stops moving. The probabilities stay put; the chain keeps switching.</li>\n<li>Assuming every stationary distribution is a limiting one. <span class=\"tex\">B</span> cycles forever; <span class=\"tex\">C</span> never forgets its start.</li>\n<li>Estimating the stationary distribution from many runs&#39; <strong>final</strong> states when the chain is periodic. Use one long run&#39;s share of time.</li>\n<li>In Metropolis: forgetting to record the current state again after a rejection, or always rejecting downhill moves.</li>\n<li>Treating <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> (Markov chain Monte Carlo) draws as independent samples. They&#39;re correlated, so you need many more of them than independent draws.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Week 2:</strong> every step is the law of total probability; every arrow is a conditional probability. Matrix multiplication is that sum, organized.</li>\n<li><strong>Week 3:</strong> the first time the course models dependent steps; the &quot;memoryless&quot; geometric distribution is a special case (the number of steps until a chain first leaves a state is geometric).</li>\n<li><strong>Week 6:</strong> a simulated chain&#39;s share of time in each state converges by a law of large numbers, and simulation error shrinks like <span class=\"tex\">1/\\sqrt N</span>.</li>\n<li><strong>Week 7:</strong> the bootstrap was a Monte Carlo method; so is every simulation in this course.</li>\n<li><strong>Week 9:</strong> <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> (Markov chain Monte Carlo) samples a posterior known only as prior × likelihood, because the normalizing constant cancels in the Metropolis ratio.</li>\n<li><strong>Distributed Systems:</strong> availability models are Markov chains (up ↔ down, exactly lesson 10.2&#39;s server: long-run availability 80%). Gossip spreading, random walks through peer-to-peer overlays and request queues are Markov processes too.</li>\n<li><strong>Computer science:</strong> PageRank ranked the early web; <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> powers Bayesian machine learning; Markov models generate text and model user clicks.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-what-a-markov-chain-is-lesson-10-1",
+   "l": 2,
+   "h": "What a Markov chain is (lesson 10.1)",
+   "t": "What a Markov chain is (lesson 10.1)"
+  },
+  {
+   "id": "t-the-problem",
+   "l": 3,
+   "h": "The problem",
+   "t": "The problem"
+  },
+  {
+   "id": "t-the-markov-property",
+   "l": 3,
+   "h": "The Markov property",
+   "t": "The Markov property"
+  },
+  {
+   "id": "t-transition-diagrams",
+   "l": 3,
+   "h": "Transition diagrams",
+   "t": "Transition diagrams"
+  },
+  {
+   "id": "t-several-steps-ahead-trees-and-the-law-of-total-probability",
+   "l": 3,
+   "h": "Several steps ahead: trees and the law of total probability",
+   "t": "Several steps ahead: trees and the law of total probability"
+  },
+  {
+   "id": "t-the-recurrence",
+   "l": 3,
+   "h": "The recurrence",
+   "t": "The recurrence"
+  },
+  {
+   "id": "t-when-the-future-depends-on-more-than-today-redefine-the-state",
+   "l": 3,
+   "h": "When the future depends on more than today: redefine the state",
+   "t": "When the future depends on more than today: redefine the state"
+  },
+  {
+   "id": "t-transition-matrices-lesson-10-2",
+   "l": 2,
+   "h": "Transition matrices (lesson 10.2)",
+   "t": "Transition matrices (lesson 10.2)"
+  },
+  {
+   "id": "t-the-problem",
+   "l": 3,
+   "h": "The problem",
+   "t": "The problem"
+  },
+  {
+   "id": "t-the-matrix",
+   "l": 3,
+   "h": "The matrix",
+   "t": "The matrix"
+  },
+  {
+   "id": "t-probability-vectors-and-one-step",
+   "l": 3,
+   "h": "Probability vectors and one step",
+   "t": "Probability vectors and one step"
+  },
+  {
+   "id": "t-many-steps-powers-of-a",
+   "l": 3,
+   "h": "Many steps: powers of A",
+   "t": "Many steps: powers of A"
+  },
+  {
+   "id": "t-stationary-distributions",
+   "l": 3,
+   "h": "Stationary distributions",
+   "t": "Stationary distributions"
+  },
+  {
+   "id": "t-limiting-distributions",
+   "l": 3,
+   "h": "Limiting distributions",
+   "t": "Limiting distributions"
+  },
+  {
+   "id": "t-monte-carlo-methods-lesson-10-3",
+   "l": 2,
+   "h": "Monte Carlo methods (lesson 10.3)",
+   "t": "Monte Carlo methods (lesson 10.3)"
+  },
+  {
+   "id": "t-monte-carlo-in-one-line",
+   "l": 3,
+   "h": "Monte Carlo in one line",
+   "t": "Monte Carlo in one line"
+  },
+  {
+   "id": "t-simulating-a-markov-chain",
+   "l": 3,
+   "h": "Simulating a Markov chain",
+   "t": "Simulating a Markov chain"
+  },
+  {
+   "id": "t-two-different-questions-where-at-step-n-versus-how-much-time-in-each-state",
+   "l": 3,
+   "h": "Two different questions: &quot;where at step n?&quot; versus &quot;how much time in each state?&quot;",
+   "t": "Two different questions: \"where at step n?\" versus \"how much time in each state?\""
+  },
+  {
+   "id": "t-pagerank",
+   "l": 3,
+   "h": "PageRank",
+   "t": "PageRank"
+  },
+  {
+   "id": "t-markov-chain-monte-carlo-mcmc",
+   "l": 3,
+   "h": "Markov chain Monte Carlo (MCMC)",
+   "t": "Markov chain Monte Carlo (MCMC)"
+  },
+  {
+   "id": "t-the-metropolis-algorithm",
+   "l": 3,
+   "h": "The Metropolis algorithm",
+   "t": "The Metropolis algorithm"
+  },
+  {
+   "id": "t-the-final-and-this-week",
+   "l": 2,
+   "h": "The final and this week",
+   "t": "The final and this week"
+  },
+  {
+   "id": "t-homework-10-at-a-glance",
+   "l": 2,
+   "h": "Homework 10 at a glance",
+   "t": "Homework 10 at a glance"
+  }
+ ],
+ "body": "<aside class=\"call call-key\"><div class=\"call-label\">Before you start: what this week builds on</div><ul>\n<li><strong><a href=\"#st.sec.st-w2.notes\" data-focus=\"t-law-of-total-probability-and-trees\">Week 2, the law of total probability and trees</a>:</strong> &quot;probability it rains on day 2&quot; is a sum over what happened on day 1. That&#39;s the whole of lesson 10.1.</li>\n<li><strong><a href=\"#st.sec.st-w2.notes\" data-focus=\"t-conditional-probability\">Week 2, conditional probability</a>:</strong> every arrow in a transition diagram is <span class=\"tex\">P(\\text{next state} \\mid \\text{current state})</span>.</li>\n<li><strong><a href=\"#st.sec.st-w2.notes\" data-focus=\"t-independence\">Week 2, independence</a>:</strong> a Markov chain is the first model in the course where consecutive outcomes are dependent on purpose.</li>\n<li><strong>Week 1, the multiplication principle:</strong> a state that remembers the last 3 sunny-or-rainy days has <span class=\"tex\">2^3 = 8</span> possibilities.</li>\n<li><strong><a href=\"#st.sec.st-w6.notes\" data-focus=\"t-the-law-of-large-numbers\">Week 6, the law of large numbers</a>:</strong> the long-run fraction of time a simulated chain spends in a state settles down, which is why simulation works.</li>\n<li><strong><a href=\"#st.sec.st-w9.notes\">Week 9</a>, the unnormalized posterior:</strong> prior × likelihood is known; the integral that normalizes it may not be. The Metropolis algorithm never needs it.</li>\n<li><strong>Matrix multiplication</strong> (not a prerequisite; explained below): row times column.</li>\n</ul>\n<p><strong>This is the last week of new material.</strong> It ties back to Week 9 (<abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> (Markov chain Monte Carlo)) and to Distributed Systems (gossip, random walks, availability models).</p>\n</aside>\n<h2 id=\"t-what-a-markov-chain-is-lesson-10-1\">What a Markov chain is (lesson 10.1)</h2>\n<h3 id=\"t-the-problem\">The problem</h3>\n<p>Lesson 10.1&#39;s weather model: if today is <strong>sunny</strong>, tomorrow is sunny with probability 0.8. If today is <strong>rainy</strong>, tomorrow is rainy with probability 0.4. Day 0 is sunny. What&#39;s the chance day 3 is sunny?</p>\n<p>It&#39;s tempting to say <span class=\"tex\">0.8^3</span>, but that&#39;s the probability that days 1, 2 <strong>and</strong> 3 are all sunny. Day 3 can also be sunny after some rain in between. You need a way to keep track of every path.</p>\n<h3 id=\"t-the-markov-property\">The Markov property</h3>\n<p>A <strong>stochastic process</strong> is a sequence of random variables <span class=\"tex\">X_0, X_1, X_2, \\ldots</span>, one per time step, describing a system as it evolves. It&#39;s a <strong>Markov chain</strong> if</p>\n<div class=\"tex-d\">P(X_{n+1} = j \\mid X_n = i,\\ X_{n-1},\\ \\ldots,\\ X_0) = P(X_{n+1} = j \\mid X_n = i)</div>\n<p>The future depends on the past <strong>only through the present</strong>. Once you know today&#39;s state, yesterday&#39;s adds nothing.</p>\n<p>Two things the Markov property is <strong>not</strong>:</p>\n<ul>\n<li><strong>It&#39;s not independence.</strong> Tomorrow&#39;s weather does depend on today&#39;s (0.8 versus 0.6 for sun). It just doesn&#39;t <em>additionally</em> depend on yesterday&#39;s.</li>\n<li><strong>It&#39;s not always realistic.</strong> Lesson 10.1&#39;s example: the chance a patient recovers tomorrow probably depends on how long they&#39;ve been sick, not just on whether they&#39;re sick today.</li>\n</ul>\n<h3 id=\"t-transition-diagrams\">Transition diagrams</h3>\n<p>Draw each state as a circle and each possible move as an arrow labeled with its probability:</p>\n<figure class=\"fig\" style=\"margin:22px 0\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Two circles, Sunny and Rainy. Sunny has a loop back to itself labeled 0.8 and an arrow to Rainy labeled 0.2. Rainy has a loop back to itself labeled 0.4 and an arrow to Sunny labeled 0.6.\" style=\"width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit\"><defs><marker id=\"w10-ah\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 Z\" style=\"fill:var(--body)\"/></marker></defs> <path d=\"M168,92 C100,8 220,-2 194,82\" style=\"stroke:var(--body);stroke-width:1.6;marker-end:url(#w10-ah)\"/> <path d=\"M432,92 C500,8 380,-2 406,82\" style=\"stroke:var(--body);stroke-width:1.6;marker-end:url(#w10-ah)\"/> <path d=\"M224,106 Q300,66 372,104\" style=\"stroke:var(--body);stroke-width:1.6;marker-end:url(#w10-ah)\"/> <path d=\"M376,130 Q300,170 228,132\" style=\"stroke:var(--body);stroke-width:1.6;marker-end:url(#w10-ah)\"/> <circle cx=\"190\" cy=\"118\" r=\"34\" style=\"fill:var(--surface);stroke:var(--st);stroke-width:2\"/><text x=\"190\" y=\"123\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:16px;font-weight:700\">S</text><text x=\"190\" y=\"174\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">Sunny</text><circle cx=\"410\" cy=\"118\" r=\"34\" style=\"fill:var(--surface);stroke:var(--st);stroke-width:2\"/><text x=\"410\" y=\"123\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:16px;font-weight:700\">R</text><text x=\"410\" y=\"174\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">Rainy</text> <text x=\"128\" y=\"40\" style=\"fill:var(--body);font-size:13px\">0.8</text> <text x=\"456\" y=\"40\" style=\"fill:var(--body);font-size:13px\">0.4</text> <text x=\"300\" y=\"72\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:13px\">0.2</text> <text x=\"300\" y=\"176\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:13px\">0.6</text> <text x=\"584\" y=\"206\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">the arrows out of each state sum to 1</text></svg><figcaption style=\"font-size:13px;color:var(--muted);margin-top:6px\">Lesson 10.1's weather chain. Each arrow is a conditional probability \"tomorrow given today\", so the arrows leaving a state add to 1 (0.8 + 0.2 and 0.6 + 0.4). The arrows into a state don't have to.</figcaption></figure>\n\n<p>The probabilities on the arrows <strong>leaving</strong> each state add to 1, because from any state the chain has to go somewhere (staying put is the loop). Sunny → rainy is <span class=\"tex\">1 - 0.8 = 0.2</span>, and rainy → sunny is <span class=\"tex\">1 - 0.4 = 0.6</span>.</p>\n<h3 id=\"t-several-steps-ahead-trees-and-the-law-of-total-probability\">Several steps ahead: trees and the law of total probability</h3>\n<p>To find <span class=\"tex\">P(\\text{day 2 rainy})</span> starting from sunny, condition on day 1:</p>\n<div class=\"tex-d\">P(R_2) = P(S_1)\\,P(R_2 \\mid S_1) + P(R_1)\\,P(R_2 \\mid R_1) = 0.8(0.2) + 0.2(0.4) = 0.16 + 0.08 = 0.24</div>\n<p>So <span class=\"tex\">P(S_2) = 0.76</span>. One more step:</p>\n<div class=\"tex-d\">P(S_3) = P(S_2)(0.8) + P(R_2)(0.6) = 0.76(0.8) + 0.24(0.6) = 0.608 + 0.144 = 0.752</div>\n<h3 id=\"t-the-recurrence\">The recurrence</h3>\n<p>Write <span class=\"tex\">p_n = P(\\text{day } n \\text{ is sunny})</span>. The step above works for every <span class=\"tex\">n</span>:</p>\n<div class=\"tex-d\">p_{n+1} = 0.8\\,p_n + 0.6\\,(1 - p_n) = 0.2\\,p_n + 0.6</div>\n<p>Each day: the sunny share stays sunny with probability 0.8, and the rainy share <span class=\"tex\">1 - p_n</span> turns sunny with probability 0.6. Starting from <span class=\"tex\">p_0 = 1</span>: <span class=\"tex\">p_1 = 0.8</span>, <span class=\"tex\">p_2 = 0.76</span>, <span class=\"tex\">p_3 = 0.752</span>, <span class=\"tex\">p_4 = 0.7504</span>, …</p>\n<p>Where does it settle? A value that the recurrence doesn&#39;t change solves <span class=\"tex\">p = 0.2p + 0.6</span>, so <span class=\"tex\">p = 0.75</span>. In the long run, <strong>75% of days are sunny</strong>, whatever day 0 was. That&#39;s lesson 10.2&#39;s stationary distribution, found here without a matrix.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Lesson 10.1: weather, days 2 and 3</span></div><div class=\"ex-q\"><p>Day 0 is sunny. (a) <span class=\"tex\">P(\\text{day 2 rainy})</span>? (b) <span class=\"tex\">P(\\text{day 3 sunny})</span>? (c) Why isn&#39;t (b) equal to <span class=\"tex\">0.8^3</span>?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>(a) <span class=\"tex\">1 - 0.76 = 0.24</span>. (b) <span class=\"tex\">0.8(0.76) + 0.6(0.24) = 0.752</span>. (c) <span class=\"tex\">0.8^3 = 0.512</span> is the probability that <strong>all three</strong> days are sunny; day 3 can also be sunny after a rainy day 1 or 2.</p>\n<p><strong>About the posted solution:</strong> the numbers are right, but the first answer line is blank, so each answer sits one bullet above its question: &quot;1 − 0.76 = 0.24&quot; answers part (a), &quot;0.752&quot; answers (b), and the <span class=\"tex\">0.8^3</span> remark answers (c).</p>\n</div></details></div>\n<div class=\"example check\"><div class=\"ex-head\"><span class=\"ex-label\">Check yourself</span><span class=\"ex-title\">Lesson 10.1: the programming student</span></div><div class=\"ex-q\"><p>After a day solving the problem (S), the student succeeds again with probability 0.9; after a day not solving it (N), they succeed with probability 0.5. (a) The four arrows? (b) Succeeds today: probability of success two days from now? (c) A recurrence for <span class=\"tex\">p_n = P(\\text{success on day } n)</span>? (d) The long-run success rate?</p>\n</div><details class=\"ex-a\"><summary>Show answer</summary><div class=\"ex-a-body\"><p>(a) S → S 0.9, S → N 0.1, N → S 0.5, N → N 0.5. (b) <span class=\"tex\">0.9(0.9) + 0.1(0.5) = 0.86</span>. (c) <span class=\"tex\">p_{n+1} = 0.9p_n + 0.5(1 - p_n) = 0.4p_n + 0.5</span>. (d) <span class=\"tex\">p = 0.4p + 0.5</span> gives <span class=\"tex\">p = 5/6</span>. Parts (a)–(c) match the posted solution; (d) is extra.</p>\n</div></details></div>\n<h3 id=\"t-when-the-future-depends-on-more-than-today-redefine-the-state\">When the future depends on more than today: redefine the state</h3>\n<p>Lesson 10.1&#39;s question: is a weather model that uses the last <strong>two</strong> days a Markov chain? With states &quot;sunny&quot; and &quot;rainy&quot;, <strong>no</strong>: knowing today isn&#39;t enough. But you can make it one by <strong>changing what a state is</strong>: let the state be the pair (yesterday, today). Then the next state depends only on the current pair, and the Markov property holds again. The lesson&#39;s second video does this.</p>\n<p>Two consequences worth knowing:</p>\n<ul>\n<li><strong>Counting states:</strong> with <span class=\"tex\">k</span> days of memory and 2 kinds of weather, there are <span class=\"tex\">2^k</span> states. Three days gives 8: SSS, SSR, SRS, SRR, RSS, RSR, RRS, RRR.</li>\n<li><strong>Many impossible moves:</strong> from (yesterday, today) <span class=\"tex\">= (x, y)</span>, the next state must be <span class=\"tex\">(y, z)</span>: tomorrow&#39;s &quot;yesterday&quot; is today&#39;s &quot;today.&quot; So each state can only move to the two states that start with its last letter, and every other entry in that row of the transition matrix is 0.</li>\n</ul>\n<p>Homework 10&#39;s second problem is built on this idea.</p>\n<h2 id=\"t-transition-matrices-lesson-10-2\">Transition matrices (lesson 10.2)</h2>\n<h3 id=\"t-the-problem\">The problem</h3>\n<p>Trees grow exponentially with the number of steps; with 3 states and 10 steps there are <span class=\"tex\">3^{10}</span> paths. A <strong>transition matrix</strong> keeps all the probabilities in one table, and matrix multiplication does the bookkeeping.</p>\n<h3 id=\"t-the-matrix\">The matrix</h3>\n<p>The instructor calls it <span class=\"tex\">A</span>. Entry <span class=\"tex\">A_{ij}</span> is the probability of moving <strong>from</strong> state <span class=\"tex\">i</span> <strong>to</strong> state <span class=\"tex\">j</span>:</p>\n<ul>\n<li><strong>Rows are &quot;from,&quot; columns are &quot;to.&quot;</strong></li>\n<li><strong>Every row sums to 1.</strong> (Columns don&#39;t have to.)</li>\n</ul>\n<p>For the weather chain with states in the order (Sunny, Rainy):</p>\n<div class=\"tex-d\">A = \\begin{pmatrix} 0.8 &amp; 0.2 \\\\ 0.6 &amp; 0.4 \\end{pmatrix}</div>\n<h3 id=\"t-probability-vectors-and-one-step\">Probability vectors and one step</h3>\n<p>A <strong>probability vector</strong> <span class=\"tex\">v_n</span> is a <strong>row</strong> listing the probabilities of being in each state at step <span class=\"tex\">n</span>. Starting sunny, <span class=\"tex\">v_0 = (1, 0)</span>. One step forward is a vector-times-matrix product:</p>\n<div class=\"tex-d\">v_{n+1} = v_n A</div>\n<p>Each entry is &quot;row vector times a column of <span class=\"tex\">A</span>,&quot; which is exactly the law of total probability: <span class=\"tex\">P(S_{n+1}) = P(S_n)(0.8) + P(R_n)(0.6)</span>. For <span class=\"tex\">v_0 = (0.5, 0.5)</span>: <span class=\"tex\">v_1 = (0.5 \\cdot 0.8 + 0.5 \\cdot 0.6,\\ 0.5 \\cdot 0.2 + 0.5 \\cdot 0.4) = (0.7, 0.3)</span>.</p>\n<h3 id=\"t-many-steps-powers-of-a\">Many steps: powers of A</h3>\n<p>Applying the step <span class=\"tex\">n</span> times:</p>\n<div class=\"tex-d\">v_n = v_0 A^n</div>\n<p>and the entries of <span class=\"tex\">A^n</span> are the <strong><span class=\"tex\">n</span>-step transition probabilities</strong>: <span class=\"tex\">(A^n)_{ij} = P(X_n = j \\mid X_0 = i)</span>.</p>\n<p><strong>Multiplying by hand</strong> (row of the left matrix times column of the right one):</p>\n<div class=\"tex-d\">A^2 = \\begin{pmatrix} 0.8 &amp; 0.2 \\\\ 0.6 &amp; 0.4 \\end{pmatrix}\\begin{pmatrix} 0.8 &amp; 0.2 \\\\ 0.6 &amp; 0.4 \\end{pmatrix} = \\begin{pmatrix} 0.8(0.8) + 0.2(0.6) &amp; 0.8(0.2) + 0.2(0.4) \\\\ 0.6(0.8) + 0.4(0.6) &amp; 0.6(0.2) + 0.4(0.4) \\end{pmatrix} = \\begin{pmatrix} 0.76 &amp; 0.24 \\\\ 0.72 &amp; 0.28 \\end{pmatrix}</div>\n<p>Row 1 says: starting sunny, day 2 is sunny with probability 0.76 and rainy with 0.24, matching the tree. Row 2 is the same question starting rainy. Each row of <span class=\"tex\">A^2</span> still sums to 1.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Lesson 10.2: the server</span></div><div class=\"ex-q\"><p>A server is operational (O) or down (D). If it&#39;s up, it&#39;s still up an hour later with probability 0.9; if it&#39;s down, it&#39;s back up an hour later with probability 0.4. (a) The matrix? (b) <span class=\"tex\">A^2</span> by hand? (c) Down now: probability it&#39;s operational two hours later?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>(a) <span class=\"tex\">A = \\begin{pmatrix} 0.9 &amp; 0.1 \\\\ 0.4 &amp; 0.6 \\end{pmatrix}</span>, states in the order (O, D).\n(b) <span class=\"tex\">A^2 = \\begin{pmatrix} 0.81 + 0.04 &amp; 0.09 + 0.06 \\\\ 0.36 + 0.24 &amp; 0.04 + 0.36 \\end{pmatrix} = \\begin{pmatrix} 0.85 &amp; 0.15 \\\\ 0.60 &amp; 0.40 \\end{pmatrix}</span>.\n(c) Row D, column O of <span class=\"tex\">A^2</span>: <strong>0.60</strong>. Matches the posted solution.</p>\n</div></details></div>\n<aside class=\"call call-conv\"><div class=\"call-label\">Doing it in Python (lesson 10.2)</div><div class=\"codewrap\"><span class=\"code-lang\">python</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-keyword\">import</span> numpy <span class=\"hljs-keyword\">as</span> np\n\nA = np.array([[<span class=\"hljs-number\">0.8</span>, <span class=\"hljs-number\">0.2</span>],\n              [<span class=\"hljs-number\">0.6</span>, <span class=\"hljs-number\">0.4</span>]])\n\nnp.linalg.matrix_power(A, <span class=\"hljs-number\">2</span>)      <span class=\"hljs-comment\"># A squared: the matrix product A @ A</span>\nA**<span class=\"hljs-number\">2</span>                               <span class=\"hljs-comment\"># NOT A squared: squares each entry separately</span>\n\nv0 = np.array([<span class=\"hljs-number\">1</span>, <span class=\"hljs-number\">0</span>])              <span class=\"hljs-comment\"># start sunny</span>\nv0 @ A                             <span class=\"hljs-comment\"># one step: [0.8, 0.2]</span>\nv0 @ np.linalg.matrix_power(A, <span class=\"hljs-number\">10</span>) <span class=\"hljs-comment\"># ten steps</span></code></pre></div>\n<p><code>@</code> is matrix multiplication. The lesson flags <code>A**2</code> as the trap: it gives <span class=\"tex\">\\begin{pmatrix} 0.64 &amp; 0.04 \\\\ 0.36 &amp; 0.16 \\end{pmatrix}</span>, whose rows don&#39;t even sum to 1.</p>\n</aside>\n<h3 id=\"t-stationary-distributions\">Stationary distributions</h3>\n<p>A <strong>stationary distribution</strong> is a probability vector <span class=\"tex\">\\pi</span> that one step doesn&#39;t change:</p>\n<div class=\"tex-d\">\\pi A = \\pi, \\qquad \\textstyle\\sum_i \\pi_i = 1</div>\n<p>If the chain&#39;s distribution is ever <span class=\"tex\">\\pi</span>, it stays <span class=\"tex\">\\pi</span> forever. That doesn&#39;t mean the chain stops moving: individual days still switch between sun and rain. It&#39;s the <strong>probabilities</strong> that hold steady, because the flow into each state balances the flow out.</p>\n<p><strong>Finding it by hand:</strong> write <span class=\"tex\">\\pi A = \\pi</span> as one equation per state, add <span class=\"tex\">\\sum \\pi_i = 1</span>, and solve. The <span class=\"tex\">\\pi A = \\pi</span> equations always have one redundant equation (they only fix the <strong>ratios</strong>); the sum-to-1 equation fixes the scale.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Weather and server, by hand</span></div><div class=\"ex-q\"><p>(a) Weather: solve <span class=\"tex\">\\pi A = \\pi</span> for <span class=\"tex\">A = \\begin{pmatrix} 0.8 &amp; 0.2 \\\\ 0.6 &amp; 0.4 \\end{pmatrix}</span>. (b) Server: <span class=\"tex\">A = \\begin{pmatrix} 0.9 &amp; 0.1 \\\\ 0.4 &amp; 0.6 \\end{pmatrix}</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>(a) With <span class=\"tex\">\\pi = (s, r)</span>, the first column gives <span class=\"tex\">0.8s + 0.6r = s</span>, so <span class=\"tex\">0.6r = 0.2s</span> and <span class=\"tex\">s = 3r</span>. With <span class=\"tex\">s + r = 1</span>: <span class=\"tex\">\\pi = (0.75, 0.25)</span>, the same 0.75 the recurrence found.\n(b) With <span class=\"tex\">\\pi = (o, d)</span>: <span class=\"tex\">0.9o + 0.4d = o</span> gives <span class=\"tex\">0.4d = 0.1o</span>, so <span class=\"tex\">o = 4d</span>; then <span class=\"tex\">\\pi = (0.8, 0.2)</span>. In the long run the server is up 80% of the time. Matches the posted solution.</p>\n</div></details></div>\n<p><strong>Two-state shortcut:</strong> for <span class=\"tex\">A = \\begin{pmatrix} 1-a &amp; a \\\\ b &amp; 1-b \\end{pmatrix}</span> (leave state 1 with probability <span class=\"tex\">a</span>, leave state 2 with probability <span class=\"tex\">b</span>), balancing the flow <span class=\"tex\">\\pi_1 a = \\pi_2 b</span> gives</p>\n<div class=\"tex-d\">\\pi = \\left(\\frac{b}{a+b},\\ \\frac{a}{a+b}\\right)</div>\n<p>Weather: <span class=\"tex\">a = 0.2</span>, <span class=\"tex\">b = 0.6</span>, so <span class=\"tex\">\\pi = (0.6/0.8,\\ 0.2/0.8) = (0.75, 0.25)</span>.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Lesson 10.2: idle, processing, overloaded</span></div><div class=\"ex-q\"><p><span class=\"tex\">A = \\begin{pmatrix} 0.5 &amp; 0.5 &amp; 0 \\\\ 0.2 &amp; 0.6 &amp; 0.2 \\\\ 0 &amp; 0.5 &amp; 0.5 \\end{pmatrix}</span> for states (I, P, O). The lesson estimates the limit with <span class=\"tex\">A^{100}</span> in Python. Find the stationary distribution by hand.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>The zeros mean the system can&#39;t jump straight from idle to overloaded or back in one step.</p>\n<p>With <span class=\"tex\">\\pi = (i, p, o)</span>: column I gives <span class=\"tex\">0.5i + 0.2p = i</span>, so <span class=\"tex\">i = 0.4p</span>. Column O gives <span class=\"tex\">0.2p + 0.5o = o</span>, so <span class=\"tex\">o = 0.4p</span>. Then <span class=\"tex\">0.4p + p + 0.4p = 1</span> gives <span class=\"tex\">p = \\frac59</span>, and <span class=\"tex\">\\pi = \\left(\\frac29, \\frac59, \\frac29\\right) \\approx (0.222, 0.556, 0.222)</span>: the lesson&#39;s <span class=\"tex\">A^{100}</span> rows exactly. Its 5-step value from idle, <span class=\"tex\">v_5 \\approx (0.238, 0.556, 0.207)</span>, is already close.</p>\n</div></details></div>\n<h3 id=\"t-limiting-distributions\">Limiting distributions</h3>\n<p>A <strong>limiting distribution</strong> is where the chain ends up <strong>regardless of where it starts</strong>:</p>\n<div class=\"tex-d\">\\lim_{n \\to \\infty} v_0 A^n = \\pi \\quad \\text{for every starting vector } v_0</div>\n<p>When it exists, every row of <span class=\"tex\">A^n</span> approaches <span class=\"tex\">\\pi</span>, because row <span class=\"tex\">i</span> is &quot;start in state <span class=\"tex\">i</span>.&quot;</p>\n<figure class=\"fig\" style=\"margin:22px 0\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Probability that day n is sunny, for n from 0 to 8. Starting sunny, the values go 1, 0.8, 0.76, 0.752 and level off at 0.75. Starting rainy, they go 0, 0.6, 0.72, 0.744 and also level off at 0.75. A dashed line marks 0.75.\" style=\"width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit\"><line x1=\"46\" y1=\"210\" x2=\"584\" y2=\"210\" style=\"stroke:var(--rule);stroke-width:1\"/> <line x1=\"46\" y1=\"16\" x2=\"46\" y2=\"210\" style=\"stroke:var(--rule);stroke-width:1\"/> <line x1=\"46\" y1=\"64.5\" x2=\"584\" y2=\"64.5\" style=\"stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4\"/> <text x=\"38\" y=\"214.0\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">0</text><text x=\"38\" y=\"165.5\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">0.25</text><text x=\"38\" y=\"117.0\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">0.5</text><text x=\"38\" y=\"68.5\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">0.75</text><text x=\"38\" y=\"20.0\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">1</text><text x=\"60.0\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0</text><text x=\"125.5\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">1</text><text x=\"191.0\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">2</text><text x=\"256.5\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">3</text><text x=\"322.0\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">4</text><text x=\"387.5\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">5</text><text x=\"453.0\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">6</text><text x=\"518.5\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">7</text><text x=\"584.0\" y=\"228\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">8</text><path d=\"M60.0,16.0 L125.5,54.8 L191.0,62.6 L256.5,64.1 L322.0,64.4 L387.5,64.5 L453.0,64.5 L518.5,64.5 L584.0,64.5\" style=\"stroke:var(--st);stroke-width:2\"/><circle cx=\"60.0\" cy=\"16.0\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"125.5\" cy=\"54.8\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"191.0\" cy=\"62.6\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"256.5\" cy=\"64.1\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"322.0\" cy=\"64.4\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"387.5\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"453.0\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"518.5\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><circle cx=\"584.0\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1\"/><path d=\"M60.0,210.0 L125.5,93.6 L191.0,70.3 L256.5,65.7 L322.0,64.7 L387.5,64.5 L453.0,64.5 L518.5,64.5 L584.0,64.5\" style=\"stroke:var(--body);stroke-width:2\"/><circle cx=\"60.0\" cy=\"210.0\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"125.5\" cy=\"93.6\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"191.0\" cy=\"70.3\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"256.5\" cy=\"65.7\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"322.0\" cy=\"64.7\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"387.5\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"453.0\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"518.5\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><circle cx=\"584.0\" cy=\"64.5\" r=\"3.5\" style=\"fill:var(--body);stroke:var(--surface);stroke-width:1\"/><text x=\"125.5\" y=\"45.8\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.8</text><text x=\"191.0\" y=\"53.6\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.76</text><text x=\"256.5\" y=\"55.1\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.752</text><text x=\"125.5\" y=\"112.6\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.6</text><text x=\"191.0\" y=\"89.3\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.72</text><text x=\"256.5\" y=\"84.7\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.744</text> <text x=\"584\" y=\"56.5\" text-anchor=\"end\" style=\"fill:var(--body);font-size:13px\">stationary: 0.75</text> <text x=\"361.3\" y=\"21.8\" style=\"fill:var(--st);font-size:13px\">start sunny, v₀ = (1, 0)</text> <text x=\"361.3\" y=\"128.5\" style=\"fill:var(--body);font-size:13px\">start rainy, v₀ = (0, 1)</text> <text x=\"584\" y=\"248\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">day n</text></svg><figcaption style=\"font-size:13px;color:var(--muted);margin-top:6px\">P(day n is sunny) for the weather chain, from two different starts. The gap to 0.75 shrinks by a factor of 5 every day (0.25, 0.05, 0.01, …), so after a week the start no longer matters. The rows of Aⁿ converge to the same vector (0.75, 0.25), which is what a limiting distribution means.</figcaption></figure>\n\n<p>From lesson 10.2:</p>\n<ul>\n<li><strong>Every limiting distribution is stationary</strong>, but <strong>not every stationary distribution is limiting.</strong></li>\n<li>A stationary distribution is about <strong>one step</strong> (<span class=\"tex\">\\pi A = \\pi</span>). A limiting distribution is about <strong>the long run from anywhere</strong>.</li>\n</ul>\n<p>The lesson&#39;s two small examples show the gap:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th><span class=\"tex\">B = \\begin{pmatrix} 0 &amp; 1 \\\\ 1 &amp; 0 \\end{pmatrix}</span></th>\n<th><span class=\"tex\">C = \\begin{pmatrix} 1 &amp; 0 \\\\ 0 &amp; 1 \\end{pmatrix}</span></th>\n</tr>\n</thead><tbody><tr>\n<td>Behavior</td>\n<td>alternates states every step</td>\n<td>never leaves its starting state</td>\n</tr>\n<tr>\n<td>Stationary distributions</td>\n<td>only <span class=\"tex\">(0.5, 0.5)</span></td>\n<td><strong>every</strong> probability vector</td>\n</tr>\n<tr>\n<td>Limiting distribution?</td>\n<td><strong>no</strong>: from <span class=\"tex\">(0.3, 0.7)</span> it flips between <span class=\"tex\">(0.3, 0.7)</span> and <span class=\"tex\">(0.7, 0.3)</span> forever</td>\n<td><strong>no</strong>: the long run is wherever you started</td>\n</tr>\n</tbody></table></div>\n<p>So a chain can have a single stationary distribution and still no limit (<span class=\"tex\">B</span>, which cycles), or many stationary distributions and no limit that ignores the start (<span class=\"tex\">C</span>). Lesson 10.2 notes that <strong>a chain with more than one stationary distribution can&#39;t have a start-independent limit</strong>; one of Homework 10&#39;s questions explores why.</p>\n<aside class=\"call call-note\"><div class=\"call-label\">When does a limit exist? (Grinstead and Snell 11.3, lightly)</div><p>Informally, a chain settles to a single limit from any start when (1) every state can eventually reach every other state, so it can&#39;t get stuck in a corner, and (2) it doesn&#39;t cycle on a fixed rhythm the way <span class=\"tex\">B</span> does. One easy test: if <strong>some power</strong> <span class=\"tex\">A^k</span> has <strong>all entries positive</strong>, the chain is &quot;regular&quot; and has a limiting distribution. The weather chain&#39;s <span class=\"tex\">A</span> already does (<span class=\"tex\">k = 1</span>). The lesson says you aren&#39;t expected to learn the formal theorems.</p>\n</aside>\n<div class=\"tool-slot\" data-tool=\"markov\"></div>\n<p>The stepper above uses <span class=\"tex\">P</span> and <span class=\"tex\">\\pi_0</span> where the lessons use <span class=\"tex\">A</span> and <span class=\"tex\">v_0</span>; same objects.</p>\n<h2 id=\"t-monte-carlo-methods-lesson-10-3\">Monte Carlo methods (lesson 10.3)</h2>\n<h3 id=\"t-monte-carlo-in-one-line\">Monte Carlo in one line</h3>\n<p>A <strong>Monte Carlo method</strong> approximates a number by <strong>repeated random sampling</strong>: simulate many times and average. Week 7&#39;s bootstrap was one; so is estimating <span class=\"tex\">\\pi</span> by throwing random darts at a square and counting how many land in the quarter circle. The law of large numbers says the average converges, and the Central Limit Theorem says the error shrinks like <span class=\"tex\">1/\\sqrt N</span>: ten times the accuracy costs a hundred times the runs.</p>\n<div class=\"tool-slot\" data-tool=\"lln\"></div>\n<h3 id=\"t-simulating-a-markov-chain\">Simulating a Markov chain</h3>\n<p>To simulate a chain, start in a state and repeatedly draw the next state using the current state&#39;s row of the matrix as the probabilities. In the lesson&#39;s Python:</p>\n<div class=\"codewrap\"><span class=\"code-lang\">python</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-keyword\">import</span> numpy <span class=\"hljs-keyword\">as</span> np\n\nP = np.array([[<span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">0.5</span>, <span class=\"hljs-number\">0.5</span>, <span class=\"hljs-number\">0</span>],     <span class=\"hljs-comment\"># page A links to B and C</span>\n              [<span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">0.5</span>, <span class=\"hljs-number\">0.5</span>],     <span class=\"hljs-comment\"># page B links to C and D</span>\n              [<span class=\"hljs-number\">1</span>, <span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">0</span>],         <span class=\"hljs-comment\"># page C links to A</span>\n              [<span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">0</span>, <span class=\"hljs-number\">1</span>, <span class=\"hljs-number\">0</span>]])        <span class=\"hljs-comment\"># page D links to C</span>\n\nstates = [<span class=\"hljs-number\">0</span>]                         <span class=\"hljs-comment\"># start on page A</span>\n<span class=\"hljs-keyword\">for</span> i <span class=\"hljs-keyword\">in</span> <span class=\"hljs-built_in\">range</span>(<span class=\"hljs-number\">10000</span>):\n    current = states[-<span class=\"hljs-number\">1</span>]\n    next_state = np.random.choice(<span class=\"hljs-number\">4</span>, p=P[current])   <span class=\"hljs-comment\"># draw using row `current`</span>\n    states.append(next_state)\n\n<span class=\"hljs-keyword\">for</span> i <span class=\"hljs-keyword\">in</span> <span class=\"hljs-built_in\">range</span>(<span class=\"hljs-number\">4</span>):\n    <span class=\"hljs-built_in\">print</span>(np.mean(np.array(states) == i))            <span class=\"hljs-comment\"># share of time on each page</span></code></pre></div>\n<h3 id=\"t-two-different-questions-where-at-step-n-versus-how-much-time-in-each-state\">Two different questions: &quot;where at step n?&quot; versus &quot;how much time in each state?&quot;</h3>\n<p>Lesson 10.3&#39;s quick activity uses the alternating chain <span class=\"tex\">B</span>, always starting in state 1:</p>\n<ul>\n<li><strong>Approach A:</strong> run 1,000 separate simulations of 100 steps and record only each one&#39;s <strong>final</strong> state. After an even number of steps, every run is back in state 1, so <strong>100%</strong> of the recorded states are state 1. With 101 steps, <strong>0%</strong> are.</li>\n<li><strong>Approach B:</strong> run <strong>one</strong> simulation of 100,000 steps and record <strong>every</strong> state. Half the time it&#39;s in each state: <strong>50%</strong>.</li>\n</ul>\n<p>Approach A estimates the distribution <strong>at a particular time</strong>, <span class=\"tex\">v_n</span>, which for <span class=\"tex\">B</span> never settles. Approach B estimates the <strong>long-run proportion of time</strong> in each state, which matches the stationary distribution <span class=\"tex\">(0.5, 0.5)</span> even though <span class=\"tex\">B</span> has no limiting distribution. So the lesson&#39;s answer is <strong>Approach B</strong> for approximating the stationary distribution. For a chain like the weather one, which does have a limit, both approaches agree once <span class=\"tex\">n</span> is large.</p>\n<p><strong>Burn-in:</strong> the first stretch of a simulation still &quot;remembers&quot; the starting state. Discarding those early steps reduces the influence of the start.</p>\n<h3 id=\"t-pagerank\">PageRank</h3>\n<p>How important is a web page? Imagine a surfer who clicks a random link on each page, forever. Pages the surfer visits often are important. That&#39;s a Markov chain on the pages, and a page&#39;s <strong>PageRank</strong> is its long-run share of the surfer&#39;s time: its stationary probability.</p>\n<p>For the lesson&#39;s four pages (matrix above), solve <span class=\"tex\">\\pi P = \\pi</span>:</p>\n<ul>\n<li>A&#39;s only incoming link is from C, which has just one outgoing link: <span class=\"tex\">\\pi_A = \\pi_C</span>.</li>\n<li>B is linked only from A (half of A&#39;s clicks): <span class=\"tex\">\\pi_B = \\frac12\\pi_A</span>.</li>\n<li>D is linked only from B: <span class=\"tex\">\\pi_D = \\frac12\\pi_B = \\frac14\\pi_A</span>.</li>\n<li>Sum to 1: <span class=\"tex\">\\pi_A(1 + \\frac12 + 1 + \\frac14) = 1</span>, so <span class=\"tex\">\\pi_A = \\frac{4}{11}</span>.</li>\n</ul>\n<div class=\"tex-d\">\\pi = \\left(\\tfrac{4}{11},\\ \\tfrac{2}{11},\\ \\tfrac{4}{11},\\ \\tfrac{1}{11}\\right) \\approx (0.3636,\\ 0.1818,\\ 0.3636,\\ 0.0909)</div>\n<p>That&#39;s the lesson&#39;s expected result. Notice A ties C for first place with a <strong>single</strong> incoming link, while C has three: A&#39;s one link comes from an important page that sends <strong>all</strong> its traffic to A. PageRank rewards links from important pages, not just many links. (Real PageRank also lets the surfer jump to a random page now and then, so no page can trap them.)</p>\n<h3 id=\"t-markov-chain-monte-carlo-mcmc\">Markov chain Monte Carlo (MCMC)</h3>\n<p>So far: given a chain, find its stationary distribution (a probability question). <strong><abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> (Markov chain Monte Carlo) reverses it</strong> (a statistics question): given a distribution you want samples from, <strong>build</strong> a chain whose stationary distribution is that target. Run the chain, discard a burn-in, and the visited states are (correlated) samples from the target.</p>\n<p>Why bother? Week 9&#39;s posterior is</p>\n<div class=\"tex-d\">f(\\theta \\mid D) = \\frac{P(D \\mid \\theta)\\,f(\\theta)}{P(D)}</div>\n<p>The numerator is easy. The denominator <span class=\"tex\">P(D)</span> is an integral, and with many unknown parameters at once it&#39;s a many-dimensional integral nobody can do. <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> never needs it.</p>\n<h3 id=\"t-the-metropolis-algorithm\">The Metropolis algorithm</h3>\n<p>Target density <span class=\"tex\">\\pi(x)</span>, known only up to a constant. From the current state <span class=\"tex\">x</span>:</p>\n<ol>\n<li><strong>Propose</strong> a new state <span class=\"tex\">y</span> from a <strong>symmetric</strong> proposal (moving from <span class=\"tex\">x</span> to <span class=\"tex\">y</span> is as likely as from <span class=\"tex\">y</span> to <span class=\"tex\">x</span>; for example, <span class=\"tex\">y = x</span> plus a small random step).</li>\n<li><strong>Accept</strong> with probability <span class=\"tex\">\\min\\left(1, \\dfrac{\\pi(y)}{\\pi(x)}\\right)</span>:<ul>\n<li><strong>uphill</strong> (<span class=\"tex\">\\pi(y) \\ge \\pi(x)</span>): always move;</li>\n<li><strong>downhill</strong>: move with probability equal to the ratio.</li>\n</ul>\n</li>\n<li>If you <strong>reject</strong>, stay put and <strong>record the current state again</strong>.</li>\n</ol>\n<p><strong>Why the constant doesn&#39;t matter:</strong> only the <strong>ratio</strong> <span class=\"tex\">\\pi(y)/\\pi(x)</span> appears, and any constant cancels. For a posterior,</p>\n<div class=\"tex-d\">\\frac{f(\\theta_2 \\mid D)}{f(\\theta_1 \\mid D)} = \\frac{P(D \\mid \\theta_2)\\,f(\\theta_2)}{P(D \\mid \\theta_1)\\,f(\\theta_1)}</div>\n<p>and <span class=\"tex\">P(D)</span> is gone.</p>\n<p><strong>Why accept downhill moves at all:</strong> if you always rejected them, the chain would climb to the highest point and stay there. That&#39;s an optimizer, not a sampler. Accepting downhill moves in proportion to the ratio is exactly what makes the time spent in each region proportional to the density.</p>\n<p><strong>Costs:</strong> consecutive <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> samples are <strong>not independent</strong> (each depends on the last), and convergence to the target can be slow, so you need burn-in and many steps.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Lesson 10.3: sampling from <span class=\"tex\">Ce^{-x^4}</span></span></div><div class=\"ex-q\"><p>Target <span class=\"tex\">f(x) = Ce^{-x^4}</span> with unknown <span class=\"tex\">C</span>; symmetric proposals. (a) Current <span class=\"tex\">x = 1</span>, proposed <span class=\"tex\">y = 0.5</span>: acceptance probability? (b) The reverse move, 0.5 → 1? (c) If (b)&#39;s proposal is rejected, what&#39;s recorded next? (d) Why isn&#39;t <span class=\"tex\">C</span> needed? (e) Why not always reject downhill moves?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>(a) <span class=\"tex\">\\dfrac{f(0.5)}{f(1)} = \\dfrac{Ce^{-0.0625}}{Ce^{-1}} = e^{0.9375} &gt; 1</span>, so <span class=\"tex\">\\min(1, e^{0.9375}) = 1</span>: always accept.\n(b) <span class=\"tex\">\\min(1, e^{-0.9375}) \\approx 0.392</span>.\n(c) The current state, 0.5, is recorded again.\n(d) <span class=\"tex\">C</span> cancels in the ratio.\n(e) The chain would drift to the peak at 0 and stay, instead of producing a sample that represents the whole distribution.\nAll five match the posted solution. On the final, <span class=\"tex\">e^{-0.9375}</span> is a complete answer.</p>\n</div></details></div>\n<figure class=\"fig\" style=\"margin:22px 0\"><svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"The unnormalized density e to the minus x to the fourth, a flat-topped hump centered at 0. Two points are marked: x equals 1, height about 0.368, and y equals 0.5, height about 0.939. A move from 1 to 0.5 goes uphill and is always accepted; a move from 0.5 to 1 goes downhill and is accepted with probability about 0.392.\" style=\"width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit\"><line x1=\"40\" y1=\"230\" x2=\"584\" y2=\"230\" style=\"stroke:var(--rule);stroke-width:1\"/> <text x=\"85.3\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-1.5</text><text x=\"160.9\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-1</text><text x=\"236.4\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-0.5</text><text x=\"312.0\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0</text><text x=\"387.6\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0.5</text><text x=\"463.1\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">1</text><text x=\"538.7\" y=\"248\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">1.5</text> <path d=\"M40.0,230.0 L41.5,230.0 L43.0,230.0 L44.5,230.0 L46.0,230.0 L47.6,230.0 L49.1,230.0 L50.6,230.0 L52.1,230.0 L53.6,230.0 L55.1,230.0 L56.6,230.0 L58.1,229.9 L59.6,229.9 L61.2,229.9 L62.7,229.9 L64.2,229.9 L65.7,229.9 L67.2,229.8 L68.7,229.8 L70.2,229.8 L71.7,229.7 L73.2,229.7 L74.8,229.6 L76.3,229.6 L77.8,229.5 L79.3,229.4 L80.8,229.3 L82.3,229.2 L83.8,229.1 L85.3,229.0 L86.8,228.8 L88.4,228.7 L89.9,228.5 L91.4,228.3 L92.9,228.1 L94.4,227.8 L95.9,227.6 L97.4,227.3 L98.9,226.9 L100.4,226.6 L102.0,226.2 L103.5,225.8 L105.0,225.3 L106.5,224.8 L108.0,224.3 L109.5,223.7 L111.0,223.0 L112.5,222.4 L114.0,221.6 L115.6,220.8 L117.1,220.0 L118.6,219.1 L120.1,218.2 L121.6,217.2 L123.1,216.1 L124.6,215.0 L126.1,213.9 L127.6,212.6 L129.2,211.3 L130.7,210.0 L132.2,208.6 L133.7,207.1 L135.2,205.5 L136.7,204.0 L138.2,202.3 L139.7,200.6 L141.2,198.8 L142.8,197.0 L144.3,195.1 L145.8,193.2 L147.3,191.2 L148.8,189.1 L150.3,187.1 L151.8,184.9 L153.3,182.8 L154.8,180.6 L156.4,178.3 L157.9,176.0 L159.4,173.7 L160.9,171.4 L162.4,169.1 L163.9,166.7 L165.4,164.3 L166.9,161.9 L168.4,159.5 L170.0,157.0 L171.5,154.6 L173.0,152.2 L174.5,149.8 L176.0,147.4 L177.5,145.0 L179.0,142.6 L180.5,140.2 L182.0,137.8 L183.6,135.5 L185.1,133.2 L186.6,130.9 L188.1,128.7 L189.6,126.4 L191.1,124.3 L192.6,122.1 L194.1,120.0 L195.6,117.9 L197.2,115.9 L198.7,113.9 L200.2,112.0 L201.7,110.1 L203.2,108.3 L204.7,106.5 L206.2,104.7 L207.7,103.0 L209.2,101.4 L210.8,99.8 L212.3,98.3 L213.8,96.8 L215.3,95.3 L216.8,94.0 L218.3,92.6 L219.8,91.3 L221.3,90.1 L222.8,88.9 L224.4,87.8 L225.9,86.7 L227.4,85.7 L228.9,84.7 L230.4,83.7 L231.9,82.8 L233.4,82.0 L234.9,81.2 L236.4,80.4 L238.0,79.7 L239.5,79.0 L241.0,78.3 L242.5,77.7 L244.0,77.1 L245.5,76.6 L247.0,76.1 L248.5,75.6 L250.0,75.2 L251.6,74.8 L253.1,74.4 L254.6,74.0 L256.1,73.7 L257.6,73.4 L259.1,73.1 L260.6,72.9 L262.1,72.6 L263.6,72.4 L265.2,72.2 L266.7,72.0 L268.2,71.9 L269.7,71.7 L271.2,71.6 L272.7,71.5 L274.2,71.4 L275.7,71.3 L277.2,71.2 L278.8,71.1 L280.3,71.1 L281.8,71.0 L283.3,70.9 L284.8,70.9 L286.3,70.9 L287.8,70.8 L289.3,70.8 L290.8,70.8 L292.4,70.8 L293.9,70.8 L295.4,70.8 L296.9,70.8 L298.4,70.8 L299.9,70.7 L301.4,70.7 L302.9,70.7 L304.4,70.7 L306.0,70.7 L307.5,70.7 L309.0,70.7 L310.5,70.7 L312.0,70.7 L313.5,70.7 L315.0,70.7 L316.5,70.7 L318.0,70.7 L319.6,70.7 L321.1,70.7 L322.6,70.7 L324.1,70.7 L325.6,70.8 L327.1,70.8 L328.6,70.8 L330.1,70.8 L331.6,70.8 L333.2,70.8 L334.7,70.8 L336.2,70.8 L337.7,70.9 L339.2,70.9 L340.7,70.9 L342.2,71.0 L343.7,71.1 L345.2,71.1 L346.8,71.2 L348.3,71.3 L349.8,71.4 L351.3,71.5 L352.8,71.6 L354.3,71.7 L355.8,71.9 L357.3,72.0 L358.8,72.2 L360.4,72.4 L361.9,72.6 L363.4,72.9 L364.9,73.1 L366.4,73.4 L367.9,73.7 L369.4,74.0 L370.9,74.4 L372.4,74.8 L374.0,75.2 L375.5,75.6 L377.0,76.1 L378.5,76.6 L380.0,77.1 L381.5,77.7 L383.0,78.3 L384.5,79.0 L386.0,79.7 L387.6,80.4 L389.1,81.2 L390.6,82.0 L392.1,82.8 L393.6,83.7 L395.1,84.7 L396.6,85.7 L398.1,86.7 L399.6,87.8 L401.2,88.9 L402.7,90.1 L404.2,91.3 L405.7,92.6 L407.2,94.0 L408.7,95.3 L410.2,96.8 L411.7,98.3 L413.2,99.8 L414.8,101.4 L416.3,103.0 L417.8,104.7 L419.3,106.5 L420.8,108.3 L422.3,110.1 L423.8,112.0 L425.3,113.9 L426.8,115.9 L428.4,117.9 L429.9,120.0 L431.4,122.1 L432.9,124.3 L434.4,126.4 L435.9,128.7 L437.4,130.9 L438.9,133.2 L440.4,135.5 L442.0,137.8 L443.5,140.2 L445.0,142.6 L446.5,145.0 L448.0,147.4 L449.5,149.8 L451.0,152.2 L452.5,154.6 L454.0,157.0 L455.6,159.5 L457.1,161.9 L458.6,164.3 L460.1,166.7 L461.6,169.1 L463.1,171.4 L464.6,173.7 L466.1,176.0 L467.6,178.3 L469.2,180.6 L470.7,182.8 L472.2,184.9 L473.7,187.1 L475.2,189.1 L476.7,191.2 L478.2,193.2 L479.7,195.1 L481.2,197.0 L482.8,198.8 L484.3,200.6 L485.8,202.3 L487.3,204.0 L488.8,205.5 L490.3,207.1 L491.8,208.6 L493.3,210.0 L494.8,211.3 L496.4,212.6 L497.9,213.9 L499.4,215.0 L500.9,216.1 L502.4,217.2 L503.9,218.2 L505.4,219.1 L506.9,220.0 L508.4,220.8 L510.0,221.6 L511.5,222.4 L513.0,223.0 L514.5,223.7 L516.0,224.3 L517.5,224.8 L519.0,225.3 L520.5,225.8 L522.0,226.2 L523.6,226.6 L525.1,226.9 L526.6,227.3 L528.1,227.6 L529.6,227.8 L531.1,228.1 L532.6,228.3 L534.1,228.5 L535.6,228.7 L537.2,228.8 L538.7,229.0 L540.2,229.1 L541.7,229.2 L543.2,229.3 L544.7,229.4 L546.2,229.5 L547.7,229.6 L549.2,229.6 L550.8,229.7 L552.3,229.7 L553.8,229.8 L555.3,229.8 L556.8,229.8 L558.3,229.9 L559.8,229.9 L561.3,229.9 L562.8,229.9 L564.4,229.9 L565.9,229.9 L567.4,230.0 L568.9,230.0 L570.4,230.0 L571.9,230.0 L573.4,230.0 L574.9,230.0 L576.4,230.0 L578.0,230.0 L579.5,230.0 L581.0,230.0 L582.5,230.0 L584.0,230.0\" style=\"stroke:var(--body);stroke-width:2\"/> <line x1=\"463.1\" y1=\"230\" x2=\"463.1\" y2=\"171.4\" style=\"stroke:var(--st);stroke-width:1.5;stroke-dasharray:4 3\"/><circle cx=\"463.1\" cy=\"171.4\" r=\"5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1.5\"/><text x=\"469.1\" y=\"150.4\" text-anchor=\"start\" style=\"fill:var(--body);font-size:13px\">x: e^(−1) ≈ 0.368</text><line x1=\"387.6\" y1=\"230\" x2=\"387.6\" y2=\"80.4\" style=\"stroke:var(--st);stroke-width:1.5;stroke-dasharray:4 3\"/><circle cx=\"387.6\" cy=\"80.4\" r=\"5\" style=\"fill:var(--st);stroke:var(--surface);stroke-width:1.5\"/><text x=\"381.6\" y=\"182.2\" text-anchor=\"end\" style=\"fill:var(--body);font-size:13px\">y: e^(−0.0625) ≈ 0.939</text> <text x=\"44\" y=\"16\" style=\"fill:var(--body);font-size:13px\">x = 1 → y = 0.5 (uphill): ratio e^(0.9375) &gt; 1, always accept</text> <text x=\"44\" y=\"34\" style=\"fill:var(--muted);font-size:13px\">0.5 → 1 (downhill): ratio e^(−0.9375) ≈ 0.392, accept 39% of the time</text> <text x=\"584\" y=\"268\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">unnormalized density e^(−x⁴); the constant C never appears</text></svg><figcaption style=\"font-size:13px;color:var(--muted);margin-top:6px\">Lesson 10.3's Metropolis problem. Only the ratio of the two heights matters, so the unknown constant C cancels. Uphill moves are always taken; downhill moves are taken with probability equal to the ratio, which is what lets the chain spend time in the tails in proportion to the density instead of climbing to the peak and staying there.</figcaption></figure>\n\n<h2 id=\"t-the-final-and-this-week\">The final and this week</h2>\n<p>The final is <strong>Thu 12/10, 2:30–4:20 in B204</strong>: cumulative with an emphasis on Weeks 8–10, about 6–8 questions, two handwritten sheets (both sides), no calculator. As of its 11/29 update, the Final page&#39;s <strong>Week 10 practice problems say &quot;To Be Added&quot;</strong>, so check it again before the exam. Until then, the lesson problems and Homework 10 are the practice. Every posted lesson solution checks out (10.1&#39;s first one is just shifted by a line, as noted above).</p>\n<p>What exam-ready looks like for this week:</p>\n<ul>\n<li>Draw a transition diagram from words, and write its matrix with <strong>rows = from</strong>.</li>\n<li>Compute two or three steps ahead with a tree, a recurrence or <span class=\"tex\">v_0 A^n</span> (2×2 or a sparse 3×3 by hand).</li>\n<li>Solve <span class=\"tex\">\\pi A = \\pi</span> with <span class=\"tex\">\\sum \\pi_i = 1</span>, and use the two-state shortcut.</li>\n<li>Say whether a chain has a limiting distribution, using <span class=\"tex\">B</span> and <span class=\"tex\">C</span> as your reference cases.</li>\n<li>Explain time-<span class=\"tex\">n</span> distribution versus long-run proportion (the 100% / 0% / 50% activity).</li>\n<li>Compute a Metropolis acceptance probability, leaving <span class=\"tex\">e^{\\ldots}</span> unsimplified, and say why the constant cancels.</li>\n</ul>\n<p>A note on the Canvas pages: the <strong>Week 10 To-Do page is a leftover copy of Week 5&#39;s</strong> (it mentions Exam 1 in T126 and a &quot;Week 5 Discussion&quot; due &quot;Sunday May 11&quot;). Go by the Homework 10 discussion&#39;s due date. The 11/18 announcement said Week 10 would be due Friday 12/4; Canvas now lists <strong>Sunday 12/6, 11:59 pm</strong>.</p>\n<h2 id=\"t-homework-10-at-a-glance\">Homework 10 at a glance</h2>\n<p>Initial post <strong>Sun 12/6</strong> (11:59 pm), one comment by <strong>Tue 12/8</strong>. The instructor will post solutions shortly after the comments are due. It isn&#39;t due yet and <abbr title=\"artificial intelligence\">AI</abbr> (artificial intelligence) help is limited to Python formatting, so this table points to methods only:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>#</th>\n<th>Problem</th>\n<th>Where to look</th>\n</tr>\n</thead><tbody><tr>\n<td>1</td>\n<td>Normal / performance issues / unavailable system</td>\n<td>&quot;Transition matrices&quot; (rows = from), &quot;Many steps: powers of A&quot; for <span class=\"tex\">A^2</span> and 5 steps, and &quot;Stationary distributions&quot; for solving <span class=\"tex\">\\pi A = \\pi</span></td>\n</tr>\n<tr>\n<td>2</td>\n<td>Weather that depends on the last two days</td>\n<td>&quot;When the future depends on more than today: redefine the state,&quot; then &quot;Many steps&quot; and &quot;Limiting distributions&quot;</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Gambler&#39;s ruin with $0–$4</td>\n<td>&quot;Limiting distributions&quot; and the <span class=\"tex\">B</span>/<span class=\"tex\">C</span> table; think about what a state the chain can never leave looks like as a row of <span class=\"tex\">A</span></td>\n</tr>\n<tr>\n<td>4</td>\n<td>PageRank on five pages</td>\n<td>&quot;PageRank&quot; (the lesson&#39;s four-page version) and &quot;Simulating a Markov chain&quot;</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Metropolis for <span class=\"tex\">Cp^7(1-p)^3</span></td>\n<td>&quot;The Metropolis algorithm&quot; and lesson 10.3&#39;s example (the same steps with a different density)</td>\n</tr>\n<tr>\n<td>6</td>\n<td>True or false, seven statements</td>\n<td>&quot;The Markov property&quot; (independence), the <span class=\"tex\">B</span>/<span class=\"tex\">C</span> table, &quot;Two different questions&quot;, &quot;Monte Carlo in one line&quot; and &quot;The Metropolis algorithm&quot;</td>\n</tr>\n</tbody></table></div>\n<p>There&#39;s also <strong>extra credit</strong>: post your course-evaluation confirmation by <strong>Mon 12/7</strong> for +2 points on the final (the 11/30 announcement).</p>\n",
+ "vocab": [
+  {
+   "term": "Absorbing state",
+   "def": "A state the chain can never leave once it arrives; its row of the transition matrix has a 1 on the diagonal.",
+   "eg": ""
+  },
+  {
+   "term": "Burn-in",
+   "def": "The early steps of a simulated chain, discarded so the starting state has less influence.",
+   "eg": ""
+  },
+  {
+   "term": "Limiting distribution",
+   "def": "A distribution <span class=\"tex\">\\pi</span> with <span class=\"tex\">v_0A^n \\to \\pi</span> for every starting vector <span class=\"tex\">v_0</span>. Every limiting distribution is stationary.",
+   "eg": ""
+  },
+  {
+   "term": "Markov chain",
+   "def": "A stochastic process in which the next state depends only on the current state, not on earlier history.",
+   "eg": ""
+  },
+  {
+   "term": "Markov property",
+   "def": "<span class=\"tex\">P(X_{n+1} \\mid X_n, \\ldots, X_0) = P(X_{n+1} \\mid X_n)</span>. It doesn&#39;t mean consecutive states are independent.",
+   "eg": ""
+  },
+  {
+   "term": "MCMC (Markov chain Monte Carlo)",
+   "def": "Sampling from a hard distribution by building a Markov chain whose stationary distribution is that distribution, then recording the states it visits.",
+   "eg": ""
+  },
+  {
+   "term": "Metropolis algorithm",
+   "def": "An <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> method. Propose <span class=\"tex\">y</span> symmetrically from <span class=\"tex\">x</span>; accept with probability <span class=\"tex\">\\min(1, \\pi(y)/\\pi(x))</span>; on rejection record <span class=\"tex\">x</span> again.",
+   "eg": ""
+  },
+  {
+   "term": "Monte Carlo method",
+   "def": "Approximating a number by repeated random sampling and averaging.",
+   "eg": "Estimating π from random points in a square; the bootstrap."
+  },
+  {
+   "term": "PageRank",
+   "def": "A page&#39;s long-run share of a random surfer&#39;s visits, i.e. its stationary probability on the link graph.",
+   "eg": ""
+  },
+  {
+   "term": "Probability vector",
+   "def": "A row vector of nonnegative entries summing to 1, giving the probability of each state at one time step (<span class=\"tex\">v_n</span>).",
+   "eg": ""
+  },
+  {
+   "term": "Stationary distribution",
+   "def": "A probability vector <span class=\"tex\">\\pi</span> with <span class=\"tex\">\\pi A = \\pi</span>: one step leaves it unchanged, though the chain keeps moving.",
+   "eg": ""
+  },
+  {
+   "term": "Stochastic process",
+   "def": "A sequence of random variables <span class=\"tex\">X_0, X_1, X_2, \\ldots</span> describing a system evolving over time.",
+   "eg": ""
+  },
+  {
+   "term": "Transition diagram",
+   "def": "States drawn as circles, with an arrow labeled <span class=\"tex\">P(i \\to j)</span> for each possible move; the arrows leaving a state sum to 1.",
+   "eg": ""
+  },
+  {
+   "term": "Transition matrix",
+   "def": "The matrix <span class=\"tex\">A</span> with <span class=\"tex\">A_{ij} = P(\\text{next} = j \\mid \\text{now} = i)</span>. Rows are &quot;from,&quot; columns &quot;to&quot;; each row sums to 1.",
+   "eg": ""
+  }
+ ],
+ "cards": [
+  {
+   "id": "st-w10:DNN7WU7g",
+   "q": "<p>Monte Carlo estimate of a probability?</p>\n",
+   "a": "<p>The fraction of simulated trials in which the event happens.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w10:V3n8oivi",
+   "q": "<p>Monte Carlo estimate of <span class=\"tex\">\\int_a^b g(x)dx</span>?</p>\n",
+   "a": "<p><span class=\"tex\">(b-a)\\cdot\\frac1N\\sum g(U_i)</span> with <span class=\"tex\">U_i\\sim</span> Uniform(a, b).</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w10:5lNvP1YH",
+   "q": "<p>Standard error of a Monte Carlo estimate?</p>\n",
+   "a": "<p><span class=\"tex\">\\sigma/\\sqrt N</span>. For a probability, <span class=\"tex\">\\sqrt{\\hat p(1-\\hat p)/N}</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w10:JMpgqc2V",
+   "q": "<p>How many more runs for 10× the accuracy?</p>\n",
+   "a": "<p>100× (error ∝ <span class=\"tex\">1/\\sqrt N</span>).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:USKg72EF",
+   "q": "<p>How do you estimate π by simulation?</p>\n",
+   "a": "<p>Throw uniform random points in the unit square; π ≈ 4 × the fraction landing inside the quarter circle <span class=\"tex\">x^2 + y^2 \\le 1</span>.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w10:UiJC7jG0",
+   "q": "<p>Markov property?</p>\n",
+   "a": "<p>The next state depends only on the current state, not on the earlier history.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w10:4TidYMTb",
+   "q": "<p>What must be true of each row of a transition matrix?</p>\n",
+   "a": "<p>Non-negative entries summing to 1.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:02-HR46D",
+   "q": "<p>Probability of going from state <span class=\"tex\">i</span> to state <span class=\"tex\">j</span> in <span class=\"tex\">n</span> steps?</p>\n",
+   "a": "<p><span class=\"tex\">(A^n)_{ij}</span>, the row-<span class=\"tex\">i</span>, column-<span class=\"tex\">j</span> entry of the <span class=\"tex\">n</span>th power of the transition matrix.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w10:64LJYVBa",
+   "q": "<p>How does the probability vector evolve?</p>\n",
+   "a": "<p>As a row vector: <span class=\"tex\">v_{n+1} = v_n A</span>, so <span class=\"tex\">v_n = v_0 A^n</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w10:xTDHcGxi",
+   "q": "<p>Definition of a stationary distribution?</p>\n",
+   "a": "<p>A probability vector with <span class=\"tex\">\\pi A = \\pi</span> and <span class=\"tex\">\\sum \\pi_i = 1</span>. One step leaves it unchanged.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w10:oukWQLbT",
+   "q": "<p>Stationary distribution of a two-state chain <span class=\"tex\">\\begin{pmatrix}1-a&amp;a\\\\b&amp;1-b\\end{pmatrix}</span>?</p>\n",
+   "a": "<p><span class=\"tex\">\\pi = \\left(\\frac{b}{a+b}, \\frac{a}{a+b}\\right)</span>, from balancing the flow <span class=\"tex\">\\pi_1 a = \\pi_2 b</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w10:te_6jX0O",
+   "q": "<p>When does a chain converge to one distribution from any start?</p>\n",
+   "a": "<p>When some power <span class=\"tex\">A^k</span> has all entries positive (a regular chain): every state can reach every other and it doesn&#39;t cycle. Then every row of <span class=\"tex\">A^n</span> approaches <span class=\"tex\">\\pi</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:muy7G5GK",
+   "q": "<p>PageRank in one line?</p>\n",
+   "a": "<p>A page&#39;s rank is its stationary probability under a random-surfer Markov chain on the link graph.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:6_-x0JQP",
+   "q": "<p>What is <abbr title=\"Markov chain Monte Carlo\">MCMC</abbr> (Markov chain Monte Carlo) for?</p>\n",
+   "a": "<p>Building a Markov chain whose stationary distribution is a distribution you can&#39;t sample directly (like a posterior known only up to a constant), then using its visited states as samples.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:notindep",
+   "q": "<p>Does the Markov property mean consecutive states are independent?</p>\n",
+   "a": "<p>No. The next state can depend on the current one; it just can&#39;t depend additionally on earlier states.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w10:p03",
+   "q": "<p>Weather (sunny→sunny 0.8, rainy→sunny 0.6), day 0 sunny. P(day 3 sunny), and why not <span class=\"tex\">0.8^3</span>?</p>\n",
+   "a": "<p>0.752, via 0.8 → 0.76 → 0.752. <span class=\"tex\">0.8^3 = 0.512</span> is the probability all three days are sunny.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w10:recur",
+   "q": "<p>Recurrence for <span class=\"tex\">p_n = P(\\text{sunny on day } n)</span> in the weather chain, and its fixed point?</p>\n",
+   "a": "<p><span class=\"tex\">p_{n+1} = 0.8p_n + 0.6(1-p_n) = 0.2p_n + 0.6</span>; solve <span class=\"tex\">p = 0.2p + 0.6</span>: <span class=\"tex\">p = 0.75</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w10:redefine",
+   "q": "<p>Weather depends on the last three days. How do you make it a Markov chain, and how many states?</p>\n",
+   "a": "<p>Let the state be the last three days&#39; weather: <span class=\"tex\">2^3 = 8</span> states (SSS, SSR, …, RRR).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:rowsfrom",
+   "q": "<p>Rows or columns of a transition matrix sum to 1?</p>\n",
+   "a": "<p>Rows. Row = current state (from), column = next state (to).</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w10:npower",
+   "q": "<p>In NumPy, how do you compute <span class=\"tex\">A^2</span> for a transition matrix, and what&#39;s the trap?</p>\n",
+   "a": "<p><code>np.linalg.matrix_power(A, 2)</code> (or <code>A @ A</code>). <code>A**2</code> squares each entry separately.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w10:statlim",
+   "q": "<p>Stationary vs limiting distribution?</p>\n",
+   "a": "<p>Stationary: <span class=\"tex\">\\pi A = \\pi</span> (one step doesn&#39;t change it). Limiting: <span class=\"tex\">v_0A^n \\to \\pi</span> from every start. Every limiting distribution is stationary, not conversely.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "st-w10:BC",
+   "q": "<p>The chains <span class=\"tex\">B = \\begin{pmatrix}0&amp;1\\\\1&amp;0\\end{pmatrix}</span> and <span class=\"tex\">C = I</span>: stationary distributions and limits?</p>\n",
+   "a": "<p><span class=\"tex\">B</span>: only (0.5, 0.5), but no limit (it alternates). <span class=\"tex\">C</span>: every vector is stationary; the long run is wherever you started.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w10:approachAB",
+   "q": "<p>Alternating chain from state 1: 1,000 runs of 100 steps (final states) vs one run of 100,000 steps (all states). Share in state 1?</p>\n",
+   "a": "<p>100% (0% with 101 steps) versus 50%. Only the long run&#39;s share of time estimates the stationary (0.5, 0.5).</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w10:metro",
+   "q": "<p>Metropolis acceptance rule, and what happens on rejection?</p>\n",
+   "a": "<p>With a symmetric proposal, accept <span class=\"tex\">x \\to y</span> with probability <span class=\"tex\">\\min\\left(1, \\frac{\\pi(y)}{\\pi(x)}\\right)</span>. On rejection, record the current state <span class=\"tex\">x</span> again.</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "st-w10:metroC",
+   "q": "<p>Why doesn&#39;t Metropolis need the normalizing constant?</p>\n",
+   "a": "<p>Only the ratio <span class=\"tex\">\\pi(y)/\\pi(x)</span> is used, so the constant cancels. For a posterior, <span class=\"tex\">P(D)</span> cancels.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w10:burnin",
+   "q": "<p>What is burn-in?</p>\n",
+   "a": "<p>Discarding the first part of a simulated chain so the starting state has less influence on the estimates.</p>\n",
+   "tag": "definition"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-w10:mcpi",
+   "type": "num",
+   "q": "<p>10,000 random points in the unit square; 7,850 fall inside the quarter circle. Monte Carlo estimate of π?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">4 \\times 7850/10000 = 3.14</span>.</p>\n",
+   "answer": "3.14",
+   "value": 3.14,
+   "tol": 0.001,
+   "unit": "",
+   "answerHtml": "3.14",
+   "qText": "10,000 random points in the unit square; 7,850 fall inside the quarter circle. Monte Carlo estimate of π?"
+  },
+  {
+   "id": "st-w10:mcse",
+   "type": "num",
+   "q": "<p>A simulation estimates a probability as <span class=\"tex\">\\hat p = 0.5</span> from <span class=\"tex\">N = 10{,}000</span> runs. Standard error?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\sqrt{0.25/10000} = 0.005</span>.</p>\n",
+   "answer": "0.005",
+   "value": 0.005,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.005",
+   "qText": "A simulation estimates a probability as \\hat p = 0.5 from N = 10{,}000 runs. Standard error?"
+  },
+  {
+   "id": "st-w10:mcint",
+   "type": "num",
+   "q": "<p>To estimate <span class=\"tex\">\\int_0^2 x^2\\,dx</span> you draw <span class=\"tex\">U_i \\sim</span> Uniform(0, 2) and get an average of <span class=\"tex\">U_i^2</span> equal to 1.35. What is the estimate of the integral?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">(b-a)\\times \\text{average} = 2 \\times 1.35 = 2.7</span>. (The exact value is <span class=\"tex\">8/3 \\approx 2.667</span>.)</p>\n",
+   "answer": "2.7",
+   "value": 2.7,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "2.7",
+   "qText": "To estimate \\int_0^2 x^2\\,dx you draw U_i \\sim Uniform(0, 2) and get an average of U_i^2 equal to 1.35. What is the estimate of the integral?"
+  },
+  {
+   "id": "st-w10:mc2step",
+   "type": "num",
+   "q": "<p>Two states A, B with <span class=\"tex\">P = \\begin{pmatrix}0.9 &amp; 0.1 \\\\ 0.5 &amp; 0.5\\end{pmatrix}</span>. Start in A. Probability of being in A after 2 steps?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">0.9\\times0.9 + 0.1\\times0.5 = 0.81 + 0.05 = 0.86</span>.</p>\n",
+   "answer": "0.86",
+   "value": 0.86,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.86",
+   "qText": "Two states A, B with P = \\begin{pmatrix}0.9 & 0.1 \\\\ 0.5 & 0.5\\end{pmatrix} . Start in A. Probability of being in A after 2 steps?"
+  },
+  {
+   "id": "st-w10:mcstat2",
+   "type": "num",
+   "q": "<p>Same chain. Long-run fraction of time in A?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">a = 0.1</span>, <span class=\"tex\">b = 0.5</span>: <span class=\"tex\">\\pi_A = b/(a+b) = 0.5/0.6 = 5/6</span>.</p>\n",
+   "answer": "5/6",
+   "value": 0.83333333,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "5/6",
+   "qText": "Same chain. Long-run fraction of time in A?"
+  },
+  {
+   "id": "st-w10:weather2",
+   "type": "num",
+   "q": "<p>Weather chain <span class=\"tex\">\\begin{pmatrix}0.7 &amp; 0.2 &amp; 0.1\\\\0.3&amp;0.5&amp;0.2\\\\0.2&amp;0.3&amp;0.5\\end{pmatrix}</span> (Sunny, Cloudy, Rainy). Today Sunny. Probability of Cloudy <strong>the day after tomorrow</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">0.7(0.2) + 0.2(0.5) + 0.1(0.3) = 0.14 + 0.10 + 0.03 = 0.27</span>.</p>\n",
+   "answer": "0.27",
+   "value": 0.27,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.27",
+   "qText": "Weather chain \\begin{pmatrix}0.7 & 0.2 & 0.1\\\\0.3&0.5&0.2\\\\0.2&0.3&0.5\\end{pmatrix} (Sunny, Cloudy, Rainy). Today Sunny. Probability of Cloudy the day after tomorrow ?"
+  },
+  {
+   "id": "st-w10:weatherstat",
+   "type": "num",
+   "q": "<p>Same weather chain. Long-run fraction of Sunny days? (Fraction allowed.)</p>\n",
+   "level": 3,
+   "solution": "<p>Solving <span class=\"tex\">\\pi P = \\pi</span> with <span class=\"tex\">\\sum\\pi = 1</span> gives <span class=\"tex\">\\pi = (19, 13, 9)/41</span>, so Sunny ≈ 0.463.</p>\n",
+   "answer": "19/41",
+   "value": 0.46341463,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "19/41",
+   "qText": "Same weather chain. Long-run fraction of Sunny days? (Fraction allowed.)"
+  },
+  {
+   "id": "st-w10:veVK2T1X",
+   "type": "mc",
+   "q": "<p>Which matrix can be a transition matrix (rows = current state)?</p>\n",
+   "level": 1,
+   "solution": "<p>Rows must be non-negative and sum to 1. Only (0.3, 0.7) and (1, 0) do. The first matrix has columns summing to 1, but the rows sum to 1.1 and 0.9.</p>\n",
+   "choices": [
+    "<span class=\"tex\">\\begin{pmatrix}0.5 &amp; 0.6\\\\0.5&amp;0.4\\end{pmatrix}</span>",
+    "<span class=\"tex\">\\begin{pmatrix}0.3 &amp; 0.7\\\\1&amp;0\\end{pmatrix}</span>",
+    "<span class=\"tex\">\\begin{pmatrix}1.2 &amp; -0.2\\\\0.5&amp;0.5\\end{pmatrix}</span>",
+    "<span class=\"tex\">\\begin{pmatrix}0.5 &amp; 0.5\\\\0.6&amp;0.6\\end{pmatrix}</span>"
+   ],
+   "answer": 1,
+   "qText": "Which matrix can be a transition matrix (rows = current state)?"
+  },
+  {
+   "id": "st-w10:sopX4Av3",
+   "type": "mc",
+   "q": "<p>Your Monte Carlo estimate has <abbr title=\"standard error\">SE</abbr> (standard error) 0.02 with <span class=\"tex\">N = 5{,}000</span> runs. About how many runs for <abbr title=\"standard error\">SE</abbr> 0.005?</p>\n",
+   "level": 2,
+   "solution": "<p>4× smaller error needs <span class=\"tex\">4^2 = 16</span> times the runs: 80,000.</p>\n",
+   "choices": [
+    "20,000",
+    "80,000",
+    "10,000",
+    "25,000"
+   ],
+   "answer": 1,
+   "qText": "Your Monte Carlo estimate has SE 0.02 with N = 5{,}000 runs. About how many runs for SE 0.005?"
+  },
+  {
+   "id": "st-w10:KflZP4BX",
+   "type": "free",
+   "q": "<p>Explain the Markov property using a counterexample: describe a process that is NOT a Markov chain if the state is just today&#39;s weather.</p>\n",
+   "level": 2,
+   "solution": "<p>Expanding the state to hold the relevant history is a standard trick.</p>\n",
+   "answer": "<p>If tomorrow&#39;s weather depended on <em>both</em> today and yesterday (two sunny days in a row make a third more likely than one sunny day after rain), then knowing only today&#39;s state wouldn&#39;t be enough. The process isn&#39;t Markov with state = today&#39;s weather. The fix is to enlarge the state to (yesterday, today), which makes it Markov again with 9 states.</p>\n",
+   "qText": "Explain the Markov property using a counterexample: describe a process that is NOT a Markov chain if the state is just today's weather."
+  },
+  {
+   "id": "st-w10:day3sun",
+   "type": "num",
+   "q": "<p>Lesson 10.1: sunny → sunny 0.8, rainy → rainy 0.4, day 0 sunny. <span class=\"tex\">P(\\text{day 3 sunny})</span>?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">p_1 = 0.8</span>, <span class=\"tex\">p_2 = 0.8(0.8) + 0.6(0.2) = 0.76</span>, <span class=\"tex\">p_3 = 0.8(0.76) + 0.6(0.24) = 0.752</span>.</p>\n",
+   "answer": "0.752",
+   "value": 0.752,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "0.752",
+   "qText": "Lesson 10.1: sunny → sunny 0.8, rainy → rainy 0.4, day 0 sunny. P(\\text{day 3 sunny}) ?"
+  },
+  {
+   "id": "st-w10:serverDO",
+   "type": "num",
+   "q": "<p>Lesson 10.2: <span class=\"tex\">A = \\begin{pmatrix}0.9 &amp; 0.1\\\\0.4 &amp; 0.6\\end{pmatrix}</span> (states O, D). The server is down now. Probability it&#39;s operational two hours later?</p>\n",
+   "level": 2,
+   "solution": "<p>Row D of <span class=\"tex\">A^2</span>: <span class=\"tex\">0.4(0.9) + 0.6(0.4) = 0.36 + 0.24 = 0.60</span>.</p>\n",
+   "answer": "0.6",
+   "value": 0.6,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "0.6",
+   "qText": "Lesson 10.2: A = \\begin{pmatrix}0.9 & 0.1\\\\0.4 & 0.6\\end{pmatrix} (states O, D). The server is down now. Probability it's operational two hours later?"
+  },
+  {
+   "id": "st-w10:serverpi",
+   "type": "num",
+   "q": "<p>Same server chain. Long-run fraction of time it&#39;s operational?</p>\n",
+   "level": 2,
+   "solution": "<p>Two-state shortcut with <span class=\"tex\">a = 0.1</span> (leave O), <span class=\"tex\">b = 0.4</span> (leave D): <span class=\"tex\">\\pi_O = b/(a+b) = 0.4/0.5 = 0.8</span>.</p>\n",
+   "answer": "0.8",
+   "value": 0.8,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "0.8",
+   "qText": "Same server chain. Long-run fraction of time it's operational?"
+  },
+  {
+   "id": "st-w10:ipoP",
+   "type": "num",
+   "q": "<p><span class=\"tex\">A = \\begin{pmatrix}0.5 &amp; 0.5 &amp; 0\\\\0.2 &amp; 0.6 &amp; 0.2\\\\0 &amp; 0.5 &amp; 0.5\\end{pmatrix}</span> for (idle, processing, overloaded). Stationary probability of processing? (Fraction allowed.)</p>\n",
+   "level": 3,
+   "solution": "<p>From <span class=\"tex\">\\pi A = \\pi</span>: <span class=\"tex\">i = 0.4p</span> and <span class=\"tex\">o = 0.4p</span>, so <span class=\"tex\">1.8p = 1</span> and <span class=\"tex\">p = 5/9 \\approx 0.556</span>.</p>\n",
+   "answer": "5/9",
+   "value": 0.555556,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "5/9",
+   "qText": "A = \\begin{pmatrix}0.5 & 0.5 & 0\\\\0.2 & 0.6 & 0.2\\\\0 & 0.5 & 0.5\\end{pmatrix} for (idle, processing, overloaded). Stationary probability of processing? (Fraction allowed.)"
+  },
+  {
+   "id": "st-w10:studentpi",
+   "type": "num",
+   "q": "<p>Lesson 10.1&#39;s student: success → success 0.9, failure → success 0.5. Long-run success rate? (Fraction allowed.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">p = 0.4p + 0.5</span>, so <span class=\"tex\">p = 5/6</span>. Or the shortcut with <span class=\"tex\">a = 0.1</span>, <span class=\"tex\">b = 0.5</span>: <span class=\"tex\">0.5/0.6</span>.</p>\n",
+   "answer": "5/6",
+   "value": 0.833333,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "5/6",
+   "qText": "Lesson 10.1's student: success → success 0.9, failure → success 0.5. Long-run success rate? (Fraction allowed.)"
+  },
+  {
+   "id": "st-w10:pagerankA",
+   "type": "num",
+   "q": "<p>Lesson 10.3&#39;s four pages: A → B, C; B → C, D; C → A; D → C (each link equally likely). Stationary probability of page A? (Fraction allowed.)</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">\\pi_A = \\pi_C</span>, <span class=\"tex\">\\pi_B = \\frac12\\pi_A</span>, <span class=\"tex\">\\pi_D = \\frac12\\pi_B = \\frac14\\pi_A</span>; sum <span class=\"tex\">\\frac{11}{4}\\pi_A = 1</span>, so <span class=\"tex\">\\pi_A = \\frac4{11} \\approx 0.364</span>.</p>\n",
+   "answer": "4/11",
+   "value": 0.363636,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "4/11",
+   "qText": "Lesson 10.3's four pages: A → B, C; B → C, D; C → A; D → C (each link equally likely). Stationary probability of page A? (Fraction allowed.)"
+  },
+  {
+   "id": "st-w10:metrodown",
+   "type": "num",
+   "q": "<p>Metropolis, target <span class=\"tex\">\\propto e^{-x^4}</span>, symmetric proposals. Current <span class=\"tex\">x = 0.5</span>, proposed <span class=\"tex\">y = 1</span>. Acceptance probability (3 decimals)? Expression allowed.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\min\\left(1, \\frac{e^{-1}}{e^{-0.0625}}\\right) = e^{-0.9375} \\approx 0.392</span>.</p>\n",
+   "answer": "e^-0.9375",
+   "value": 0.3916,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "e^(−0.9375) ≈ 0.392",
+   "qText": "Metropolis, target \\propto e^{-x^4} , symmetric proposals. Current x = 0.5 , proposed y = 1 . Acceptance probability (3 decimals)? Expression allowed."
+  },
+  {
+   "id": "st-w10:approachA101",
+   "type": "num",
+   "q": "<p>Alternating chain <span class=\"tex\">B</span>, always starting in state 1. Run 1,000 simulations of <strong>101</strong> steps and record each final state. What fraction are state 1?</p>\n",
+   "level": 2,
+   "solution": "<p>After an odd number of steps the chain is always in state 2. (With 100 steps it&#39;d be 100%; one long run&#39;s share is 50%.)</p>\n",
+   "answer": "0",
+   "value": 0,
+   "tol": 0.001,
+   "unit": "",
+   "answerHtml": "0%",
+   "qText": "Alternating chain B , always starting in state 1. Run 1,000 simulations of 101 steps and record each final state. What fraction are state 1?"
+  },
+  {
+   "id": "st-w10:limitstat",
+   "type": "mc",
+   "q": "<p>Which statement is true?</p>\n",
+   "level": 2,
+   "solution": "<p>If <span class=\"tex\">v_0A^n \\to \\pi</span>, then <span class=\"tex\">\\pi A = \\pi</span>. The converse fails (<span class=\"tex\">B</span> cycles), and a stationary chain still moves between states; only the probabilities hold still.</p>\n",
+   "choices": [
+    "Every stationary distribution is a limiting distribution",
+    "Every limiting distribution is a stationary distribution",
+    "A chain always has a limiting distribution",
+    "A stationary distribution means the chain stops changing state"
+   ],
+   "answer": 1,
+   "qText": "Which statement is true?"
+  },
+  {
+   "id": "st-w10:pow2",
+   "type": "mc",
+   "q": "<p>In NumPy, which gives the two-step transition matrix?</p>\n",
+   "level": 1,
+   "solution": "<p><code>matrix_power</code> (or <code>A @ A</code>) is matrix multiplication. <code>A**2</code> squares entries one by one.</p>\n",
+   "choices": [
+    "<code>A**2</code>",
+    "<code>np.linalg.matrix_power(A, 2)</code>",
+    "<code>A * 2</code>",
+    "<code>A.T @ A</code>"
+   ],
+   "answer": 1,
+   "qText": "In NumPy, which gives the two-step transition matrix?"
+  },
+  {
+   "id": "st-w10:whydown",
+   "type": "free",
+   "q": "<p>In the Metropolis algorithm, why would always rejecting moves to lower density be a problem, and why don&#39;t we need the normalizing constant?</p>\n",
+   "level": 2,
+   "solution": "<p>These are parts (d) and (e) of lesson 10.3&#39;s problem; the posted solution says the same.</p>\n",
+   "answer": "<p>Always rejecting downhill moves turns the chain into a hill-climber: it drifts to the highest point of the density and stays there, so the recorded values don&#39;t represent the whole distribution. Accepting downhill moves with probability equal to the density ratio makes the time spent in each region proportional to the density. The constant isn&#39;t needed because the acceptance rule uses only the ratio <span class=\"tex\">\\pi(y)/\\pi(x)</span>, in which it cancels; for a Bayesian posterior that means <span class=\"tex\">P(D)</span> never has to be computed.</p>\n",
+   "qText": "In the Metropolis algorithm, why would always rejecting moves to lower density be a problem, and why don't we need the normalizing constant?"
+  }
+ ],
+ "text": "Weeks 6–9 were statistics : given a sample, what can we say about the population? Lesson 10.1 points out that this last week goes back to probability : assuming the model is right, what will we see happen? The model is a Markov chain : a system that moves randomly between states (sunny or rainy, a server up or down, which web page you're on), where the next state depends only on the current one . Unlike almost everything since Week 3, the steps are not independent : tomorrow depends on today. But they depend on only today, which keeps the math manageable. Lesson 10.1: the Markov property, transition diagrams, and computing a few steps ahead with trees, the law of total probability, or a recurrence. Lesson 10.2: a transition matrix does all of that at once. Its powers give n -step probabilities, and many chains settle into a stationary distribution no matter where they start. Lesson 10.3: Monte Carlo simulation of chains: the long-run share of time in each state, Google's PageRank, and Markov chain Monte Carlo , which builds a chain on purpose so that its long run samples a distribution you can't compute directly, like Week 9's posteriors. On the final (emphasis on Weeks 8–10, no calculator), expect small chains: 2×2 or 3×3 matrices, a stationary distribution by hand, a Metropolis acceptance probability left as e^{\\ldots} . You don't need to memorize Python formatting. Before you start: what this week builds on Week 2, the law of total probability and trees : \"probability it rains on day 2\" is a sum over what happened on day 1. That's the whole of lesson 10.1. Week 2, conditional probability : every arrow in a transition diagram is P(\\text{next state} \\mid \\text{current state}) . Week 2, independence : a Markov chain is the first model in the course where consecutive outcomes are dependent on purpose. Week 1, the multiplication principle: a state that remembers the last 3 sunny-or-rainy days has 2^3 = 8 possibilities. Week 6, the law of large numbers : the long-run fraction of time a simulated chain spends in a state settles down, which is why simulation works. Week 9 , the unnormalized posterior: prior × likelihood is known; the integral that normalizes it may not be. The Metropolis algorithm never needs it. Matrix multiplication (not a prerequisite; explained below): row times column. This is the last week of new material. It ties back to Week 9 (MCMC) and to Distributed Systems (gossip, random walks, availability models). What a Markov chain is (lesson 10.1) The problem Lesson 10.1's weather model: if today is sunny , tomorrow is sunny with probability 0.8. If today is rainy , tomorrow is rainy with probability 0.4. Day 0 is sunny. What's the chance day 3 is sunny? It's tempting to say 0.8^3 , but that's the probability that days 1, 2 and 3 are all sunny. Day 3 can also be sunny after some rain in between. You need a way to keep track of every path. The Markov property A stochastic process is a sequence of random variables X_0, X_1, X_2, \\ldots , one per time step, describing a system as it evolves. It's a Markov chain if P(X_{n+1} = j \\mid X_n = i,\\ X_{n-1},\\ \\ldots,\\ X_0) = P(X_{n+1} = j \\mid X_n = i) The future depends on the past only through the present . Once you know today's state, yesterday's adds nothing. Two things the Markov property is not : It's not independence. Tomorrow's weather does depend on today's (0.8 versus 0.6 for sun). It just doesn't additionally depend on yesterday's. It's not always realistic. Lesson 10.1's example: the chance a patient recovers tomorrow probably depends on how long they've been sick, not just on whether they're sick today. Transition diagrams Draw each state as a circle and each possible move as an arrow labeled with its probability: S Sunny R Rainy 0.8 0.4 0.2 0.6 the arrows out of each state sum to 1 Lesson 10.1's weather chain. Each arrow is a conditional probability \"tomorrow given today\", so the arrows leaving a state add to 1 (0.8 + 0.2 and 0.6 + 0.4). The arrows into a state don't have to. The probabilities on the arrows leaving each state add to 1, because from any state the chain has to go somewhere (staying put is the loop). Sunny → rainy is 1 - 0.8 = 0.2 , and rainy → sunny is 1 - 0.4 = 0.6 . Several steps ahead: trees and the law of total probability To find P(\\text{day 2 rainy}) starting from sunny, condition on day 1: P(R_2) = P(S_1)\\,P(R_2 \\mid S_1) + P(R_1)\\,P(R_2 \\mid R_1) = 0.8(0.2) + 0.2(0.4) = 0.16 + 0.08 = 0.24 So P(S_2) = 0.76 . One more step: P(S_3) = P(S_2)(0.8) + P(R_2)(0.6) = 0.76(0.8) + 0.24(0.6) = 0.608 + 0.144 = 0.752 The recurrence Write p_n = P(\\text{day } n \\text{ is sunny}) . The step above works for every n : p_{n+1} = 0.8\\,p_n + 0.6\\,(1 - p_n) = 0.2\\,p_n + 0.6 Each day: the sunny share stays sunny with probability 0.8, and the rainy share 1 - p_n turns sunny with probability 0.6. Starting from p_0 = 1 : p_1 = 0.8 , p_2 = 0.76 , p_3 = 0.752 , p_4 = 0.7504 , … Where does it settle? A value that the recurrence doesn't change solves p = 0.2p + 0.6 , so p = 0.75 . In the long run, 75% of days are sunny , whatever day 0 was. That's lesson 10.2's stationary distribution, found here without a matrix. Worked example Lesson 10.1: weather, days 2 and 3 Day 0 is sunny. (a) P(\\text{day 2 rainy}) ? (b) P(\\text{day 3 sunny}) ? (c) Why isn't (b) equal to 0.8^3 ? Show solution (a) 1 - 0.76 = 0.24 . (b) 0.8(0.76) + 0.6(0.24) = 0.752 . (c) 0.8^3 = 0.512 is the probability that all three days are sunny; day 3 can also be sunny after a rainy day 1 or 2. About the posted solution: the numbers are right, but the first answer line is blank, so each answer sits one bullet above its question: \"1 − 0.76 = 0.24\" answers part (a), \"0.752\" answers (b), and the 0.8^3 remark answers (c). Check yourself Lesson 10.1: the programming student After a day solving the problem (S), the student succeeds again with probability 0.9; after a day not solving it (N), they succeed with probability 0.5. (a) The four arrows? (b) Succeeds today: probability of success two days from now? (c) A recurrence for p_n = P(\\text{success on day } n) ? (d) The long-run success rate? Show answer (a) S → S 0.9, S → N 0.1, N → S 0.5, N → N 0.5. (b) 0.9(0.9) + 0.1(0.5) = 0.86 . (c) p_{n+1} = 0.9p_n + 0.5(1 - p_n) = 0.4p_n + 0.5 . (d) p = 0.4p + 0.5 gives p = 5/6 . Parts (a)–(c) match the posted solution; (d) is extra. When the future depends on more than today: redefine the state Lesson 10.1's question: is a weather model that uses the last two days a Markov chain? With states \"sunny\" and \"rainy\", no : knowing today isn't enough. But you can make it one by changing what a state is : let the state be the pair (yesterday, today). Then the next state depends only on the current pair, and the Markov property holds again. The lesson's second video does this. Two consequences worth knowing: Counting states: with k days of memory and 2 kinds of weather, there are 2^k states. Three days gives 8: SSS, SSR, SRS, SRR, RSS, RSR, RRS, RRR. Many impossible moves: from (yesterday, today) = (x, y) , the next state must be (y, z) : tomorrow's \"yesterday\" is today's \"today.\" So each state can only move to the two states that start with its last letter, and every other entry in that row of the transition matrix is 0. Homework 10's second problem is built on this idea. Transition matrices (lesson 10.2) The problem Trees grow exponentially with the number of steps; with 3 states and 10 steps there are 3^{10} paths. A transition matrix keeps all the probabilities in one table, and matrix multiplication does the bookkeeping. The matrix The instructor calls it A . Entry A_{ij} is the probability of moving from state i to state j : Rows are \"from,\" columns are \"to.\" Every row sums to 1. (Columns don't have to.) For the weather chain with states in the order (Sunny, Rainy): A = \\begin{pmatrix} 0.8 & 0.2 \\\\ 0.6 & 0.4 \\end{pmatrix} Probability vectors and one step A probability vector v_n is a row listing the probabilities of being in each state at step n . Starting sunny, v_0 = (1, 0) . One step forward is a vector-times-matrix product: v_{n+1} = v_n A Each entry is \"row vector times a column of A ,\" which is exactly the law of total probability: P(S_{n+1}) = P(S_n)(0.8) + P(R_n)(0.6) . For v_0 = (0.5, 0.5) : v_1 = (0.5 \\cdot 0.8 + 0.5 \\cdot 0.6,\\ 0.5 \\cdot 0.2 + 0.5 \\cdot 0.4) = (0.7, 0.3) . Many steps: powers of A Applying the step n times: v_n = v_0 A^n and the entries of A^n are the n -step transition probabilities : (A^n)_{ij} = P(X_n = j \\mid X_0 = i) . Multiplying by hand (row of the left matrix times column of the right one): A^2 = \\begin{pmatrix} 0.8 & 0.2 \\\\ 0.6 & 0.4 \\end{pmatrix}\\begin{pmatrix} 0.8 & 0.2 \\\\ 0.6 & 0.4 \\end{pmatrix} = \\begin{pmatrix} 0.8(0.8) + 0.2(0.6) & 0.8(0.2) + 0.2(0.4) \\\\ 0.6(0.8) + 0.4(0.6) & 0.6(0.2) + 0.4(0.4) \\end{pmatrix} = \\begin{pmatrix} 0.76 & 0.24 \\\\ 0.72 & 0.28 \\end{pmatrix} Row 1 says: starting sunny, day 2 is sunny with probability 0.76 and rainy with 0.24, matching the tree. Row 2 is the same question starting rainy. Each row of A^2 still sums to 1. Worked example Lesson 10.2: the server A server is operational (O) or down (D). If it's up, it's still up an hour later with probability 0.9; if it's down, it's back up an hour later with probability 0.4. (a) The matrix? (b) A^2 by hand? (c) Down now: probability it's operational two hours later? Show solution (a) A = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.4 & 0.6 \\end{pmatrix} , states in the order (O, D). (b) A^2 = \\begin{pmatrix} 0.81 + 0.04 & 0.09 + 0.06 \\\\ 0.36 + 0.24 & 0.04 + 0.36 \\end{pmatrix} = \\begin{pmatrix} 0.85 & 0.15 \\\\ 0.60 & 0.40 \\end{pmatrix} . (c) Row D, column O of A^2 : 0.60 . Matches the posted solution. Doing it in Python (lesson 10.2) python Copy import numpy as np A = np.array([[ 0.8 , 0.2 ], [ 0.6 , 0.4 ]]) np.linalg.matrix_power(A, 2 ) # A squared: the matrix product A @ A A** 2 # NOT A squared: squares each entry separately v0 = np.array([ 1 , 0 ]) # start sunny v0 @ A # one step: [0.8, 0.2] v0 @ np.linalg.matrix_power(A, 10 ) # ten steps @ is matrix multiplication. The lesson flags A**2 as the trap: it gives \\begin{pmatrix} 0.64 & 0.04 \\\\ 0.36 & 0.16 \\end{pmatrix} , whose rows don't even sum to 1. Stationary distributions A stationary distribution is a probability vector \\pi that one step doesn't change: \\pi A = \\pi, \\qquad \\textstyle\\sum_i \\pi_i = 1 If the chain's distribution is ever \\pi , it stays \\pi forever. That doesn't mean the chain stops moving: individual days still switch between sun and rain. It's the probabilities that hold steady, because the flow into each state balances the flow out. Finding it by hand: write \\pi A = \\pi as one equation per state, add \\sum \\pi_i = 1 , and solve. The \\pi A = \\pi equations always have one redundant equation (they only fix the ratios ); the sum-to-1 equation fixes the scale. Worked example Weather and server, by hand (a) Weather: solve \\pi A = \\pi for A = \\begin{pmatrix} 0.8 & 0.2 \\\\ 0.6 & 0.4 \\end{pmatrix} . (b) Server: A = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.4 & 0.6 \\end{pmatrix} . Show solution (a) With \\pi = (s, r) , the first column gives 0.8s + 0.6r = s , so 0.6r = 0.2s and s = 3r . With s + r = 1 : \\pi = (0.75, 0.25) , the same 0.75 the recurrence found. (b) With \\pi = (o, d) : 0.9o + 0.4d = o gives 0.4d = 0.1o , so o = 4d ; then \\pi = (0.8, 0.2) . In the long run the server is up 80% of the time. Matches the posted solution. Two-state shortcut: for A = \\begin{pmatrix} 1-a & a \\\\ b & 1-b \\end{pmatrix} (leave state 1 with probability a , leave state 2 with probability b ), balancing the flow \\pi_1 a = \\pi_2 b gives \\pi = \\left(\\frac{b}{a+b},\\ \\frac{a}{a+b}\\right) Weather: a = 0.2 , b = 0.6 , so \\pi = (0.6/0.8,\\ 0.2/0.8) = (0.75, 0.25) . Worked example Lesson 10.2: idle, processing, overloaded A = \\begin{pmatrix} 0.5 & 0.5 & 0 \\\\ 0.2 & 0.6 & 0.2 \\\\ 0 & 0.5 & 0.5 \\end{pmatrix} for states (I, P, O). The lesson estimates the limit with A^{100} in Python. Find the stationary distribution by hand. Show solution The zeros mean the system can't jump straight from idle to overloaded or back in one step. With \\pi = (i, p, o) : column I gives 0.5i + 0.2p = i , so i = 0.4p . Column O gives 0.2p + 0.5o = o , so o = 0.4p . Then 0.4p + p + 0.4p = 1 gives p = \\frac59 , and \\pi = \\left(\\frac29, \\frac59, \\frac29\\right) \\approx (0.222, 0.556, 0.222) : the lesson's A^{100} rows exactly. Its 5-step value from idle, v_5 \\approx (0.238, 0.556, 0.207) , is already close. Limiting distributions A limiting distribution is where the chain ends up regardless of where it starts : \\lim_{n \\to \\infty} v_0 A^n = \\pi \\quad \\text{for every starting vector } v_0 When it exists, every row of A^n approaches \\pi , because row i is \"start in state i .\" 0 0.25 0.5 0.75 1 0 1 2 3 4 5 6 7 8 0.8 0.76 0.752 0.6 0.72 0.744 stationary: 0.75 start sunny, v₀ = (1, 0) start rainy, v₀ = (0, 1) day n P(day n is sunny) for the weather chain, from two different starts. The gap to 0.75 shrinks by a factor of 5 every day (0.25, 0.05, 0.01, …), so after a week the start no longer matters. The rows of Aⁿ converge to the same vector (0.75, 0.25), which is what a limiting distribution means. From lesson 10.2: Every limiting distribution is stationary , but not every stationary distribution is limiting. A stationary distribution is about one step ( \\pi A = \\pi ). A limiting distribution is about the long run from anywhere . The lesson's two small examples show the gap: B = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix} C = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix} Behavior alternates states every step never leaves its starting state Stationary distributions only (0.5, 0.5) every probability vector Limiting distribution? no : from (0.3, 0.7) it flips between (0.3, 0.7) and (0.7, 0.3) forever no : the long run is wherever you started So a chain can have a single stationary distribution and still no limit ( B , which cycles), or many stationary distributions and no limit that ignores the start ( C ). Lesson 10.2 notes that a chain with more than one stationary distribution can't have a start-independent limit ; one of Homework 10's questions explores why. When does a limit exist? (Grinstead and Snell 11.3, lightly) Informally, a chain settles to a single limit from any start when (1) every state can eventually reach every other state, so it can't get stuck in a corner, and (2) it doesn't cycle on a fixed rhythm the way B does. One easy test: if some power A^k has all entries positive , the chain is \"regular\" and has a limiting distribution. The weather chain's A already does ( k = 1 ). The lesson says you aren't expected to learn the formal theorems. The stepper above uses P and \\pi_0 where the lessons use A and v_0 ; same objects. Monte Carlo methods (lesson 10.3) Monte Carlo in one line A Monte Carlo method approximates a number by repeated random sampling : simulate many times and average. Week 7's bootstrap was one; so is estimating \\pi by throwing random darts at a square and counting how many land in the quarter circle. The law of large numbers says the average converges, and the Central Limit Theorem says the error shrinks like 1/\\sqrt N : ten times the accuracy costs a hundred times the runs. Simulating a Markov chain To simulate a chain, start in a state and repeatedly draw the next state using the current state's row of the matrix as the probabilities. In the lesson's Python: python Copy import numpy as np P = np.array([[ 0 , 0.5 , 0.5 , 0 ], # page A links to B and C [ 0 , 0 , 0.5 , 0.5 ], # page B links to C and D [ 1 , 0 , 0 , 0 ], # page C links to A [ 0 , 0 , 1 , 0 ]]) # page D links to C states = [ 0 ] # start on page A for i in range ( 10000 ): current = states[- 1 ] next_state = np.random.choice( 4 , p=P[current]) # draw using row `current` states.append(next_state) for i in range ( 4 ): print (np.mean(np.array(states) == i)) # share of time on each page Two different questions: \"where at step n?\" versus \"how much time in each state?\" Lesson 10.3's quick activity uses the alternating chain B , always starting in state 1: Approach A: run 1,000 separate simulations of 100 steps and record only each one's final state. After an even number of steps, every run is back in state 1, so 100% of the recorded states are state 1. With 101 steps, 0% are. Approach B: run one simulation of 100,000 steps and record every state. Half the time it's in each state: 50% . Approach A estimates the distribution at a particular time , v_n , which for B never settles. Approach B estimates the long-run proportion of time in each state, which matches the stationary distribution (0.5, 0.5) even though B has no limiting distribution. So the lesson's answer is Approach B for approximating the stationary distribution. For a chain like the weather one, which does have a limit, both approaches agree once n is large. Burn-in: the first stretch of a simulation still \"remembers\" the starting state. Discarding those early steps reduces the influence of the start. PageRank How important is a web page? Imagine a surfer who clicks a random link on each page, forever. Pages the surfer visits often are important. That's a Markov chain on the pages, and a page's PageRank is its long-run share of the surfer's time: its stationary probability. For the lesson's four pages (matrix above), solve \\pi P = \\pi : A's only incoming link is from C, which has just one outgoing link: \\pi_A = \\pi_C . B is linked only from A (half of A's clicks): \\pi_B = \\frac12\\pi_A . D is linked only from B: \\pi_D = \\frac12\\pi_B = \\frac14\\pi_A . Sum to 1: \\pi_A(1 + \\frac12 + 1 + \\frac14) = 1 , so \\pi_A = \\frac{4}{11} . \\pi = \\left(\\tfrac{4}{11},\\ \\tfrac{2}{11},\\ \\tfrac{4}{11},\\ \\tfrac{1}{11}\\right) \\approx (0.3636,\\ 0.1818,\\ 0.3636,\\ 0.0909) That's the lesson's expected result. Notice A ties C for first place with a single incoming link, while C has three: A's one link comes from an important page that sends all its traffic to A. PageRank rewards links from important pages, not just many links. (Real PageRank also lets the surfer jump to a random page now and then, so no page can trap them.) Markov chain Monte Carlo (MCMC) So far: given a chain, find its stationary distribution (a probability question). MCMC reverses it (a statistics question): given a distribution you want samples from, build a chain whose stationary distribution is that target. Run the chain, discard a burn-in, and the visited states are (correlated) samples from the target. Why bother? Week 9's posterior is f(\\theta \\mid D) = \\frac{P(D \\mid \\theta)\\,f(\\theta)}{P(D)} The numerator is easy. The denominator P(D) is an integral, and with many unknown parameters at once it's a many-dimensional integral nobody can do. MCMC never needs it. The Metropolis algorithm Target density \\pi(x) , known only up to a constant. From the current state x : Propose a new state y from a symmetric proposal (moving from x to y is as likely as from y to x ; for example, y = x plus a small random step). Accept with probability \\min\\left(1, \\dfrac{\\pi(y)}{\\pi(x)}\\right) : uphill ( \\pi(y) \\ge \\pi(x) ): always move; downhill : move with probability equal to the ratio. If you reject , stay put and record the current state again . Why the constant doesn't matter: only the ratio \\pi(y)/\\pi(x) appears, and any constant cancels. For a posterior, \\frac{f(\\theta_2 \\mid D)}{f(\\theta_1 \\mid D)} = \\frac{P(D \\mid \\theta_2)\\,f(\\theta_2)}{P(D \\mid \\theta_1)\\,f(\\theta_1)} and P(D) is gone. Why accept downhill moves at all: if you always rejected them, the chain would climb to the highest point and stay there. That's an optimizer, not a sampler. Accepting downhill moves in proportion to the ratio is exactly what makes the time spent in each region proportional to the density. Costs: consecutive MCMC samples are not independent (each depends on the last), and convergence to the target can be slow, so you need burn-in and many steps. Worked example Lesson 10.3: sampling from Ce^{-x^4} Target f(x) = Ce^{-x^4} with unknown C ; symmetric proposals. (a) Current x = 1 , proposed y = 0.5 : acceptance probability? (b) The reverse move, 0.5 → 1? (c) If (b)'s proposal is rejected, what's recorded next? (d) Why isn't C needed? (e) Why not always reject downhill moves? Show solution (a) \\dfrac{f(0.5)}{f(1)} = \\dfrac{Ce^{-0.0625}}{Ce^{-1}} = e^{0.9375} > 1 , so \\min(1, e^{0.9375}) = 1 : always accept. (b) \\min(1, e^{-0.9375}) \\approx 0.392 . (c) The current state, 0.5, is recorded again. (d) C cancels in the ratio. (e) The chain would drift to the peak at 0 and stay, instead of producing a sample that represents the whole distribution. All five match the posted solution. On the final, e^{-0.9375} is a complete answer. -1.5 -1 -0.5 0 0.5 1 1.5 x: e^(−1) ≈ 0.368 y: e^(−0.0625) ≈ 0.939 x = 1 → y = 0.5 (uphill): ratio e^(0.9375) > 1, always accept 0.5 → 1 (downhill): ratio e^(−0.9375) ≈ 0.392, accept 39% of the time unnormalized density e^(−x⁴); the constant C never appears Lesson 10.3's Metropolis problem. Only the ratio of the two heights matters, so the unknown constant C cancels. Uphill moves are always taken; downhill moves are taken with probability equal to the ratio, which is what lets the chain spend time in the tails in proportion to the density instead of climbing to the peak and staying there. The final and this week The final is Thu 12/10, 2:30–4:20 in B204 : cumulative with an emphasis on Weeks 8–10, about 6–8 questions, two handwritten sheets (both sides), no calculator. As of its 11/29 update, the Final page's Week 10 practice problems say \"To Be Added\" , so check it again before the exam. Until then, the lesson problems and Homework 10 are the practice. Every posted lesson solution checks out (10.1's first one is just shifted by a line, as noted above). What exam-ready looks like for this week: Draw a transition diagram from words, and write its matrix with rows = from . Compute two or three steps ahead with a tree, a recurrence or v_0 A^n (2×2 or a sparse 3×3 by hand). Solve \\pi A = \\pi with \\sum \\pi_i = 1 , and use the two-state shortcut. Say whether a chain has a limiting distribution, using B and C as your reference cases. Explain time- n distribution versus long-run proportion (the 100% / 0% / 50% activity). Compute a Metropolis acceptance probability, leaving e^{\\ldots} unsimplified, and say why the constant cancels. A note on the Canvas pages: the Week 10 To-Do page is a leftover copy of Week 5's (it mentions Exam 1 in T126 and a \"Week 5 Discussion\" due \"Sunday May 11\"). Go by the Homework 10 discussion's due date. The 11/18 announcement said Week 10 would be due Friday 12/4; Canvas now lists Sunday 12/6, 11:59 pm . Homework 10 at a glance Initial post Sun 12/6 (11:59 pm), one comment by Tue 12/8 . The instructor will post solutions shortly after the comments are due. It isn't due yet and AI help is limited to Python formatting, so this table points to methods only: # Problem Where to look 1 Normal / performance issues / unavailable system \"Transition matrices\" (rows = from), \"Many steps: powers of A\" for A^2 and 5 steps, and \"Stationary distributions\" for solving \\pi A = \\pi 2 Weather that depends on the last two days \"When the future depends on more than today: redefine the state,\" then \"Many steps\" and \"Limiting distributions\" 3 Gambler's ruin with $0–$4 \"Limiting distributions\" and the B / C table; think about what a state the chain can never leave looks like as a row of A 4 PageRank on five pages \"PageRank\" (the lesson's four-page version) and \"Simulating a Markov chain\" 5 Metropolis for Cp^7(1-p)^3 \"The Metropolis algorithm\" and lesson 10.3's example (the same steps with a different density) 6 True or false, seven statements \"The Markov property\" (independence), the B / C table, \"Two different questions\", \"Monte Carlo in one line\" and \"The Metropolis algorithm\" There's also extra credit : post your course-evaluation confirmation by Mon 12/7 for +2 points on the final (the 11/30 announcement). Absorbing state A state the chain can never leave once it arrives; its row of the transition matrix has a 1 on the diagonal. Burn-in The early steps of a simulated chain, discarded so the starting state has less influence. Limiting distribution A distribution \\pi with v_0A^n \\to \\pi for every starting vector v_0 . Every limiting distribution is stationary. Markov chain A stochastic process in which the next state depends only on the current state, not on earlier history. Markov property P(X_{n+1} \\mid X_n, \\ldots, X_0) = P(X_{n+1} \\mid X_n) . It doesn't mean consecutive states are independent. MCMC (Markov chain Monte Carlo) Sampling from a hard distribution by building a Markov chain whose stationary distribution is that distribution, then recording the states it visits. Metropolis algorithm An MCMC method. Propose y symmetrically from x ; accept with probability \\min(1, \\pi(y)/\\pi(x)) ; on rejection record x again. Monte Carlo method Approximating a number by repeated random sampling and averaging. PageRank A page's long-run share of a random surfer's visits, i.e. its stationary probability on the link graph. Probability vector A row vector of nonnegative entries summing to 1, giving the probability of each state at one time step ( v_n ). Stationary distribution A probability vector \\pi with \\pi A = \\pi : one step leaves it unchanged, though the chain keeps moving. Stochastic process A sequence of random variables X_0, X_1, X_2, \\ldots describing a system evolving over time. Transition diagram States drawn as circles, with an arrow labeled P(i \\to j) for each possible move; the arrows leaving a state sum to 1. Transition matrix The matrix A with A_{ij} = P(\\text{next} = j \\mid \\text{now} = i) . Rows are \"from,\" columns \"to\"; each row sums to 1.",
+ "sheetText": "Markov property: P(X_{n+1} \\mid X_n, \\ldots, X_0) = P(X_{n+1} \\mid X_n) . Not independence. More memory → redefine the state as the last k days ( 2^k states; from (x, y) you can only go to (y, z) ). Diagram: arrows out of each state sum to 1. Tree / total probability: P(S_{n+1}) = P(S_n)\\,a + (1 - P(S_n))\\,b . Weather (0.8, 0.6): p_{n+1} = 0.2p_n + 0.6 ; from sunny 1, .8, .76, .752 → 0.75. Fixed point: solve p = 0.2p + 0.6 . Matrix A : A_{ij} = P(i \\to j) ; rows = from, each row sums to 1. Row vector v_{n+1} = v_n A , v_n = v_0A^n ; (A^n)_{ij} = n -step probability. Weather A^2 = \\begin{pmatrix}.76 & .24\\\\ .72 & .28\\end{pmatrix} . Server \\begin{pmatrix}.9 & .1\\\\ .4 & .6\\end{pmatrix}^2 = \\begin{pmatrix}.85 & .15\\\\ .60 & .40\\end{pmatrix} . Stationary: \\pi A = \\pi , \\sum\\pi_i = 1 (one equation is redundant). Two states, leave rates a, b : \\pi = (\\frac{b}{a+b}, \\frac{a}{a+b}) . Weather (.75, .25); server (.8, .2); I/P/O (\\frac29, \\frac59, \\frac29) . Limiting: v_0A^n \\to \\pi for every v_0 ; rows of A^n \\to \\pi . Limiting ⇒ stationary, not conversely. B = \\begin{pmatrix}0&1\\\\1&0\\end{pmatrix} : stationary (.5, .5), no limit (periodic). C = I : every vector stationary. Some A^k all positive ⇒ limit exists. Python: np.linalg.matrix_power(A, n) , v0 @ A ; A**2 is entrywise (wrong). Simulation: final states of many runs ≈ v_n ; one long run's share of time ≈ stationary π (alternating chain: 100% / 0% / 50%). Burn-in = drop early steps. PageRank: stationary probability of a random surfer. Lesson's 4 pages: (4, 2, 4, 1)/11. Metropolis: propose y (symmetric); accept with \\min(1, \\pi(y)/\\pi(x)) ; reject → record x again. Constant cancels. e^{-x^4} : 1 → 0.5 accept 1; 0.5 → 1 accept e^{-0.9375} \\approx 0.39 . Samples correlated; slow mixing. Monte Carlo error \\propto 1/\\sqrt N : 10× accuracy = 100× runs.",
+ "course": "st"
+}

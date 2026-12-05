@@ -1,0 +1,392 @@
+{
+ "id": "st-w3",
+ "week": 3,
+ "mark": "W3",
+ "title": "Discrete random variables",
+ "subtitle": "PMF and CDF, expected value and variance, Bernoulli, binomial, geometric, Poisson, uniform, and your first Python simulations",
+ "dates": "Lessons 3.1–3.4",
+ "book": "MIT 18.05 Class 4 (prep a, b), Class 5a (sections 1–2)",
+ "exams": [
+  "On Exam 1 (Thu 10/22)"
+ ],
+ "sheet": "<p><strong><abbr title=\"probability mass function\">PMF</abbr></strong> <span class=\"tex\">p(a) = P(X=a)</span>, sums to 1. <strong><abbr title=\"cumulative distribution function\">CDF</abbr></strong> <span class=\"tex\">F(a) = P(X\\le a)</span>, a step function; <span class=\"tex\">P(a&lt;X\\le b) = F(b)-F(a)</span>. Max of 2 dice: <span class=\"tex\">P(M=a) = \\frac{2a-1}{36}</span> (via the <abbr title=\"cumulative distribution function\">CDF</abbr> <span class=\"tex\">a^2/36</span>).</p>\n<p><span class=\"tex\">E[X] = \\sum x p(x)</span>; <span class=\"tex\">E[h(X)] = \\sum h(x)p(x)</span>; <span class=\"tex\">E[aX+b] = aE[X]+b</span>; <span class=\"tex\">E[X+Y] = E[X]+E[Y]</span> always.\n<span class=\"tex\">\\text{Var}(X) = E[X^2]-\\mu^2</span>; <span class=\"tex\">\\text{Var}(aX+b) = a^2\\text{Var}(X)</span>; independent ⇒ <span class=\"tex\">\\text{Var}(X+Y) = \\text{Var}X + \\text{Var}Y</span>.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th><abbr title=\"probability mass function\">PMF</abbr></th>\n<th>E</th>\n<th>Var</th>\n</tr>\n</thead><tbody><tr>\n<td>Bernoulli(<span class=\"tex\">p</span>)</td>\n<td><span class=\"tex\">p</span>, <span class=\"tex\">1-p</span></td>\n<td><span class=\"tex\">p</span></td>\n<td><span class=\"tex\">p(1-p)</span></td>\n</tr>\n<tr>\n<td>Binomial(<span class=\"tex\">n,p</span>)</td>\n<td><span class=\"tex\">\\binom nk p^k q^{n-k}</span></td>\n<td><span class=\"tex\">np</span></td>\n<td><span class=\"tex\">npq</span></td>\n</tr>\n<tr>\n<td><strong>Geometric(<span class=\"tex\">p</span>), trials</strong></td>\n<td><span class=\"tex\">q^{k-1}p</span>, <span class=\"tex\">k\\ge1</span></td>\n<td><span class=\"tex\">1/p</span></td>\n<td><span class=\"tex\">q/p^2</span></td>\n</tr>\n<tr>\n<td>Geometric, failures (18.05)</td>\n<td><span class=\"tex\">q^k p</span>, <span class=\"tex\">k\\ge0</span></td>\n<td><span class=\"tex\">q/p</span></td>\n<td><span class=\"tex\">q/p^2</span></td>\n</tr>\n<tr>\n<td>Poisson(<span class=\"tex\">\\lambda</span>)</td>\n<td><span class=\"tex\">e^{-\\lambda}\\lambda^k/k!</span></td>\n<td><span class=\"tex\">\\lambda</span></td>\n<td><span class=\"tex\">\\lambda</span></td>\n</tr>\n<tr>\n<td>Uniform{a..b}</td>\n<td><span class=\"tex\">\\frac1{b-a+1}</span></td>\n<td><span class=\"tex\">\\frac{a+b}2</span></td>\n<td><span class=\"tex\">\\frac{(b-a+1)^2-1}{12}</span></td>\n</tr>\n</tbody></table></div>\n<p>Geometric: <span class=\"tex\">P(X&gt;k) = q^k</span>, memoryless. Poisson: scale <span class=\"tex\">\\lambda</span> with the window; sums add rates; ≈ Binomial when <span class=\"tex\">n</span> is large, <span class=\"tex\">p</span> small, <span class=\"tex\">\\lambda = np</span>.</p>\n<p>SciPy: <code>binom.pmf(k,n,p)</code>, <code>.cdf</code>, <code>.sf</code> (<span class=\"tex\">P(X&gt;k)</span>), <code>geom.pmf(k,p)</code>, <code>poisson.pmf(k,λ)</code>, <code>.mean()</code>, <code>.var()</code>.</p>\n",
+ "overview": "<p>A <strong>random variable</strong> is a number attached to each outcome: the number of heads, the maximum of two dice, how many shots until the first basket. This week covers:</p>\n<ul>\n<li><strong>Distribution.</strong> The <strong><abbr title=\"probability mass function\">PMF</abbr> (probability mass function)</strong> says how likely each value is; the <strong><abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function)</strong> says how likely it is to be <em>at most</em> each value.</li>\n<li><strong>Summary numbers.</strong> The <strong>expected value</strong> is the long-run average. The <strong>variance</strong> and <strong>standard deviation</strong> say how spread out the values are.</li>\n<li><strong>Named models</strong> that cover most &quot;how many ___ until ___&quot; and &quot;how many ___ out of ___&quot; questions: <strong>binomial</strong> (successes in <span class=\"tex\">n</span> tries), <strong>geometric</strong> (tries until the first success), <strong>Poisson</strong> (counts of rare events in a window).</li>\n<li><strong>Simulation.</strong> Python can check any of these by brute force.</li>\n</ul>\n",
+ "pitfalls": "<ul>\n<li>Using the 18.05 failures-geometric formula when the question counts <strong>tries until</strong> success (or the reverse). Check whether <span class=\"tex\">k</span> starts at 0 or 1.</li>\n<li>Forgetting to <strong>rescale</strong> <span class=\"tex\">\\lambda</span> when the Poisson window changes.</li>\n<li><span class=\"tex\">\\text{Var}(aX + b) = a\\,\\text{Var}(X)</span>: wrong. It&#39;s <span class=\"tex\">a^2</span>.</li>\n<li><span class=\"tex\">\\text{Var}(X - Y) = \\text{Var}X - \\text{Var}Y</span>: wrong. For independent variables it&#39;s <span class=\"tex\">\\text{Var}X + \\text{Var}Y</span>. Variances never subtract.</li>\n<li>Using the binomial when trials aren&#39;t independent or <span class=\"tex\">p</span> changes (drawing without replacement from a small population).</li>\n<li>Computing <span class=\"tex\">P(X \\ge 1)</span> by summing many terms instead of <span class=\"tex\">1 - P(X = 0)</span>.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Distributed Systems:</strong> retries until success are geometric (expected <span class=\"tex\">1/p</span> attempts). Request arrivals are Poisson, as in the M/M/1 queue in Chapter 1, whose queue length is the failures-version geometric distribution. Replica availability, &quot;k of n up,&quot; is binomial.</li>\n<li><strong>Week 4:</strong> the exponential distribution is the continuous cousin of the geometric (memoryless waiting times), and it&#39;s the gap between Poisson arrivals.</li>\n<li><strong>Week 6:</strong> the law of large numbers explains why simulations converge.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-random-variables-pmf-cdf",
+   "l": 2,
+   "h": "Random variables, PMF, CDF",
+   "t": "Random variables, PMF, CDF"
+  },
+  {
+   "id": "t-expected-value",
+   "l": 2,
+   "h": "Expected value",
+   "t": "Expected value"
+  },
+  {
+   "id": "t-variance-and-standard-deviation",
+   "l": 2,
+   "h": "Variance and standard deviation",
+   "t": "Variance and standard deviation"
+  },
+  {
+   "id": "t-the-named-discrete-distributions",
+   "l": 2,
+   "h": "The named discrete distributions",
+   "t": "The named discrete distributions"
+  },
+  {
+   "id": "t-binomial",
+   "l": 3,
+   "h": "Binomial",
+   "t": "Binomial"
+  },
+  {
+   "id": "t-geometric",
+   "l": 3,
+   "h": "Geometric",
+   "t": "Geometric"
+  },
+  {
+   "id": "t-poisson",
+   "l": 3,
+   "h": "Poisson",
+   "t": "Poisson"
+  },
+  {
+   "id": "t-simulation-in-python-lesson-3-4",
+   "l": 2,
+   "h": "Simulation in Python (lesson 3.4)",
+   "t": "Simulation in Python (lesson 3.4)"
+  }
+ ],
+ "body": "<h2 id=\"t-random-variables-pmf-cdf\">Random variables, PMF, CDF</h2>\n<p>A <strong>discrete random variable</strong> <span class=\"tex\">X</span> is a function from <span class=\"tex\">\\Omega</span> to a countable set of numbers.</p>\n<ul>\n<li><strong>Probability mass function (<abbr title=\"probability mass function\">PMF</abbr>):</strong> <span class=\"tex\">p(a) = P(X = a)</span>, with <span class=\"tex\">0 \\le p(a) \\le 1</span> and <span class=\"tex\">\\sum_a p(a) = 1</span>.</li>\n<li><strong>Cumulative distribution function (<abbr title=\"cumulative distribution function\">CDF</abbr>):</strong> <span class=\"tex\">F(a) = P(X \\le a)</span>. It&#39;s a non-decreasing <strong>step function</strong> that goes from 0 to 1 and jumps by <span class=\"tex\">p(a)</span> at each value <span class=\"tex\">a</span>.</li>\n<li><span class=\"tex\">P(a &lt; X \\le b) = F(b) - F(a)</span>.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Maximum of two dice (lesson 3.1)</span></div><div class=\"ex-q\"><p>Roll two dice and let <span class=\"tex\">M = \\max(i, j)</span>. Find the <abbr title=\"probability mass function\">PMF</abbr>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">M \\le a</span> means both dice are <span class=\"tex\">\\le a</span>: <span class=\"tex\">P(M \\le a) = (a/6)^2 = a^2/36</span>. So <span class=\"tex\">P(M = a) = \\frac{a^2 - (a-1)^2}{36} = \\frac{2a-1}{36}</span>:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th><span class=\"tex\">a</span></th>\n<th>1</th>\n<th>2</th>\n<th>3</th>\n<th>4</th>\n<th>5</th>\n<th>6</th>\n</tr>\n</thead><tbody><tr>\n<td><span class=\"tex\">p(a)</span></td>\n<td>1/36</td>\n<td>3/36</td>\n<td>5/36</td>\n<td>7/36</td>\n<td>9/36</td>\n<td>11/36</td>\n</tr>\n</tbody></table></div>\n<p>Computing the <abbr title=\"cumulative distribution function\">CDF</abbr> first and then differencing is a trick worth keeping for maxima and minima.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-expected-value\">Expected value</h2>\n<div class=\"tex-d\">E[X] = \\sum_x x\\,p(x)</div>\n<p>It&#39;s the probability-weighted average: the long-run average of many repetitions, or the balance point of the <abbr title=\"probability mass function\">PMF</abbr> (probability mass function).</p>\n<ul>\n<li><strong>Function of <span class=\"tex\">X</span></strong> (the &quot;law of the unconscious statistician,&quot; <abbr title=\"law of the unconscious statistician\">LOTUS</abbr> (law of the unconscious statistician)): <span class=\"tex\">E[h(X)] = \\sum_x h(x)\\,p(x)</span>. You don&#39;t need the distribution of <span class=\"tex\">h(X)</span>.</li>\n<li><strong>Linearity:</strong> <span class=\"tex\">E[aX + b] = aE[X] + b</span>, and <span class=\"tex\">E[X + Y] = E[X] + E[Y]</span> <strong>always</strong>, even if <span class=\"tex\">X</span> and <span class=\"tex\">Y</span> are dependent.</li>\n<li>In general <span class=\"tex\">E[X^2] \\ne (E[X])^2</span> and <span class=\"tex\">E[1/X] \\ne 1/E[X]</span>.</li>\n</ul>\n<h2 id=\"t-variance-and-standard-deviation\">Variance and standard deviation</h2>\n<div class=\"tex-d\">\\text{Var}(X) = E[(X - \\mu)^2] = E[X^2] - (E[X])^2, \\qquad \\sigma = \\sqrt{\\text{Var}(X)}</div>\n<ul>\n<li><span class=\"tex\">\\text{Var}(aX + b) = a^2\\,\\text{Var}(X)</span>. Shifting doesn&#39;t change spread; scaling by <span class=\"tex\">a</span> scales the <abbr title=\"standard deviation\">SD</abbr> (standard deviation) by <span class=\"tex\">|a|</span>.</li>\n<li>If <span class=\"tex\">X</span> and <span class=\"tex\">Y</span> are <strong>independent</strong>, <span class=\"tex\">\\text{Var}(X + Y) = \\text{Var}(X) + \\text{Var}(Y)</span>. (Week 5 handles the dependent case.)</li>\n<li>The <abbr title=\"standard deviation\">SD</abbr> has the same <strong>units</strong> as <span class=\"tex\">X</span>; the variance has squared units.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">A <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) table, end to end</span></div><div class=\"ex-q\"><p><span class=\"tex\">X</span> takes values 0, 1, 2, 3 with probabilities 0.1, 0.3, 0.4, <span class=\"tex\">c</span>. Find <span class=\"tex\">c</span>, <span class=\"tex\">E[X]</span>, <span class=\"tex\">\\text{Var}(X)</span>, and <span class=\"tex\">\\text{Var}(3X+2)</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">c = 1 - 0.8 = 0.2</span>.\n<span class=\"tex\">E[X] = 0(0.1) + 1(0.3) + 2(0.4) + 3(0.2) = 1.7</span>.\n<span class=\"tex\">E[X^2] = 0 + 0.3 + 1.6 + 1.8 = 3.7</span>, so <span class=\"tex\">\\text{Var}(X) = 3.7 - 1.7^2 = 3.7 - 2.89 = 0.81</span> and <span class=\"tex\">\\sigma = 0.9</span>.\n<span class=\"tex\">\\text{Var}(3X + 2) = 9(0.81) = 7.29</span>.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-the-named-discrete-distributions\">The named discrete distributions</h2>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Name</th>\n<th>Models</th>\n<th><abbr title=\"probability mass function\">PMF</abbr> (probability mass function)</th>\n<th><span class=\"tex\">E[X]</span></th>\n<th><span class=\"tex\">\\text{Var}(X)</span></th>\n<th>SciPy</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Bernoulli(<span class=\"tex\">p</span>)</strong></td>\n<td>one yes/no trial</td>\n<td><span class=\"tex\">P(1)=p,\\ P(0)=1-p</span></td>\n<td><span class=\"tex\">p</span></td>\n<td><span class=\"tex\">p(1-p)</span></td>\n<td><code>bernoulli(p)</code></td>\n</tr>\n<tr>\n<td><strong>Binomial(<span class=\"tex\">n, p</span>)</strong></td>\n<td>successes in <span class=\"tex\">n</span> independent trials</td>\n<td><span class=\"tex\">\\binom nk p^k(1-p)^{n-k}</span></td>\n<td><span class=\"tex\">np</span></td>\n<td><span class=\"tex\">np(1-p)</span></td>\n<td><code>binom(n, p)</code></td>\n</tr>\n<tr>\n<td><strong>Geometric(<span class=\"tex\">p</span>)</strong></td>\n<td><strong>trials until</strong> the 1st success (<span class=\"tex\">k = 1, 2, \\dots</span>)</td>\n<td><span class=\"tex\">(1-p)^{k-1}p</span></td>\n<td><span class=\"tex\">\\frac1p</span></td>\n<td><span class=\"tex\">\\frac{1-p}{p^2}</span></td>\n<td><code>geom(p)</code></td>\n</tr>\n<tr>\n<td><strong>Poisson(<span class=\"tex\">\\lambda</span>)</strong></td>\n<td>count of rare events in a window</td>\n<td><span class=\"tex\">e^{-\\lambda}\\frac{\\lambda^k}{k!}</span></td>\n<td><span class=\"tex\">\\lambda</span></td>\n<td><span class=\"tex\">\\lambda</span></td>\n<td><code>poisson(λ)</code></td>\n</tr>\n<tr>\n<td><strong>Uniform{a..b}</strong></td>\n<td>each integer equally likely</td>\n<td><span class=\"tex\">\\frac{1}{b-a+1}</span></td>\n<td><span class=\"tex\">\\frac{a+b}2</span></td>\n<td><span class=\"tex\">\\frac{(b-a+1)^2-1}{12}</span></td>\n<td><code>randint(a, b+1)</code></td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-conv\"><div class=\"call-label\">Geometric: which version?</div><p><strong>Your course (lesson 3.3) and SciPy:</strong> <span class=\"tex\">X</span> = the number of <strong>trials up to and including</strong> the first success, with <span class=\"tex\">P(X=k) = (1-p)^{k-1}p</span>, mean <span class=\"tex\">1/p</span> and <abbr title=\"standard deviation\">SD</abbr> (standard deviation) <span class=\"tex\">\\sqrt{q/p^2}</span> where <span class=\"tex\">q = 1-p</span>. Note the lesson video&#39;s <abbr title=\"standard deviation\">SD</abbr> slip, corrected on the page: it&#39;s <span class=\"tex\">\\sqrt{q/p^2}</span>, not <span class=\"tex\">\\sqrt{p/q^2}</span>.\n<strong><abbr title=\"Massachusetts Institute of Technology\">MIT</abbr> (Massachusetts Institute of Technology) 18.05:</strong> <span class=\"tex\">Y</span> = the number of <strong>failures before</strong> the first success, <span class=\"tex\">P(Y=k) = (1-p)^k p</span> for <span class=\"tex\">k = 0, 1, \\dots</span>, mean <span class=\"tex\">\\frac{1-p}{p}</span>. Same variance. <span class=\"tex\">Y = X - 1</span>.\nIf a problem says &quot;how many <strong>tries until</strong>,&quot; use <span class=\"tex\">X</span>. If the 18.05 reading says &quot;number of tails before the first head,&quot; that&#39;s <span class=\"tex\">Y</span>. See the <strong>Conventions</strong> appendix.</p>\n</aside>\n\n\n\n<h3 id=\"t-binomial\">Binomial</h3>\n<p>The number of successes in <span class=\"tex\">n</span> <strong>independent</strong> trials, each succeeding with the <strong>same</strong> probability <span class=\"tex\">p</span>. It&#39;s a sum of <span class=\"tex\">n</span> Bernoulli(<span class=\"tex\">p</span>) variables, which is why <span class=\"tex\">E = np</span> and <span class=\"tex\">\\text{Var} = np(1-p)</span>.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Guessing on a quiz</span></div><div class=\"ex-q\"><p>6 multiple-choice questions, 4 choices each, all guessed. <span class=\"tex\">Y</span> = number correct. Find <span class=\"tex\">P(Y = 1)</span>, <span class=\"tex\">E[Y]</span> and <span class=\"tex\">P(Y \\ge 1)</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">Y \\sim \\text{Binomial}(6, 1/4)</span>.\n<span class=\"tex\">P(Y=1) = \\binom61 (\\tfrac14)(\\tfrac34)^5 = 6 \\cdot \\frac14 \\cdot \\frac{243}{1024} = \\frac{1458}{4096} \\approx 0.356</span>.\n<span class=\"tex\">E[Y] = 6/4 = 1.5</span>.\n<span class=\"tex\">P(Y \\ge 1) = 1 - (3/4)^6 = 1 - \\frac{729}{4096} \\approx 0.822</span>.</p>\n</div></details></div>\n\n\n\n<h3 id=\"t-geometric\">Geometric</h3>\n<ul>\n<li><span class=\"tex\">P(X &gt; k) = (1-p)^k</span>: the first <span class=\"tex\">k</span> trials all failed. Much easier than summing the <abbr title=\"probability mass function\">PMF</abbr>.</li>\n<li><strong>Memoryless:</strong> <span class=\"tex\">P(X &gt; m + n \\mid X &gt; m) = P(X &gt; n)</span>. After <span class=\"tex\">m</span> failures, the process &quot;starts over.&quot; It&#39;s the only discrete distribution with this property.</li>\n</ul>\n<h3 id=\"t-poisson\">Poisson</h3>\n<p>It counts events in a fixed window when events happen independently at a constant average rate: customers per minute, typos per page, server errors per hour.</p>\n<ul>\n<li>If the rate is <span class=\"tex\">r</span> per unit time, the count over a window of length <span class=\"tex\">t</span> is Poisson(<span class=\"tex\">\\lambda = rt</span>). <strong>Scale <span class=\"tex\">\\lambda</span> with the window</strong> (3 per minute → <span class=\"tex\">\\lambda = 12</span> for 4 minutes).</li>\n<li>The sum of independent Poissons is Poisson with the rates added.</li>\n<li><strong>Poisson approximation to the binomial:</strong> if <span class=\"tex\">n</span> is large and <span class=\"tex\">p</span> is small, Binomial(<span class=\"tex\">n, p</span>) ≈ Poisson(<span class=\"tex\">np</span>).</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Coffee shop (lesson 3.3 style)</span></div><div class=\"ex-q\"><p>Orders arrive at 3 per minute. Find <span class=\"tex\">P(\\text{exactly 5 in a minute})</span> and <span class=\"tex\">P(\\text{at least 3 in 4 minutes})</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>One minute: <span class=\"tex\">X \\sim \\text{Pois}(3)</span>, <span class=\"tex\">P(X = 5) = e^{-3}\\frac{3^5}{5!} = \\frac{243}{120}e^{-3} \\approx 0.101</span>.\nFour minutes: <span class=\"tex\">Y \\sim \\text{Pois}(12)</span>, <span class=\"tex\">P(Y \\ge 3) = 1 - e^{-12}\\left(1 + 12 + \\frac{144}{2}\\right) = 1 - 85e^{-12} \\approx 0.9995</span>.\nOn a no-calculator exam, leaving answers like <span class=\"tex\">85e^{-12}</span> is normal.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"tool-slot\" data-tool=\"dist\"></div>\n\n\n\n<h2 id=\"t-simulation-in-python-lesson-3-4\">Simulation in Python (lesson 3.4)</h2>\n<p>The course uses <strong>Google Colab</strong> and <code>scipy.stats</code>. Two things to be able to do: compute exact probabilities, and <strong>estimate</strong> them by simulating.</p>\n<div class=\"codewrap\"><span class=\"code-lang\">python</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-keyword\">from</span> scipy.stats <span class=\"hljs-keyword\">import</span> binom, geom, poisson\nbinom.pmf(<span class=\"hljs-number\">2</span>, <span class=\"hljs-number\">5</span>, <span class=\"hljs-number\">0.25</span>)      <span class=\"hljs-comment\"># P(Y = 2), Y ~ Binomial(5, 0.25)  -&gt; 0.2637</span>\nbinom.cdf(<span class=\"hljs-number\">3</span>, <span class=\"hljs-number\">10</span>, <span class=\"hljs-number\">0.5</span>)      <span class=\"hljs-comment\"># P(Y &lt;= 3)</span>\ngeom.pmf(<span class=\"hljs-number\">3</span>, <span class=\"hljs-number\">0.7</span>)           <span class=\"hljs-comment\"># P(X = 3), trials until 1st success -&gt; 0.3**2 * 0.7 = 0.063</span>\ngeom.mean(<span class=\"hljs-number\">0.7</span>)             <span class=\"hljs-comment\"># 1/0.7</span>\npoisson.pmf(<span class=\"hljs-number\">5</span>, <span class=\"hljs-number\">3</span>)          <span class=\"hljs-comment\"># e^-3 3^5 / 5!</span>\n<span class=\"hljs-number\">1</span> - poisson.cdf(<span class=\"hljs-number\">2</span>, <span class=\"hljs-number\">12</span>)     <span class=\"hljs-comment\"># P(Y &gt;= 3), Y ~ Pois(12)   (or poisson.sf(2, 12))</span></code></pre></div>\n<div class=\"codewrap\"><span class=\"code-lang\">python</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-keyword\">import</span> random\ntrials, hits = <span class=\"hljs-number\">100_000</span>, <span class=\"hljs-number\">0</span>\n<span class=\"hljs-keyword\">for</span> _ <span class=\"hljs-keyword\">in</span> <span class=\"hljs-built_in\">range</span>(trials):\n    rolls = [random.randint(<span class=\"hljs-number\">1</span>, <span class=\"hljs-number\">6</span>) <span class=\"hljs-keyword\">for</span> _ <span class=\"hljs-keyword\">in</span> <span class=\"hljs-built_in\">range</span>(<span class=\"hljs-number\">4</span>)]\n    <span class=\"hljs-keyword\">if</span> <span class=\"hljs-number\">6</span> <span class=\"hljs-keyword\">in</span> rolls:\n        hits += <span class=\"hljs-number\">1</span>\n<span class=\"hljs-built_in\">print</span>(hits / trials)        <span class=\"hljs-comment\"># ≈ 1 - (5/6)**4 ≈ 0.5177</span></code></pre></div>\n<p>The more trials, the closer the estimate gets (the <strong>law of large numbers</strong>, Week 6). The error shrinks like <span class=\"tex\">1/\\sqrt{\\text{trials}}</span>, so 100× more trials buys one more correct decimal digit.</p>\n",
+ "vocab": [],
+ "cards": [
+  {
+   "id": "st-w3:DUZkldWO",
+   "q": "<p>What is a random variable?</p>\n",
+   "a": "<p>A function assigning a number to each outcome in <span class=\"tex\">\\Omega</span>.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w3:61jtghi_",
+   "q": "<p><abbr title=\"probability mass function\">PMF</abbr> (probability mass function) vs <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function)?</p>\n",
+   "a": "<p><abbr title=\"probability mass function\">PMF</abbr> <span class=\"tex\">p(a) = P(X = a)</span>. <abbr title=\"cumulative distribution function\">CDF</abbr> <span class=\"tex\">F(a) = P(X \\le a)</span>, a non-decreasing step function from 0 to 1.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "st-w3:-SEHdm5f",
+   "q": "<p><span class=\"tex\">P(a &lt; X \\le b)</span> from the <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function)?</p>\n",
+   "a": "<p><span class=\"tex\">F(b) - F(a)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:OojpcZH9",
+   "q": "<p>Trick for the <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) of a maximum?</p>\n",
+   "a": "<p>Find the <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function) first (<span class=\"tex\">P(M\\le a)</span> = all values <span class=\"tex\">\\le a</span>), then <span class=\"tex\">P(M = a) = F(a) - F(a-1)</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w3:syADNsBC",
+   "q": "<p>Definition of <span class=\"tex\">E[X]</span> (discrete)?</p>\n",
+   "a": "<p><span class=\"tex\">E[X] = \\sum_x x\\,p(x)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:0wmW0zV4",
+   "q": "<p>Linearity of expectation?</p>\n",
+   "a": "<p><span class=\"tex\">E[aX+b] = aE[X]+b</span> and <span class=\"tex\">E[X+Y] = E[X]+E[Y]</span>, even if X and Y are dependent.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:7A5hnT7z",
+   "q": "<p>Variance shortcut formula?</p>\n",
+   "a": "<p><span class=\"tex\">\\text{Var}(X) = E[X^2] - (E[X])^2</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:gvhEObHl",
+   "q": "<p><span class=\"tex\">\\text{Var}(aX + b)</span>?</p>\n",
+   "a": "<p><span class=\"tex\">a^2\\,\\text{Var}(X)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:fadDHjvs",
+   "q": "<p>Binomial(<span class=\"tex\">n,p</span>): mean and variance?</p>\n",
+   "a": "<p><span class=\"tex\">E = np</span>, <span class=\"tex\">\\text{Var} = np(1-p)</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:UsJpukgA",
+   "q": "<p>Binomial <abbr title=\"probability mass function\">PMF</abbr> (probability mass function)?</p>\n",
+   "a": "<p><span class=\"tex\">P(X=k) = \\binom nk p^k (1-p)^{n-k}</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:Pz03-FZd",
+   "q": "<p>Geometric(<span class=\"tex\">p</span>), <strong>trials until first success</strong> (your course): <abbr title=\"probability mass function\">PMF</abbr> (probability mass function), mean, variance?</p>\n",
+   "a": "<p><span class=\"tex\">P(X=k) = (1-p)^{k-1}p</span> for <span class=\"tex\">k=1,2,\\dots</span>; <span class=\"tex\">E = 1/p</span>; <span class=\"tex\">\\text{Var} = (1-p)/p^2</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:9BS8hkTz",
+   "q": "<p>Geometric, <strong>failures before first success</strong> (<abbr title=\"Massachusetts Institute of Technology\">MIT</abbr> (Massachusetts Institute of Technology) 18.05): <abbr title=\"probability mass function\">PMF</abbr> (probability mass function) and mean?</p>\n",
+   "a": "<p><span class=\"tex\">P(Y=k) = (1-p)^k p</span> for <span class=\"tex\">k = 0,1,\\dots</span>; <span class=\"tex\">E = (1-p)/p</span>. <span class=\"tex\">Y = X - 1</span>.</p>\n",
+   "tag": "conv"
+  },
+  {
+   "id": "st-w3:eP0i9N88",
+   "q": "<p>Geometric tail <span class=\"tex\">P(X &gt; k)</span> (trials version)?</p>\n",
+   "a": "<p><span class=\"tex\">(1-p)^k</span>: the first <span class=\"tex\">k</span> trials all fail.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:No5ns25O",
+   "q": "<p>Memoryless property (geometric)?</p>\n",
+   "a": "<p><span class=\"tex\">P(X &gt; m+n \\mid X &gt; m) = P(X &gt; n)</span>: past failures don&#39;t change the future.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w3:HQZ_IBa9",
+   "q": "<p>Poisson(<span class=\"tex\">\\lambda</span>): <abbr title=\"probability mass function\">PMF</abbr> (probability mass function), mean, variance?</p>\n",
+   "a": "<p><span class=\"tex\">P(X=k) = e^{-\\lambda}\\frac{\\lambda^k}{k!}</span>; <span class=\"tex\">E = \\text{Var} = \\lambda</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w3:rzlOKTm8",
+   "q": "<p>Rate 3 per minute; distribution of the count in 4 minutes?</p>\n",
+   "a": "<p>Poisson(<span class=\"tex\">\\lambda = 12</span>). Scale <span class=\"tex\">\\lambda</span> with the window.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w3:MGZ4EsNR",
+   "q": "<p>When does Poisson approximate Binomial?</p>\n",
+   "a": "<p>When <span class=\"tex\">n</span> is large and <span class=\"tex\">p</span> small; use <span class=\"tex\">\\lambda = np</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w3:iE_hp5Sf",
+   "q": "<p>SciPy for <span class=\"tex\">P(Y\\le 3)</span>, <span class=\"tex\">Y\\sim</span> Binomial(10, 0.5)?</p>\n",
+   "a": "<p><code>binom.cdf(3, 10, 0.5)</code></p>\n",
+   "tag": "python"
+  },
+  {
+   "id": "st-w3:-UMw7OnR",
+   "q": "<p>SciPy&#39;s <code>geom.pmf(k, p)</code> uses which geometric convention?</p>\n",
+   "a": "<p>Trials until the first success (support 1, 2, …), same as your course.</p>\n",
+   "tag": "python"
+  },
+  {
+   "id": "st-w3:FpKXkQJ4",
+   "q": "<p>How does simulation error shrink with the number of trials <span class=\"tex\">N</span>?</p>\n",
+   "a": "<p>Like <span class=\"tex\">1/\\sqrt N</span>. 100× more trials for one more correct digit.</p>\n",
+   "tag": "concept"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-w3:pmfc",
+   "type": "num",
+   "q": "<p><span class=\"tex\">X</span> takes values 0, 1, 2, 3 with probabilities 0.1, 0.3, 0.4, <span class=\"tex\">c</span>. Find <span class=\"tex\">E[X]</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">c = 0.2</span>. <span class=\"tex\">E[X] = 0.3 + 0.8 + 0.6 = 1.7</span>.</p>\n",
+   "answer": "1.7",
+   "value": 1.7,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.7",
+   "qText": "X takes values 0, 1, 2, 3 with probabilities 0.1, 0.3, 0.4, c . Find E[X] ."
+  },
+  {
+   "id": "st-w3:pmfvar",
+   "type": "num",
+   "q": "<p>Same <span class=\"tex\">X</span> (values 0–3 with probabilities 0.1, 0.3, 0.4, 0.2). Find <span class=\"tex\">\\text{Var}(3X + 2)</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">E[X^2] = 0.3 + 1.6 + 1.8 = 3.7</span>, so <span class=\"tex\">\\text{Var}(X) = 3.7 - 2.89 = 0.81</span> and <span class=\"tex\">\\text{Var}(3X+2) = 9(0.81) = 7.29</span>.</p>\n",
+   "answer": "7.29",
+   "value": 7.29,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "7.29",
+   "qText": "Same X (values 0–3 with probabilities 0.1, 0.3, 0.4, 0.2). Find \\text{Var}(3X + 2) ."
+  },
+  {
+   "id": "st-w3:maxdice",
+   "type": "num",
+   "q": "<p>Two fair dice; <span class=\"tex\">M</span> = the larger value. Find <span class=\"tex\">E[M]</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">E[M] = \\sum_a a\\frac{2a-1}{36} = \\frac{1 + 6 + 15 + 28 + 45 + 66}{36} = \\frac{161}{36} \\approx 4.47</span>.</p>\n",
+   "answer": "161/36",
+   "value": 4.4722222,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "161/36 ≈ 4.472",
+   "qText": "Two fair dice; M = the larger value. Find E[M] ."
+  },
+  {
+   "id": "st-w3:binom6",
+   "type": "num",
+   "q": "<p>Guessing on 6 four-choice questions. Probability of exactly 1 correct?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\binom61(1/4)(3/4)^5 = 6 \\cdot \\frac{243}{4096} = \\frac{1458}{4096} \\approx 0.356</span>.</p>\n",
+   "answer": "1458/4096",
+   "value": 0.35595703,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "6·(1/4)·(3/4)^5 = 1458/4096 ≈ 0.356",
+   "qText": "Guessing on 6 four-choice questions. Probability of exactly 1 correct?"
+  },
+  {
+   "id": "st-w3:geom3",
+   "type": "num",
+   "q": "<p>A player makes 60% of free throws. <span class=\"tex\">X</span> = number of shots <strong>until</strong> the first make. Find <span class=\"tex\">P(X = 3)</span>.</p>\n",
+   "level": 1,
+   "solution": "<p>Miss, miss, make: <span class=\"tex\">0.4^2 \\times 0.6 = 0.096</span>.</p>\n",
+   "answer": "0.096",
+   "value": 0.096,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.096",
+   "qText": "A player makes 60% of free throws. X = number of shots until the first make. Find P(X = 3) ."
+  },
+  {
+   "id": "st-w3:geomtail",
+   "type": "num",
+   "q": "<p>Same player. Find <span class=\"tex\">P(X &gt; 3)</span>: the first three shots are all misses.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">(1-p)^3 = 0.4^3 = 0.064</span>.</p>\n",
+   "answer": "0.064",
+   "value": 0.064,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.064",
+   "qText": "Same player. Find P(X > 3) : the first three shots are all misses."
+  },
+  {
+   "id": "st-w3:geommean",
+   "type": "num",
+   "q": "<p>Same player. Expected number of shots until the first make?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">E[X] = 1/p = 1/0.6 = 5/3</span>.</p>\n",
+   "answer": "1/0.6",
+   "value": 1.6666667,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "5/3 ≈ 1.667",
+   "qText": "Same player. Expected number of shots until the first make?"
+  },
+  {
+   "id": "st-w3:pois0",
+   "type": "num",
+   "q": "<p>Server errors occur at 2 per hour (Poisson). Probability of no errors in an hour? (Expression allowed, e.g. exp(-2).)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(X=0) = e^{-2} \\approx 0.135</span>.</p>\n",
+   "answer": "exp(-2)",
+   "value": 0.13533528,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "e^(−2) ≈ 0.135",
+   "qText": "Server errors occur at 2 per hour (Poisson). Probability of no errors in an hour? (Expression allowed, e.g. exp(-2).)"
+  },
+  {
+   "id": "st-w3:pois3in2h",
+   "type": "num",
+   "q": "<p>Same rate (2 per hour). Probability of exactly 3 errors in <strong>2 hours</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p>Two hours gives <span class=\"tex\">\\lambda = 4</span>. <span class=\"tex\">P = e^{-4}\\frac{4^3}{3!} = \\frac{64}{6}e^{-4} \\approx 0.195</span>.</p>\n",
+   "answer": "exp(-4)*4^3/6",
+   "value": 0.19536681,
+   "tol": 0.003,
+   "unit": "",
+   "answerHtml": "e^(−4)·4³/3! = (32/3)e^(−4) ≈ 0.195",
+   "qText": "Same rate (2 per hour). Probability of exactly 3 errors in 2 hours ?"
+  },
+  {
+   "id": "st-w3:poisapprox",
+   "type": "num",
+   "q": "<p>A chip has a 0.002 chance of being defective, independently. In a batch of 1000, approximate the probability of <strong>no</strong> defective chips using a Poisson approximation.</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">\\lambda = np = 2</span>, so <span class=\"tex\">P(0) \\approx e^{-2} \\approx 0.135</span>. (Exact: <span class=\"tex\">0.998^{1000} \\approx 0.1351</span>.)</p>\n",
+   "answer": "exp(-2)",
+   "value": 0.13533528,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "≈ e^(−2) ≈ 0.135",
+   "qText": "A chip has a 0.002 chance of being defective, independently. In a batch of 1000, approximate the probability of no defective chips using a Poisson approximation."
+  },
+  {
+   "id": "st-w3:game",
+   "type": "num",
+   "q": "<p>You pay $2 to roll a die. If the face is even you win that many dollars; if odd you win nothing. What is your expected <strong>net</strong> gain in dollars?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">E[\\text{win}] = \\frac{2+4+6}{6} = 2</span>. Net <span class=\"tex\">= 2 - 2 = 0</span>: a fair game.</p>\n",
+   "answer": "0",
+   "value": 0,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0",
+   "qText": "You pay $2 to roll a die. If the face is even you win that many dollars; if odd you win nothing. What is your expected net gain in dollars?"
+  },
+  {
+   "id": "st-w3:y66-uSan",
+   "type": "mc",
+   "q": "<p>Which SciPy call gives <span class=\"tex\">P(X \\le 3)</span> for <span class=\"tex\">X \\sim</span> Binomial(10, 0.5)?</p>\n",
+   "level": 1,
+   "solution": "<p><code>cdf</code> = <span class=\"tex\">P(X \\le k)</span>. <code>pmf</code> = <span class=\"tex\">P(X = k)</span>. <code>sf</code> = <span class=\"tex\">P(X &gt; k)</span>. <code>ppf</code> inverts the <abbr title=\"cumulative distribution function\">CDF</abbr> (cumulative distribution function: quantiles).</p>\n",
+   "choices": [
+    "binom.pmf(3, 10, 0.5)",
+    "binom.cdf(3, 10, 0.5)",
+    "binom.sf(3, 10, 0.5)",
+    "binom.ppf(3, 10, 0.5)"
+   ],
+   "answer": 1,
+   "qText": "Which SciPy call gives P(X \\le 3) for X \\sim Binomial(10, 0.5)?"
+  },
+  {
+   "id": "st-w3:W_MxYZCm",
+   "type": "mc",
+   "q": "<p><span class=\"tex\">X</span> and <span class=\"tex\">Y</span> are <strong>dependent</strong> with <span class=\"tex\">E[X] = 3</span> and <span class=\"tex\">E[Y] = 5</span>. What is <span class=\"tex\">E[X + Y]</span>?</p>\n",
+   "level": 2,
+   "solution": "<p>Linearity of expectation holds always: <span class=\"tex\">E[X+Y] = 8</span>. (Variances of sums are the ones that need independence or a covariance term.)</p>\n",
+   "choices": [
+    "8",
+    "Can&#39;t tell without the joint distribution",
+    "8 only if independent",
+    "15"
+   ],
+   "answer": 0,
+   "qText": "X and Y are dependent with E[X] = 3 and E[Y] = 5 . What is E[X + Y] ?"
+  },
+  {
+   "id": "st-w3:Rd5wKJVe",
+   "type": "mc",
+   "q": "<p>A geometric <span class=\"tex\">X</span> (trials) has <span class=\"tex\">P(X &gt; 5) = 0.2</span>. What is <span class=\"tex\">P(X &gt; 8 \\mid X &gt; 3)</span>?</p>\n",
+   "level": 2,
+   "solution": "<p>Memoryless: <span class=\"tex\">P(X &gt; 3 + 5 \\mid X &gt; 3) = P(X &gt; 5) = 0.2</span>.</p>\n",
+   "choices": [
+    "0.2",
+    "0.2 × 0.8",
+    "Depends on p only through P(X &gt; 3)",
+    "0.6"
+   ],
+   "answer": 0,
+   "qText": "A geometric X (trials) has P(X > 5) = 0.2 . What is P(X > 8 \\mid X > 3) ?"
+  },
+  {
+   "id": "st-w3:FOMITc3b",
+   "type": "free",
+   "q": "<p>Explain why the binomial is <strong>not</strong> exactly right for &quot;number of aces in a 5-card hand,&quot; and what would be.</p>\n",
+   "level": 2,
+   "solution": "<p>Checking the binomial&#39;s assumptions (fixed <span class=\"tex\">n</span>, independent trials, constant <span class=\"tex\">p</span>) is a common exam question.</p>\n",
+   "answer": "<p>Cards are dealt without replacement, so the trials aren&#39;t independent and <span class=\"tex\">p</span> changes after each draw (4/52, then 3/51 or 4/51…). The exact model is the <strong>hypergeometric</strong>: <span class=\"tex\">P(k \\text{ aces}) = \\binom4k\\binom{48}{5-k}/\\binom{52}5</span>. The binomial is a fine approximation when the sample is a small fraction of the population.</p>\n",
+   "qText": "Explain why the binomial is not exactly right for \"number of aces in a 5-card hand,\" and what would be."
+  }
+ ],
+ "text": "A random variable is a number attached to each outcome: the number of heads, the maximum of two dice, how many shots until the first basket. This week covers: Distribution. The PMF says how likely each value is; the CDF says how likely it is to be at most each value. Summary numbers. The expected value is the long-run average. The variance and standard deviation say how spread out the values are. Named models that cover most \"how many ___ until ___\" and \"how many ___ out of ___\" questions: binomial (successes in n tries), geometric (tries until the first success), Poisson (counts of rare events in a window). Simulation. Python can check any of these by brute force. Random variables, PMF, CDF A discrete random variable X is a function from \\Omega to a countable set of numbers. Probability mass function (PMF): p(a) = P(X = a) , with 0 \\le p(a) \\le 1 and \\sum_a p(a) = 1 . Cumulative distribution function (CDF): F(a) = P(X \\le a) . It's a non-decreasing step function that goes from 0 to 1 and jumps by p(a) at each value a . P(a < X \\le b) = F(b) - F(a) . Worked example Maximum of two dice (lesson 3.1) Roll two dice and let M = \\max(i, j) . Find the PMF. Show solution M \\le a means both dice are \\le a : P(M \\le a) = (a/6)^2 = a^2/36 . So P(M = a) = \\frac{a^2 - (a-1)^2}{36} = \\frac{2a-1}{36} : a 1 2 3 4 5 6 p(a) 1/36 3/36 5/36 7/36 9/36 11/36 Computing the CDF first and then differencing is a trick worth keeping for maxima and minima. Expected value E[X] = \\sum_x x\\,p(x) It's the probability-weighted average: the long-run average of many repetitions, or the balance point of the PMF. Function of X (the \"law of the unconscious statistician,\" LOTUS): E[h(X)] = \\sum_x h(x)\\,p(x) . You don't need the distribution of h(X) . Linearity: E[aX + b] = aE[X] + b , and E[X + Y] = E[X] + E[Y] always , even if X and Y are dependent. In general E[X^2] \\ne (E[X])^2 and E[1/X] \\ne 1/E[X] . Variance and standard deviation \\text{Var}(X) = E[(X - \\mu)^2] = E[X^2] - (E[X])^2, \\qquad \\sigma = \\sqrt{\\text{Var}(X)} \\text{Var}(aX + b) = a^2\\,\\text{Var}(X) . Shifting doesn't change spread; scaling by a scales the SD by |a| . If X and Y are independent , \\text{Var}(X + Y) = \\text{Var}(X) + \\text{Var}(Y) . (Week 5 handles the dependent case.) The SD has the same units as X ; the variance has squared units. Worked example A PMF table, end to end X takes values 0, 1, 2, 3 with probabilities 0.1, 0.3, 0.4, c . Find c , E[X] , \\text{Var}(X) , and \\text{Var}(3X+2) . Show solution c = 1 - 0.8 = 0.2 . E[X] = 0(0.1) + 1(0.3) + 2(0.4) + 3(0.2) = 1.7 . E[X^2] = 0 + 0.3 + 1.6 + 1.8 = 3.7 , so \\text{Var}(X) = 3.7 - 1.7^2 = 3.7 - 2.89 = 0.81 and \\sigma = 0.9 . \\text{Var}(3X + 2) = 9(0.81) = 7.29 . The named discrete distributions Name Models PMF E[X] \\text{Var}(X) SciPy Bernoulli( p ) one yes/no trial P(1)=p,\\ P(0)=1-p p p(1-p) bernoulli(p) Binomial( n, p ) successes in n independent trials \\binom nk p^k(1-p)^{n-k} np np(1-p) binom(n, p) Geometric( p ) trials until the 1st success ( k = 1, 2, \\dots ) (1-p)^{k-1}p \\frac1p \\frac{1-p}{p^2} geom(p) Poisson( \\lambda ) count of rare events in a window e^{-\\lambda}\\frac{\\lambda^k}{k!} \\lambda \\lambda poisson(λ) Uniform{a..b} each integer equally likely \\frac{1}{b-a+1} \\frac{a+b}2 \\frac{(b-a+1)^2-1}{12} randint(a, b+1) Geometric: which version? Your course (lesson 3.3) and SciPy: X = the number of trials up to and including the first success, with P(X=k) = (1-p)^{k-1}p , mean 1/p and SD \\sqrt{q/p^2} where q = 1-p . Note the lesson video's SD slip, corrected on the page: it's \\sqrt{q/p^2} , not \\sqrt{p/q^2} . MIT 18.05: Y = the number of failures before the first success, P(Y=k) = (1-p)^k p for k = 0, 1, \\dots , mean \\frac{1-p}{p} . Same variance. Y = X - 1 . If a problem says \"how many tries until ,\" use X . If the 18.05 reading says \"number of tails before the first head,\" that's Y . See the Conventions appendix. Binomial The number of successes in n independent trials, each succeeding with the same probability p . It's a sum of n Bernoulli( p ) variables, which is why E = np and \\text{Var} = np(1-p) . Worked example Guessing on a quiz 6 multiple-choice questions, 4 choices each, all guessed. Y = number correct. Find P(Y = 1) , E[Y] and P(Y \\ge 1) . Show solution Y \\sim \\text{Binomial}(6, 1/4) . P(Y=1) = \\binom61 (\\tfrac14)(\\tfrac34)^5 = 6 \\cdot \\frac14 \\cdot \\frac{243}{1024} = \\frac{1458}{4096} \\approx 0.356 . E[Y] = 6/4 = 1.5 . P(Y \\ge 1) = 1 - (3/4)^6 = 1 - \\frac{729}{4096} \\approx 0.822 . Geometric P(X > k) = (1-p)^k : the first k trials all failed. Much easier than summing the PMF. Memoryless: P(X > m + n \\mid X > m) = P(X > n) . After m failures, the process \"starts over.\" It's the only discrete distribution with this property. Poisson It counts events in a fixed window when events happen independently at a constant average rate: customers per minute, typos per page, server errors per hour. If the rate is r per unit time, the count over a window of length t is Poisson( \\lambda = rt ). Scale \\lambda with the window (3 per minute → \\lambda = 12 for 4 minutes). The sum of independent Poissons is Poisson with the rates added. Poisson approximation to the binomial: if n is large and p is small, Binomial( n, p ) ≈ Poisson( np ). Worked example Coffee shop (lesson 3.3 style) Orders arrive at 3 per minute. Find P(\\text{exactly 5 in a minute}) and P(\\text{at least 3 in 4 minutes}) . Show solution One minute: X \\sim \\text{Pois}(3) , P(X = 5) = e^{-3}\\frac{3^5}{5!} = \\frac{243}{120}e^{-3} \\approx 0.101 . Four minutes: Y \\sim \\text{Pois}(12) , P(Y \\ge 3) = 1 - e^{-12}\\left(1 + 12 + \\frac{144}{2}\\right) = 1 - 85e^{-12} \\approx 0.9995 . On a no-calculator exam, leaving answers like 85e^{-12} is normal. Simulation in Python (lesson 3.4) The course uses Google Colab and scipy.stats . Two things to be able to do: compute exact probabilities, and estimate them by simulating. python Copy from scipy.stats import binom, geom, poisson binom.pmf( 2 , 5 , 0.25 ) # P(Y = 2), Y ~ Binomial(5, 0.25) -> 0.2637 binom.cdf( 3 , 10 , 0.5 ) # P(Y <= 3) geom.pmf( 3 , 0.7 ) # P(X = 3), trials until 1st success -> 0.3**2 * 0.7 = 0.063 geom.mean( 0.7 ) # 1/0.7 poisson.pmf( 5 , 3 ) # e^-3 3^5 / 5! 1 - poisson.cdf( 2 , 12 ) # P(Y >= 3), Y ~ Pois(12) (or poisson.sf(2, 12)) python Copy import random trials, hits = 100_000 , 0 for _ in range (trials): rolls = [random.randint( 1 , 6 ) for _ in range ( 4 )] if 6 in rolls: hits += 1 print (hits / trials) # ≈ 1 - (5/6)**4 ≈ 0.5177 The more trials, the closer the estimate gets (the law of large numbers , Week 6). The error shrinks like 1/\\sqrt{\\text{trials}} , so 100× more trials buys one more correct decimal digit.",
+ "sheetText": "PMF p(a) = P(X=a) , sums to 1. CDF F(a) = P(X\\le a) , a step function; P(a<X\\le b) = F(b)-F(a) . Max of 2 dice: P(M=a) = \\frac{2a-1}{36} (via the CDF a^2/36 ). E[X] = \\sum x p(x) ; E[h(X)] = \\sum h(x)p(x) ; E[aX+b] = aE[X]+b ; E[X+Y] = E[X]+E[Y] always. \\text{Var}(X) = E[X^2]-\\mu^2 ; \\text{Var}(aX+b) = a^2\\text{Var}(X) ; independent ⇒ \\text{Var}(X+Y) = \\text{Var}X + \\text{Var}Y . PMF E Var Bernoulli( p ) p , 1-p p p(1-p) Binomial( n,p ) \\binom nk p^k q^{n-k} np npq Geometric( p ), trials q^{k-1}p , k\\ge1 1/p q/p^2 Geometric, failures (18.05) q^k p , k\\ge0 q/p q/p^2 Poisson( \\lambda ) e^{-\\lambda}\\lambda^k/k! \\lambda \\lambda Uniform{a..b} \\frac1{b-a+1} \\frac{a+b}2 \\frac{(b-a+1)^2-1}{12} Geometric: P(X>k) = q^k , memoryless. Poisson: scale \\lambda with the window; sums add rates; ≈ Binomial when n is large, p small, \\lambda = np . SciPy: binom.pmf(k,n,p) , .cdf , .sf ( P(X>k) ), geom.pmf(k,p) , poisson.pmf(k,λ) , .mean() , .var() .",
+ "course": "st"
+}

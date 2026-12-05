@@ -1,0 +1,308 @@
+{
+ "id": "st-w2",
+ "week": 2,
+ "mark": "W2",
+ "title": "Rules, conditional probability & Bayes",
+ "subtitle": "Axioms and rules, conditional probability, independence, the law of total probability, trees, Bayes' theorem, sensitivity and specificity",
+ "dates": "Lessons 2.1–2.4",
+ "book": "MIT 18.05 Classes 2–3",
+ "exams": [
+  "On Exam 1 (Thu 10/22)"
+ ],
+ "sheet": "<p><strong>Axioms:</strong> <span class=\"tex\">P(A)\\ge 0</span>; <span class=\"tex\">P(\\Omega)=1</span>; disjoint ⇒ add. <strong>Complement</strong> <span class=\"tex\">P(A^c) = 1-P(A)</span>. <strong>Addition</strong> <span class=\"tex\">P(A\\cup B) = P(A)+P(B)-P(A\\cap B)</span>.</p>\n<p><strong>Conditional:</strong> <span class=\"tex\">P(A\\mid B) = \\frac{P(A\\cap B)}{P(B)}</span>. <strong>Multiplication:</strong> <span class=\"tex\">P(A\\cap B) = P(A\\mid B)P(B)</span>. Chain rule along tree branches.</p>\n<p><strong>Independent:</strong> <span class=\"tex\">P(A\\cap B) = P(A)P(B) \\iff P(A\\mid B) = P(A)</span>. Disjoint (positive prob.) ⇒ <strong>dependent</strong>. Mutual: all pairs + triple product.</p>\n<p><strong>Total probability:</strong> <span class=\"tex\">P(A) = \\sum_i P(A\\mid B_i)P(B_i)</span> over a partition. Trees: multiply along, add across.</p>\n<p><strong>Bayes:</strong> <span class=\"tex\">P(B\\mid A) = \\frac{P(A\\mid B)P(B)}{P(A\\mid B)P(B) + P(A\\mid B^c)P(B^c)}</span>. Prior, likelihood, posterior.</p>\n<p><strong>Tests:</strong> sensitivity <span class=\"tex\">P(+\\mid D) = \\frac{TP}{TP+FN}</span> · specificity <span class=\"tex\">P(-\\mid D^c) = \\frac{TN}{TN+FP}</span> · <abbr title=\"positive predictive value\">PPV</abbr> <span class=\"tex\">P(D\\mid +) = \\frac{TP}{TP+FP}</span> · <abbr title=\"negative predictive value\">NPV</abbr> <span class=\"tex\">\\frac{TN}{TN+FN}</span> · <abbr title=\"false positive rate\">FPR</abbr> <span class=\"tex\">= 1-</span>specificity. Rare condition ⇒ low <abbr title=\"positive predictive value\">PPV</abbr> even for good tests (1%, 90%, 95% ⇒ <abbr title=\"positive predictive value\">PPV</abbr> ≈ 15%). Use 1,000 or 10,000 imaginary people.</p>\n<p><strong>Monty Hall:</strong> switch ⇒ win 2/3.</p>\n",
+ "overview": "<p>Probability follows a few rules, and nearly everything else is built from them:</p>\n<ul>\n<li><strong>complement</strong>: &quot;not A&quot;</li>\n<li><strong>addition</strong>: &quot;A or B&quot;</li>\n<li><strong>conditional probability</strong>: &quot;A given that B happened,&quot; which means shrinking the world to B and asking how much of it is A</li>\n</ul>\n<p>Two events are <strong>independent</strong> when knowing one tells you nothing about the other.</p>\n<p><strong>Bayes&#39; theorem</strong> flips a conditional. You know how likely a positive test is <em>if</em> someone is sick, and you want how likely they&#39;re sick <em>given</em> a positive test. The surprise: when a condition is rare, most positive tests can be false alarms. That&#39;s the <strong>base rate</strong> effect, and it&#39;s why sensitivity, specificity and prevalence all matter.</p>\n",
+ "pitfalls": "<ul>\n<li>Confusing <span class=\"tex\">P(A \\mid B)</span> with <span class=\"tex\">P(B \\mid A)</span>. &quot;P(positive | sick)&quot; is not &quot;P(sick | positive).&quot; That confusion <em>is</em> the base rate fallacy.</li>\n<li>Calling disjoint events independent. They&#39;re the opposite.</li>\n<li>Forgetting the <span class=\"tex\">P(A \\mid B^c)P(B^c)</span> term in Bayes&#39; denominator (the false-positive path).</li>\n<li>Mixing up specificity with the false positive rate. Specificity is the share of healthy people correctly cleared, <span class=\"tex\">TN/(TN+FP)</span>. The false positive rate is <span class=\"tex\">1 -</span> specificity.</li>\n<li>Assuming pairwise independence implies mutual independence.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Week 9:</strong> Bayesian updating is this theorem applied repeatedly, with tables of hypotheses.</li>\n<li><strong>Distributed Systems:</strong> a timeout-based failure detector is a diagnostic test. &quot;Sensitivity&quot; is catching dead nodes; &quot;specificity&quot; is not accusing slow ones. You can&#39;t max both, same as Chapter 1&#39;s slow-vs-dead problem.</li>\n<li><strong>Spam filters</strong> (naive Bayes) and many machine-learning classifiers are Bayes&#39; theorem with independence assumptions.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-the-rules",
+   "l": 2,
+   "h": "The rules",
+   "t": "The rules"
+  },
+  {
+   "id": "t-conditional-probability",
+   "l": 2,
+   "h": "Conditional probability",
+   "t": "Conditional probability"
+  },
+  {
+   "id": "t-independence",
+   "l": 2,
+   "h": "Independence",
+   "t": "Independence"
+  },
+  {
+   "id": "t-law-of-total-probability-and-trees",
+   "l": 2,
+   "h": "Law of total probability and trees",
+   "t": "Law of total probability and trees"
+  },
+  {
+   "id": "t-bayes-theorem",
+   "l": 2,
+   "h": "Bayes&#39; theorem",
+   "t": "Bayes' theorem"
+  },
+  {
+   "id": "t-diagnostic-tests-sensitivity-and-specificity",
+   "l": 3,
+   "h": "Diagnostic tests: sensitivity and specificity",
+   "t": "Diagnostic tests: sensitivity and specificity"
+  },
+  {
+   "id": "t-the-monty-hall-problem",
+   "l": 3,
+   "h": "The Monty Hall problem",
+   "t": "The Monty Hall problem"
+  }
+ ],
+ "body": "<h2 id=\"t-the-rules\">The rules</h2>\n<p><strong>Axioms</strong> (everything else follows from these):</p>\n<ol>\n<li><span class=\"tex\">P(A) \\ge 0</span> for every event <span class=\"tex\">A</span>.</li>\n<li><span class=\"tex\">P(\\Omega) = 1</span>.</li>\n<li>If <span class=\"tex\">A</span> and <span class=\"tex\">B</span> are <strong>disjoint</strong>, <span class=\"tex\">P(A \\cup B) = P(A) + P(B)</span> (and likewise for any countable collection of disjoint events).</li>\n</ol>\n<p><strong>Consequences:</strong></p>\n<ul>\n<li><strong>Complement:</strong> <span class=\"tex\">P(A^c) = 1 - P(A)</span>. So <span class=\"tex\">P(\\emptyset) = 0</span>.</li>\n<li><strong>Addition (inclusion–exclusion):</strong> <span class=\"tex\">P(A \\cup B) = P(A) + P(B) - P(A \\cap B)</span>.</li>\n<li><strong>Monotonicity:</strong> if <span class=\"tex\">A \\subseteq B</span> then <span class=\"tex\">P(A) \\le P(B)</span>.</li>\n</ul>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Roll a d6 and a d4 (lesson 2.1 setup)</span></div><div class=\"ex-q\"><p><span class=\"tex\">X</span> is the d6 result and <span class=\"tex\">Y</span> the d4 result, with <span class=\"tex\">|\\Omega| = 24</span> equally likely pairs. Find <span class=\"tex\">P(X + Y = 7)</span>, <span class=\"tex\">P(X &gt; 5)</span>, and <span class=\"tex\">P(\\text{d6} &lt; 5 \\text{ and sum} = 7)</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Sum 7: <span class=\"tex\">(3,4),(4,3),(5,2),(6,1)</span>, 4 outcomes, so <span class=\"tex\">4/24 = 1/6</span>.\n<span class=\"tex\">X &gt; 5</span> means <span class=\"tex\">X = 6</span> with any <span class=\"tex\">Y</span>: 4 outcomes, <span class=\"tex\">4/24 = 1/6</span>.\nd6 &lt; 5 and sum 7: only <span class=\"tex\">(3,4),(4,3)</span>, so <span class=\"tex\">2/24 = 1/12</span>.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-conditional-probability\">Conditional probability</h2>\n<div class=\"tex-d\">P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}, \\qquad P(B) &gt; 0</div>\n<p>Read it as: <strong>restrict the sample space to <span class=\"tex\">B</span></strong>, then ask what fraction of it is also <span class=\"tex\">A</span>.</p>\n<p><strong>Multiplication rule</strong> (rearranged):</p>\n<div class=\"tex-d\">P(A \\cap B) = P(A \\mid B)\\,P(B) = P(B \\mid A)\\,P(A)</div>\n<p>The <strong>chain rule</strong> extends it: <span class=\"tex\">P(A \\cap B \\cap C) = P(A)\\,P(B \\mid A)\\,P(C \\mid A \\cap B)</span>. This is how you multiply along the branches of a tree.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Two-way table (lesson 2.2 style)</span></div><div class=\"ex-q\"><p>400 students: 160 play a sport (<span class=\"tex\">S</span>), 50 have had an injury needing medical care (<span class=\"tex\">I</span>), 20 both. Find <span class=\"tex\">P(S)</span>, <span class=\"tex\">P(I)</span>, <span class=\"tex\">P(S \\mid I)</span>. Are <span class=\"tex\">S</span> and <span class=\"tex\">I</span> independent?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><span class=\"tex\">P(S) = 160/400 = 0.4</span>. <span class=\"tex\">P(I) = 50/400 = 0.125</span>. <span class=\"tex\">P(S \\mid I) = \\frac{20/400}{50/400} = 20/50 = 0.4</span>.\nSince <span class=\"tex\">P(S \\mid I) = P(S)</span>, <strong>yes, independent</strong>, even if intuition says sports and injuries should be related. In this data, knowing about an injury doesn&#39;t change the chance of playing a sport.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-independence\">Independence</h2>\n<p><span class=\"tex\">A</span> and <span class=\"tex\">B</span> are <strong>independent</strong> if</p>\n<div class=\"tex-d\">P(A \\cap B) = P(A)\\,P(B) \\quad\\Longleftrightarrow\\quad P(A \\mid B) = P(A) \\ \\ (\\text{when } P(B) &gt; 0)</div>\n<ul>\n<li><strong>Independent ≠ disjoint.</strong> If <span class=\"tex\">A</span> and <span class=\"tex\">B</span> are disjoint with positive probabilities, then <span class=\"tex\">P(A \\cap B) = 0 \\ne P(A)P(B)</span>. They&#39;re strongly <strong>dependent</strong>: knowing <span class=\"tex\">B</span> happened tells you <span class=\"tex\">A</span> didn&#39;t.</li>\n<li><strong>Mutual independence</strong> of <span class=\"tex\">A, B, C</span> needs <strong>every</strong> pair to be independent <strong>and</strong> <span class=\"tex\">P(A\\cap B\\cap C) = P(A)P(B)P(C)</span>. Pairwise independence alone isn&#39;t enough.</li>\n</ul>\n<h2 id=\"t-law-of-total-probability-and-trees\">Law of total probability and trees</h2>\n<p>If <span class=\"tex\">B_1, \\dots, B_n</span> <strong>partition</strong> <span class=\"tex\">\\Omega</span> (disjoint, and together they cover everything):</p>\n<div class=\"tex-d\">P(A) = \\sum_{i=1}^n P(A \\mid B_i)\\,P(B_i)</div>\n<p>On a <strong>tree diagram</strong>, multiply along each branch, then add the branches that end in <span class=\"tex\">A</span>.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Urn with a swap (lesson 2.3)</span></div><div class=\"ex-q\"><p>An urn has 5 orange and 2 blue balls. Draw one at random and <strong>replace it with a ball of the other color</strong>, then draw again. Find <span class=\"tex\">P(O_2)</span> and <span class=\"tex\">P(O_1 \\mid O_2)</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Two branches lead to orange on the second draw:</p>\n<ul>\n<li><span class=\"tex\">O_1</span> then <span class=\"tex\">O_2</span>: <span class=\"tex\">\\frac57 \\cdot \\frac47</span> (after an orange is drawn and swapped for blue, the urn has 4 orange and 3 blue)</li>\n<li><span class=\"tex\">B_1</span> then <span class=\"tex\">O_2</span>: <span class=\"tex\">\\frac27 \\cdot \\frac67</span> (after a blue is swapped for orange, 6 orange and 1 blue)</li>\n</ul>\n<p><span class=\"tex\">P(O_2) = \\frac{20}{49} + \\frac{12}{49} = \\frac{32}{49}</span>.</p>\n<p>Bayes: <span class=\"tex\">P(O_1 \\mid O_2) = \\frac{P(O_2 \\mid O_1)P(O_1)}{P(O_2)} = \\frac{20/49}{32/49} = \\frac{20}{32} = \\frac58</span>.</p>\n</div></details></div>\n\n\n\n<h2 id=\"t-bayes-theorem\">Bayes&#39; theorem</h2>\n<div class=\"tex-d\">P(B \\mid A) = \\frac{P(A \\mid B)\\,P(B)}{P(A)} = \\frac{P(A \\mid B)\\,P(B)}{P(A \\mid B)P(B) + P(A \\mid B^c)P(B^c)}</div>\n<p>Bayes lets you <strong>switch perspective</strong>: from &quot;how likely is the evidence if the hypothesis is true&quot; to &quot;how likely is the hypothesis given the evidence.&quot; The pieces:</p>\n<ul>\n<li><strong>prior</strong> <span class=\"tex\">P(B)</span></li>\n<li><strong>likelihood</strong> <span class=\"tex\">P(A \\mid B)</span></li>\n<li><strong>posterior</strong> <span class=\"tex\">P(B \\mid A)</span></li>\n</ul>\n<p>Week 9 builds all of Bayesian statistics on this.</p>\n<h3 id=\"t-diagnostic-tests-sensitivity-and-specificity\">Diagnostic tests: sensitivity and specificity</h3>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Has condition <span class=\"tex\">D</span></th>\n<th>Doesn&#39;t (<span class=\"tex\">D^c</span>)</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Test +</strong></td>\n<td>true positive (<abbr title=\"true positive\">TP</abbr>)</td>\n<td>false positive (<abbr title=\"false positive\">FP</abbr>)</td>\n</tr>\n<tr>\n<td><strong>Test −</strong></td>\n<td>false negative (<abbr title=\"false negative\">FN</abbr>)</td>\n<td>true negative (<abbr title=\"true negative\">TN</abbr>)</td>\n</tr>\n</tbody></table></div>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Quantity</th>\n<th>Definition</th>\n<th>From the table</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Prevalence</strong></td>\n<td><span class=\"tex\">P(D)</span></td>\n<td><span class=\"tex\">\\frac{TP+FN}{\\text{all}}</span></td>\n</tr>\n<tr>\n<td><strong>Sensitivity</strong> (true positive rate)</td>\n<td><span class=\"tex\">P(+ \\mid D)</span></td>\n<td><span class=\"tex\">\\frac{TP}{TP+FN}</span>: how good the test is at <em>catching</em> the condition</td>\n</tr>\n<tr>\n<td><strong>Specificity</strong> (true negative rate)</td>\n<td><span class=\"tex\">P(- \\mid D^c)</span></td>\n<td><span class=\"tex\">\\frac{TN}{TN+FP}</span>: how good it is at <em>clearing</em> people who don&#39;t have it</td>\n</tr>\n<tr>\n<td>False positive rate</td>\n<td><span class=\"tex\">1 - \\text{specificity} = P(+ \\mid D^c)</span></td>\n<td><span class=\"tex\">\\frac{FP}{TN+FP}</span></td>\n</tr>\n<tr>\n<td><strong>Positive predictive value (<abbr title=\"positive predictive value\">PPV</abbr>)</strong></td>\n<td><span class=\"tex\">P(D \\mid +)</span></td>\n<td><span class=\"tex\">\\frac{TP}{TP+FP}</span>: what a positive result actually means</td>\n</tr>\n<tr>\n<td><strong>Negative predictive value (<abbr title=\"negative predictive value\">NPV</abbr>)</strong></td>\n<td><span class=\"tex\">P(D^c \\mid -)</span></td>\n<td><span class=\"tex\">\\frac{TN}{TN+FN}</span></td>\n</tr>\n</tbody></table></div>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">The base rate trap</span></div><div class=\"ex-q\"><p>A condition affects 1% of people. The test has sensitivity 90% and specificity 95%. You test positive. What&#39;s the probability you have the condition?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>Think of 10,000 people. 100 have it, and 90 of those test positive (<abbr title=\"true positive\">TP</abbr>). 9,900 don&#39;t, and 5% of them (495) test positive anyway (<abbr title=\"false positive\">FP</abbr>).</p>\n<div class=\"tex-d\">P(D \\mid +) = \\frac{90}{90 + 495} = \\frac{90}{585} \\approx 0.154</div>\n<p>Only about <strong>15%</strong>. The rare condition means false positives from the huge healthy group outnumber the true positives. The formula gives the same thing: <span class=\"tex\">\\frac{0.9 \\cdot 0.01}{0.9 \\cdot 0.01 + 0.05 \\cdot 0.99} = \\frac{0.009}{0.0585}</span>.</p>\n</div></details></div>\n\n\n\n\n\n<div class=\"tool-slot\" data-tool=\"bayes\"></div>\n\n\n\n\n\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Referee (lesson 2.4 style)</span></div><div class=\"ex-q\"><p>Out of 1,000 plays, 120 are real travels. The referee correctly calls 100 of them, and wrongly calls 150 of the 880 legal plays. Find the sensitivity, specificity and <abbr title=\"positive predictive value\">PPV</abbr>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><abbr title=\"true positive\">TP</abbr> = 100, <abbr title=\"false negative\">FN</abbr> = 20, <abbr title=\"false positive\">FP</abbr> = 150, <abbr title=\"true negative\">TN</abbr> = 880 − 150 = 730.</p>\n<ul>\n<li>Sensitivity <span class=\"tex\">= 100/120 \\approx 0.833</span>: catches 83% of real travels.</li>\n<li>Specificity <span class=\"tex\">= 730/880 \\approx 0.830</span>: lets 83% of legal plays go.</li>\n<li><abbr title=\"positive predictive value\">PPV</abbr> <span class=\"tex\">= 100/(100+150) = 0.4</span>: only 40% of the referee&#39;s travel calls are real.</li>\n</ul>\n</div></details></div>\n\n\n\n<h3 id=\"t-the-monty-hall-problem\">The Monty Hall problem</h3>\n<p>A prize is behind one of three doors. You pick one; the host, <strong>who knows</strong> where the prize is, opens a different door with no prize and offers a switch. <strong>Switching wins with probability 2/3.</strong> Your first pick is right 1/3 of the time. The other 2/3 of the time, the prize is behind the one door the host was <em>forced</em> to leave closed. What matters is that the host&#39;s choice depends on where the prize is.</p>\n",
+ "vocab": [],
+ "cards": [
+  {
+   "id": "st-w2:RDB2G1FF",
+   "q": "<p>The three axioms of probability?</p>\n",
+   "a": "<p><span class=\"tex\">P(A) \\ge 0</span>; <span class=\"tex\">P(\\Omega) = 1</span>; for disjoint events probabilities add.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "st-w2:7Rv16gB7",
+   "q": "<p>Addition rule for any two events?</p>\n",
+   "a": "<p><span class=\"tex\">P(A\\cup B) = P(A) + P(B) - P(A\\cap B)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w2:gvROAnSE",
+   "q": "<p>Definition of <span class=\"tex\">P(A\\mid B)</span>?</p>\n",
+   "a": "<p><span class=\"tex\">P(A\\mid B) = \\frac{P(A\\cap B)}{P(B)}</span> for <span class=\"tex\">P(B) &gt; 0</span>: restrict to <span class=\"tex\">B</span>, then take the fraction that is also <span class=\"tex\">A</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w2:J64eVvjJ",
+   "q": "<p>Multiplication rule?</p>\n",
+   "a": "<p><span class=\"tex\">P(A \\cap B) = P(A\\mid B)P(B) = P(B\\mid A)P(A)</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w2:Wl_n7Xwd",
+   "q": "<p>Two equivalent definitions of independence?</p>\n",
+   "a": "<p><span class=\"tex\">P(A\\cap B) = P(A)P(B)</span>, or equivalently <span class=\"tex\">P(A\\mid B) = P(A)</span> (when <span class=\"tex\">P(B) &gt; 0</span>).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w2:_jRSxwv_",
+   "q": "<p>Are disjoint events with positive probability independent?</p>\n",
+   "a": "<p>No. They&#39;re dependent. Knowing one happened tells you the other didn&#39;t.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w2:P3wo0IF6",
+   "q": "<p>What does mutual independence of A, B, C require?</p>\n",
+   "a": "<p>Every pair independent AND <span class=\"tex\">P(A\\cap B\\cap C) = P(A)P(B)P(C)</span>.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w2:VcV9cmEw",
+   "q": "<p>Law of total probability?</p>\n",
+   "a": "<p>For a partition <span class=\"tex\">B_1..B_n</span>: <span class=\"tex\">P(A) = \\sum_i P(A \\mid B_i)P(B_i)</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w2:jRtlHSjJ",
+   "q": "<p>Bayes&#39; theorem (with the expanded denominator)?</p>\n",
+   "a": "<p><span class=\"tex\">P(B\\mid A) = \\dfrac{P(A\\mid B)P(B)}{P(A\\mid B)P(B) + P(A \\mid B^c)P(B^c)}</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w2:EgJvAi7c",
+   "q": "<p>Prior, likelihood, posterior in Bayes?</p>\n",
+   "a": "<p>Prior <span class=\"tex\">P(B)</span>: belief before the evidence. Likelihood <span class=\"tex\">P(A\\mid B)</span>: how probable the evidence is under the hypothesis. Posterior <span class=\"tex\">P(B\\mid A)</span>: updated belief.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w2:9Bmeitz9",
+   "q": "<p>Sensitivity?</p>\n",
+   "a": "<p><span class=\"tex\">P(+\\mid D) = \\frac{TP}{TP+FN}</span>: the fraction of people with the condition that the test catches.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w2:x3CA4-Dr",
+   "q": "<p>Specificity?</p>\n",
+   "a": "<p><span class=\"tex\">P(-\\mid D^c) = \\frac{TN}{TN+FP}</span>: the fraction of people without the condition that the test correctly clears.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w2:IpT7pQcm",
+   "q": "<p>Positive predictive value?</p>\n",
+   "a": "<p><span class=\"tex\">P(D\\mid +) = \\frac{TP}{TP+FP}</span>: the chance a positive result is real.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w2:R7eaC2ZX",
+   "q": "<p>Why can a 95%-accurate test give mostly false positives?</p>\n",
+   "a": "<p>When the condition is rare, the healthy group is so large that even a small false-positive rate produces more false positives than there are true positives.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w2:JNnHT7vW",
+   "q": "<p>Monty Hall: switch or stay?</p>\n",
+   "a": "<p>Switch. It wins with probability 2/3, because the host&#39;s forced choice carries information.</p>\n",
+   "tag": "fact"
+  },
+  {
+   "id": "st-w2:1v7FkG_m",
+   "q": "<p>Best mental tool for Bayes problems without a calculator?</p>\n",
+   "a": "<p>Natural frequencies. Imagine 1,000 or 10,000 people, fill in the <abbr title=\"true positive\">TP</abbr> (true positive)/<abbr title=\"false positive\">FP</abbr> (false positive)/<abbr title=\"false negative\">FN</abbr> (false negative)/<abbr title=\"true negative\">TN</abbr> (true negative) counts, then read off the ratio.</p>\n",
+   "tag": "concept"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-w2:indep1",
+   "type": "num",
+   "q": "<p><span class=\"tex\">P(A) = 0.5</span>, <span class=\"tex\">P(B) = 0.4</span>, <span class=\"tex\">P(A \\cup B) = 0.7</span>. Find <span class=\"tex\">P(A \\cap B)</span>.</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">P(A\\cap B) = P(A) + P(B) - P(A\\cup B) = 0.5 + 0.4 - 0.7 = 0.2</span>. Since <span class=\"tex\">0.5 \\times 0.4 = 0.2</span>, A and B are also independent.</p>\n",
+   "answer": "0.2",
+   "value": 0.2,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.2",
+   "qText": "P(A) = 0.5 , P(B) = 0.4 , P(A \\cup B) = 0.7 . Find P(A \\cap B) ."
+  },
+  {
+   "id": "st-w2:cond3coins",
+   "type": "num",
+   "q": "<p>Toss 3 fair coins. Let A = &quot;exactly two heads&quot;, B = &quot;first toss is heads&quot;. Find <span class=\"tex\">P(B \\mid A)</span>.</p>\n",
+   "level": 2,
+   "solution": "<p>A = {HHT, HTH, THH} (3 equally likely outcomes). Of these, HHT and HTH start with H. So <span class=\"tex\">P(B\\mid A) = 2/3</span>. (By contrast, <span class=\"tex\">P(A\\mid B) = 1/2</span>.)</p>\n",
+   "answer": "2/3",
+   "value": 0.6666667,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "2/3",
+   "qText": "Toss 3 fair coins. Let A = \"exactly two heads\", B = \"first toss is heads\". Find P(B \\mid A) ."
+  },
+  {
+   "id": "st-w2:urn2",
+   "type": "num",
+   "q": "<p>An urn has 3 red and 2 blue balls. Draw two <strong>without replacement</strong>. Find <span class=\"tex\">P(\\text{first red} \\mid \\text{second red})</span>.</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(R_1 \\cap R_2) = \\frac35\\cdot\\frac24 = \\frac{3}{10}</span>. <span class=\"tex\">P(R_2) = \\frac35\\cdot\\frac24 + \\frac25\\cdot\\frac34 = \\frac{6}{20}+\\frac{6}{20} = \\frac35</span>. So <span class=\"tex\">P(R_1\\mid R_2) = \\frac{3/10}{3/5} = \\frac12</span>.</p>\n",
+   "answer": "0.5",
+   "value": 0.5,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1/2",
+   "qText": "An urn has 3 red and 2 blue balls. Draw two without replacement . Find P(\\text{first red} \\mid \\text{second red}) ."
+  },
+  {
+   "id": "st-w2:ppv1",
+   "type": "num",
+   "q": "<p>Prevalence 1%, sensitivity 90%, specificity 95%. Find <span class=\"tex\">P(D \\mid +)</span> (to 3 decimals).</p>\n",
+   "level": 2,
+   "solution": "<p>Per 10,000 people: <abbr title=\"true positive\">TP</abbr> (true positive) = 90, <abbr title=\"false positive\">FP</abbr> (false positive) = 0.05 × 9900 = 495. <span class=\"tex\">P(D\\mid +) = 90/585 \\approx 0.154</span>.</p>\n",
+   "answer": "0.009/0.0585",
+   "value": 0.153846,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "90/585 ≈ 0.154",
+   "qText": "Prevalence 1%, sensitivity 90%, specificity 95%. Find P(D \\mid +) (to 3 decimals)."
+  },
+  {
+   "id": "st-w2:ppv2",
+   "type": "num",
+   "q": "<p>Same test (sensitivity 90%, specificity 95%), but used only on patients with symptoms, where prevalence is 20%. Now what is <span class=\"tex\">P(D \\mid +)</span>?</p>\n",
+   "level": 3,
+   "solution": "<p>Per 1,000: 200 sick → <abbr title=\"true positive\">TP</abbr> (true positive) = 180; 800 healthy → <abbr title=\"false positive\">FP</abbr> (false positive) = 40. <span class=\"tex\">180/220 \\approx 0.818</span>. Same test, very different meaning: prevalence (the prior) matters.</p>\n",
+   "answer": "0.18/0.22",
+   "value": 0.8181818,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "180/220 ≈ 0.818",
+   "qText": "Same test (sensitivity 90%, specificity 95%), but used only on patients with symptoms, where prevalence is 20%. Now what is P(D \\mid +) ?"
+  },
+  {
+   "id": "st-w2:factory",
+   "type": "num",
+   "q": "<p>Machine A makes 60% of parts, 2% of them defective. Machine B makes 40%, 5% defective. A random part is defective. Probability it came from A?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(\\text{def}) = 0.6(0.02) + 0.4(0.05) = 0.012 + 0.02 = 0.032</span>. <span class=\"tex\">P(A\\mid\\text{def}) = 0.012/0.032 = 0.375</span>.</p>\n",
+   "answer": "0.375",
+   "value": 0.375,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.375",
+   "qText": "Machine A makes 60% of parts, 2% of them defective. Machine B makes 40%, 5% defective. A random part is defective. Probability it came from A?"
+  },
+  {
+   "id": "st-w2:dice8even",
+   "type": "num",
+   "q": "<p>Roll two fair dice. Find <span class=\"tex\">P(\\text{sum} = 8 \\mid \\text{first die even})</span>.</p>\n",
+   "level": 2,
+   "solution": "<p>First die even: 18 outcomes. Sum 8 among them: (2,6), (4,4), (6,2), which is 3. <span class=\"tex\">3/18 = 1/6</span>.</p>\n",
+   "answer": "1/6",
+   "value": 0.1666667,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "1/6",
+   "qText": "Roll two fair dice. Find P(\\text{sum} = 8 \\mid \\text{first die even}) ."
+  },
+  {
+   "id": "st-w2:ref1",
+   "type": "num",
+   "q": "<p>A spam filter is tested on 500 emails: 100 are spam, and it flags 85 of those. Of the 400 legitimate emails it wrongly flags 20. What is its <strong>specificity</strong>?</p>\n",
+   "level": 2,
+   "solution": "<p><abbr title=\"true negative\">TN</abbr> (true negative) = 400 − 20 = 380. Specificity <span class=\"tex\">= TN/(TN+FP) = 380/400 = 0.95</span>. (Sensitivity = 85/100 = 0.85; <abbr title=\"positive predictive value\">PPV</abbr> (positive predictive value) = 85/105 ≈ 0.81.)</p>\n",
+   "answer": "0.95",
+   "value": 0.95,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "0.95",
+   "qText": "A spam filter is tested on 500 emails: 100 are spam, and it flags 85 of those. Of the 400 legitimate emails it wrongly flags 20. What is its specificity ?"
+  },
+  {
+   "id": "st-w2:tYoJzI3k",
+   "type": "mc",
+   "q": "<p>A and B are disjoint, with <span class=\"tex\">P(A) = 0.3</span> and <span class=\"tex\">P(B) = 0.4</span>. Which is true?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">P(A\\cap B) = 0 \\ne 0.12 = P(A)P(B)</span>, so they&#39;re dependent. <span class=\"tex\">P(A\\cup B) = 0.7</span> and <span class=\"tex\">P(A\\mid B) = 0</span>.</p>\n",
+   "choices": [
+    "A and B are independent",
+    "A and B are dependent",
+    "<span class=\"tex\">P(A\\cup B) = 0.58</span>",
+    "<span class=\"tex\">P(A \\mid B) = 0.3</span>"
+   ],
+   "answer": 1,
+   "qText": "A and B are disjoint, with P(A) = 0.3 and P(B) = 0.4 . Which is true?"
+  },
+  {
+   "id": "st-w2:pxzziSFY",
+   "type": "mc",
+   "q": "<p>In Monty Hall, why does switching win 2/3 of the time?</p>\n",
+   "level": 2,
+   "solution": "<p>Your first pick is right 1/3 of the time. The other 2/3 of the time the host is forced to leave the prize door closed, so switching wins then. If the host opened doors at random (and might reveal the prize), the answer would change.</p>\n",
+   "choices": [
+    "After a door opens, the two remaining doors are equally likely",
+    "The host&#39;s choice of door depends on where the prize is, so it carries information",
+    "Switching always wins",
+    "The host opens doors at random"
+   ],
+   "answer": 1,
+   "qText": "In Monty Hall, why does switching win 2/3 of the time?"
+  },
+  {
+   "id": "st-w2:KUPYj8HK",
+   "type": "free",
+   "q": "<p>Two fair coins are flipped. A = first is heads, B = second is heads, C = both show the same face. Show A, B, C are pairwise independent but not mutually independent.</p>\n",
+   "level": 3,
+   "solution": "<p>The classic counterexample. Remember: mutual independence needs the triple product too.</p>\n",
+   "answer": "<p>Each has probability 1/2. <span class=\"tex\">A\\cap B = \\{HH\\}</span>: 1/4 = (1/2)(1/2) ✓. <span class=\"tex\">A \\cap C = \\{HH\\}</span>: 1/4 ✓. <span class=\"tex\">B\\cap C = \\{HH\\}</span>: 1/4 ✓. So they&#39;re pairwise independent.\nBut <span class=\"tex\">A \\cap B \\cap C = \\{HH\\}</span> has probability <span class=\"tex\">1/4 \\ne 1/8 = P(A)P(B)P(C)</span>. Knowing A and B determines C, so they&#39;re not mutually independent.</p>\n",
+   "qText": "Two fair coins are flipped. A = first is heads, B = second is heads, C = both show the same face. Show A, B, C are pairwise independent but not mutually independent."
+  }
+ ],
+ "text": "Probability follows a few rules, and nearly everything else is built from them: complement : \"not A\" addition : \"A or B\" conditional probability : \"A given that B happened,\" which means shrinking the world to B and asking how much of it is A Two events are independent when knowing one tells you nothing about the other. Bayes' theorem flips a conditional. You know how likely a positive test is if someone is sick, and you want how likely they're sick given a positive test. The surprise: when a condition is rare, most positive tests can be false alarms. That's the base rate effect, and it's why sensitivity, specificity and prevalence all matter. The rules Axioms (everything else follows from these): P(A) \\ge 0 for every event A . P(\\Omega) = 1 . If A and B are disjoint , P(A \\cup B) = P(A) + P(B) (and likewise for any countable collection of disjoint events). Consequences: Complement: P(A^c) = 1 - P(A) . So P(\\emptyset) = 0 . Addition (inclusion–exclusion): P(A \\cup B) = P(A) + P(B) - P(A \\cap B) . Monotonicity: if A \\subseteq B then P(A) \\le P(B) . Worked example Roll a d6 and a d4 (lesson 2.1 setup) X is the d6 result and Y the d4 result, with |\\Omega| = 24 equally likely pairs. Find P(X + Y = 7) , P(X > 5) , and P(\\text{d6} < 5 \\text{ and sum} = 7) . Show solution Sum 7: (3,4),(4,3),(5,2),(6,1) , 4 outcomes, so 4/24 = 1/6 . X > 5 means X = 6 with any Y : 4 outcomes, 4/24 = 1/6 . d6 < 5 and sum 7: only (3,4),(4,3) , so 2/24 = 1/12 . Conditional probability P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}, \\qquad P(B) > 0 Read it as: restrict the sample space to B , then ask what fraction of it is also A . Multiplication rule (rearranged): P(A \\cap B) = P(A \\mid B)\\,P(B) = P(B \\mid A)\\,P(A) The chain rule extends it: P(A \\cap B \\cap C) = P(A)\\,P(B \\mid A)\\,P(C \\mid A \\cap B) . This is how you multiply along the branches of a tree. Worked example Two-way table (lesson 2.2 style) 400 students: 160 play a sport ( S ), 50 have had an injury needing medical care ( I ), 20 both. Find P(S) , P(I) , P(S \\mid I) . Are S and I independent? Show solution P(S) = 160/400 = 0.4 . P(I) = 50/400 = 0.125 . P(S \\mid I) = \\frac{20/400}{50/400} = 20/50 = 0.4 . Since P(S \\mid I) = P(S) , yes, independent , even if intuition says sports and injuries should be related. In this data, knowing about an injury doesn't change the chance of playing a sport. Independence A and B are independent if P(A \\cap B) = P(A)\\,P(B) \\quad\\Longleftrightarrow\\quad P(A \\mid B) = P(A) \\ \\ (\\text{when } P(B) > 0) Independent ≠ disjoint. If A and B are disjoint with positive probabilities, then P(A \\cap B) = 0 \\ne P(A)P(B) . They're strongly dependent : knowing B happened tells you A didn't. Mutual independence of A, B, C needs every pair to be independent and P(A\\cap B\\cap C) = P(A)P(B)P(C) . Pairwise independence alone isn't enough. Law of total probability and trees If B_1, \\dots, B_n partition \\Omega (disjoint, and together they cover everything): P(A) = \\sum_{i=1}^n P(A \\mid B_i)\\,P(B_i) On a tree diagram , multiply along each branch, then add the branches that end in A . Worked example Urn with a swap (lesson 2.3) An urn has 5 orange and 2 blue balls. Draw one at random and replace it with a ball of the other color , then draw again. Find P(O_2) and P(O_1 \\mid O_2) . Show solution Two branches lead to orange on the second draw: O_1 then O_2 : \\frac57 \\cdot \\frac47 (after an orange is drawn and swapped for blue, the urn has 4 orange and 3 blue) B_1 then O_2 : \\frac27 \\cdot \\frac67 (after a blue is swapped for orange, 6 orange and 1 blue) P(O_2) = \\frac{20}{49} + \\frac{12}{49} = \\frac{32}{49} . Bayes: P(O_1 \\mid O_2) = \\frac{P(O_2 \\mid O_1)P(O_1)}{P(O_2)} = \\frac{20/49}{32/49} = \\frac{20}{32} = \\frac58 . Bayes' theorem P(B \\mid A) = \\frac{P(A \\mid B)\\,P(B)}{P(A)} = \\frac{P(A \\mid B)\\,P(B)}{P(A \\mid B)P(B) + P(A \\mid B^c)P(B^c)} Bayes lets you switch perspective : from \"how likely is the evidence if the hypothesis is true\" to \"how likely is the hypothesis given the evidence.\" The pieces: prior P(B) likelihood P(A \\mid B) posterior P(B \\mid A) Week 9 builds all of Bayesian statistics on this. Diagnostic tests: sensitivity and specificity Has condition D Doesn't ( D^c ) Test + true positive (TP) false positive (FP) Test − false negative (FN) true negative (TN) Quantity Definition From the table Prevalence P(D) \\frac{TP+FN}{\\text{all}} Sensitivity (true positive rate) P(+ \\mid D) \\frac{TP}{TP+FN} : how good the test is at catching the condition Specificity (true negative rate) P(- \\mid D^c) \\frac{TN}{TN+FP} : how good it is at clearing people who don't have it False positive rate 1 - \\text{specificity} = P(+ \\mid D^c) \\frac{FP}{TN+FP} Positive predictive value (PPV) P(D \\mid +) \\frac{TP}{TP+FP} : what a positive result actually means Negative predictive value (NPV) P(D^c \\mid -) \\frac{TN}{TN+FN} Worked example The base rate trap A condition affects 1% of people. The test has sensitivity 90% and specificity 95%. You test positive. What's the probability you have the condition? Show solution Think of 10,000 people. 100 have it, and 90 of those test positive (TP). 9,900 don't, and 5% of them (495) test positive anyway (FP). P(D \\mid +) = \\frac{90}{90 + 495} = \\frac{90}{585} \\approx 0.154 Only about 15% . The rare condition means false positives from the huge healthy group outnumber the true positives. The formula gives the same thing: \\frac{0.9 \\cdot 0.01}{0.9 \\cdot 0.01 + 0.05 \\cdot 0.99} = \\frac{0.009}{0.0585} . Worked example Referee (lesson 2.4 style) Out of 1,000 plays, 120 are real travels. The referee correctly calls 100 of them, and wrongly calls 150 of the 880 legal plays. Find the sensitivity, specificity and PPV. Show solution TP = 100, FN = 20, FP = 150, TN = 880 − 150 = 730. Sensitivity = 100/120 \\approx 0.833 : catches 83% of real travels. Specificity = 730/880 \\approx 0.830 : lets 83% of legal plays go. PPV = 100/(100+150) = 0.4 : only 40% of the referee's travel calls are real. The Monty Hall problem A prize is behind one of three doors. You pick one; the host, who knows where the prize is, opens a different door with no prize and offers a switch. Switching wins with probability 2/3. Your first pick is right 1/3 of the time. The other 2/3 of the time, the prize is behind the one door the host was forced to leave closed. What matters is that the host's choice depends on where the prize is.",
+ "sheetText": "Axioms: P(A)\\ge 0 ; P(\\Omega)=1 ; disjoint ⇒ add. Complement P(A^c) = 1-P(A) . Addition P(A\\cup B) = P(A)+P(B)-P(A\\cap B) . Conditional: P(A\\mid B) = \\frac{P(A\\cap B)}{P(B)} . Multiplication: P(A\\cap B) = P(A\\mid B)P(B) . Chain rule along tree branches. Independent: P(A\\cap B) = P(A)P(B) \\iff P(A\\mid B) = P(A) . Disjoint (positive prob.) ⇒ dependent . Mutual: all pairs + triple product. Total probability: P(A) = \\sum_i P(A\\mid B_i)P(B_i) over a partition. Trees: multiply along, add across. Bayes: P(B\\mid A) = \\frac{P(A\\mid B)P(B)}{P(A\\mid B)P(B) + P(A\\mid B^c)P(B^c)} . Prior, likelihood, posterior. Tests: sensitivity P(+\\mid D) = \\frac{TP}{TP+FN} · specificity P(-\\mid D^c) = \\frac{TN}{TN+FP} · PPV P(D\\mid +) = \\frac{TP}{TP+FP} · NPV \\frac{TN}{TN+FN} · FPR = 1- specificity. Rare condition ⇒ low PPV even for good tests (1%, 90%, 95% ⇒ PPV ≈ 15%). Use 1,000 or 10,000 imaginary people. Monty Hall: switch ⇒ win 2/3.",
+ "course": "st"
+}

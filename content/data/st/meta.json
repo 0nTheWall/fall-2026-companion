@@ -1,0 +1,231 @@
+{
+ "code": "Math 270",
+ "title": "Probability & Statistical Models",
+ "instructor": "Thomas Crawford",
+ "tagline": "From counting and conditional probability to distributions, the Central Limit Theorem, confidence intervals, hypothesis tests, Bayesian updating and simulation. Readings: MIT 18.05 for the probability half; for statistics, OnlineStatBook, Ethan Weed's Learning Statistics with Python and LibreTexts (Kozak).",
+ "refNote": "No calculator on exams",
+ "refIntro": "Everything condensed. The **final** (Thu 12/10) allows **two handwritten sheets, both sides** (8.5 × 11 in), so there's room for more than Exams 1 and 2 allowed, but copy from this rather than bringing it. The final is cumulative with an emphasis on Weeks 8–10, which the \"Weeks 8–10\" preset shows. No calculator, so the sheet shows exact forms and the few values worth memorizing.",
+ "printNote": "No calculator on exams. The final (Thu 12/10) allows two handwritten sheets, both sides: copy from this, don't bring it.",
+ "intro": "<p><strong>Grading:</strong> Exam 1 20% (Thu Oct 22), Exam 2 20% (Thu Nov 12), <strong>Final 25%: Thu Dec 10, 2:30–4:20, B204</strong>, homework and mini-projects 35%. All exams in person, <strong>no calculator</strong>: anything that would need one, the question tells you to leave unsimplified. The final is <strong>cumulative with an emphasis on Weeks 8–10</strong>, about 6–8 questions, and allows <strong>two handwritten sheets of notes, both sides</strong> (8.5 × 11 in); Exams 1 and 2 allowed one sheet, one side. You don't need to memorize Python formatting. Extra credit: post your course-evaluation confirmation by <strong>Mon 12/7</strong> for +2 on the final. Exam 1 covered Weeks 1–4 and Exam 2 Weeks 5–7 (see the <a href=\"#st.sec.st-ex2.notes\">Exam 2 review</a>); the final's new material is <a href=\"#st.sec.st-w8.notes\">Week 8</a>, <a href=\"#st.sec.st-w9.notes\">Week 9</a> and <a href=\"#st.sec.st-w10.notes\">Week 10</a>.</p>\n<p><strong>Rhythm:</strong> a new module every Sunday with 3–5 lessons (videos plus practice problems with solutions). Homework is a discussion post: work every problem, post a full solution to one by Sunday, and (since Week 5) comment helpfully on <strong>one</strong> classmate&#39;s post by Tuesday. After Exam 2 the dates shifted: Homework 8 was due Wed 11/18 (comments Fri), Homework 9 Tue 11/24 (comments Wed) and Homework 10 is due <strong>Sun 12/6</strong> (comments Tue 12/8). Rubric (20 points): name the problem 1, correctness 10, clear formatting 5, a useful comment 3, reply to suggestions 1. From Week 6 on, AI may help with Python formatting (&quot;how do I make a histogram?&quot;) but not with the answer itself.</p>\n<p><strong>Conventions this course uses:</strong> <span class=\"tex\">\\Omega</span> for the sample space, <span class=\"tex\">A^c</span> / <span class=\"tex\">A'</span> / <span class=\"tex\">\\bar A</span> for complement. <strong>Geometric(p) counts trials up to and including the first success</strong> (mean <span class=\"tex\">1/p</span>), as in lesson 3.3 and SciPy. MIT 18.05 counts failures instead. See the Conventions appendix. The Python part uses <code>scipy.stats</code> in Google Colab.</p>\n<p><strong>AI policy:</strong> allowed unless an assignment says otherwise. Cite what was AI-generated, how you used it, and your prompts.</p>\n",
+ "genRules": "Notation: Omega for sample space, A^c for complement, P(A|B), E[X], Var(X), sigma(X). Binomial(n,p), Pois(lambda), Uniform(a,b), Exp(lambda) with RATE lambda (mean 1/lambda), N(mu, sigma^2).\nGeometric(p) means the number of TRIALS up to and including the first success: P(X=k)=(1-p)^(k-1) p for k=1,2,..., mean 1/p, variance (1-p)/p^2. This is the instructor's convention (and scipy.stats.geom's).\nExams allow NO calculator: choose numbers that can be done by hand (fractions, powers of 1/2, simple z-values like 1, 1.645, 1.96, 2, 2.576) and show exact forms; for Poisson/exponential leave e^(-k) unless it is a nice value. For \"num\" answers give the decimal value.\nPython uses scipy.stats (binom, geom, poisson, norm, expon, uniform) and the random module, run in Google Colab.\nWeeks 8–10 conventions: hypotheses H0 (equals sign) vs H_A (lessons also write H_1); two-sided unless the wording gives a direction; the one-proportion z-test uses p0 in the standard error; the one-sample t-test has n-1 degrees of freedom; on exams leave p-values as expressions such as 2*Phi(-|z|) or 2*t.cdf(t, df). Bayesian: update tables (prior, likelihood, prior x likelihood, posterior); Beta(a,b) density proportional to theta^(a-1)(1-theta)^(b-1), mean a/(a+b); Beta(a,b) prior plus h heads and t tails gives Beta(a+h, b+t). Markov chains: transition matrix A with rows = current state (each row sums to 1), row vector v_{n+1} = v_n A, v_n = v_0 A^n, stationary pi A = pi with entries summing to 1. Metropolis: accept with probability min(1, pi(y)/pi(x)); on rejection record the current state again. Python adds numpy (np.linalg.matrix_power, @).",
+ "scopes": {
+  "Exam 1 (Weeks 1–4)": [
+   "st-w1",
+   "st-w2",
+   "st-w3",
+   "st-w4",
+   "st-ex1"
+  ],
+  "Exam 2 (Weeks 5–7)": [
+   "st-w5",
+   "st-w6",
+   "st-w7",
+   "st-ex2"
+  ],
+  "Exam 2 sheet only": [
+   "st-ex2"
+  ],
+  "Weeks 8–10": [
+   "st-w8",
+   "st-w9",
+   "st-w10"
+  ]
+ },
+ "weeks": [
+  {
+   "n": 1,
+   "start": "2026-09-21",
+   "sections": [
+    "st-w1"
+   ],
+   "label": "Week 1"
+  },
+  {
+   "n": 2,
+   "start": "2026-09-28",
+   "sections": [
+    "st-w2"
+   ],
+   "label": "Week 2"
+  },
+  {
+   "n": 3,
+   "start": "2026-10-05",
+   "sections": [
+    "st-w3"
+   ],
+   "label": "Week 3"
+  },
+  {
+   "n": 4,
+   "start": "2026-10-12",
+   "sections": [
+    "st-w4"
+   ],
+   "label": "Week 4"
+  },
+  {
+   "n": 5,
+   "start": "2026-10-19",
+   "sections": [
+    "st-ex1",
+    "st-w5"
+   ],
+   "label": "Week 5",
+   "note": "Exam 1 Thursday 10/22 in B204. Week 5 homework moved to Thursday 10/29."
+  },
+  {
+   "n": 6,
+   "start": "2026-10-26",
+   "sections": [
+    "st-w5",
+    "st-w6"
+   ],
+   "label": "Week 6",
+   "note": "Homework 5 initial post Thursday 10/29; Homework 6 Sunday 11/1 (extensions available). The CLT lesson is the priority."
+  },
+  {
+   "n": 7,
+   "start": "2026-11-02",
+   "sections": [
+    "st-w7"
+   ],
+   "label": "Week 7",
+   "note": "Posted early (10/28). New textbooks: Weed and LibreTexts (Kozak). Homework 7 due Sunday 11/8."
+  },
+  {
+   "n": 8,
+   "start": "2026-11-09",
+   "sections": [
+    "st-ex2",
+    "st-w8"
+   ],
+   "label": "Week 8",
+   "note": "Exam 2 Thursday 11/12, 2:30–4:20 in B204: Weeks 5–7 only. Week 8 (hypothesis tests) was posted early; Homework 8 initial post was due Wednesday 11/18, comments Friday 11/20."
+  },
+  {
+   "n": 9,
+   "start": "2026-11-16",
+   "sections": [
+    "st-w9"
+   ],
+   "label": "Week 9",
+   "note": "Bayesian inference (lessons 9.1–9.3). Homework 9 initial post due Tuesday 11/24, comments Wednesday 11/25; solutions posted."
+  },
+  {
+   "n": 10,
+   "start": "2026-11-23",
+   "sections": [
+    "st-w10"
+   ],
+   "label": "Week 10",
+   "note": "Thanksgiving week. Lessons 10.1–10.2 (Markov chains, transition matrices) went up before the break."
+  },
+  {
+   "n": 11,
+   "start": "2026-11-30",
+   "sections": [
+    "st-w10"
+   ],
+   "label": "Week 11",
+   "note": "Last week of material: lesson 10.3 (Monte Carlo, MCMC) posted 11/29. Homework 10 initial post due Sunday 12/6, comments Tuesday 12/8. Course-evaluation extra credit (+2 on the final) by Monday 12/7."
+  },
+  {
+   "n": 12,
+   "start": "2026-12-07",
+   "sections": [],
+   "label": "Finals week",
+   "note": "Final exam Thursday 12/10, 2:30–4:20 in B204: cumulative, emphasis on Weeks 8–10, two handwritten sheets (both sides), no calculator."
+  }
+ ],
+ "due": [
+  {
+   "id": "st-hw2",
+   "date": "2026-10-04",
+   "title": "Week 2 homework: initial post Sunday, follow-ups Tuesday",
+   "kind": "hw"
+  },
+  {
+   "id": "st-hw3",
+   "date": "2026-10-11",
+   "title": "Week 3 homework: initial post Sunday, follow-ups Tuesday",
+   "kind": "hw"
+  },
+  {
+   "id": "st-hw4",
+   "date": "2026-10-18",
+   "title": "Week 4 homework: initial post only (no follow-ups this week)",
+   "kind": "hw"
+  },
+  {
+   "id": "st-ex1",
+   "date": "2026-10-22",
+   "time": "2:30–4:20",
+   "title": "Exam 1 · B204",
+   "kind": "exam"
+  },
+  {
+   "id": "st-hw5",
+   "date": "2026-10-29",
+   "time": "11:59pm",
+   "title": "Week 5 homework: initial post (moved for Exam 1); one comment by Tuesday",
+   "kind": "hw"
+  },
+  {
+   "id": "st-hw6",
+   "date": "2026-11-01",
+   "time": "11:59pm",
+   "title": "Week 6 homework: initial post Sunday (extensions available), one comment by Tuesday",
+   "kind": "hw"
+  },
+  {
+   "id": "st-hw7",
+   "date": "2026-11-08",
+   "time": "11:59pm",
+   "title": "Week 7 homework: initial post Sunday, one comment by Tuesday",
+   "kind": "hw"
+  },
+  {
+   "id": "st-ex2",
+   "date": "2026-11-12",
+   "time": "2:30–4:20",
+   "title": "Exam 2 · B204 · Weeks 5–7",
+   "kind": "exam"
+  },
+  {
+   "id": "st-hw8",
+   "date": "2026-11-18",
+   "time": "11:59pm",
+   "title": "Week 8 homework: initial post (moved for Exam 2); one comment by Friday",
+   "kind": "hw"
+  },
+  {
+   "id": "st-hw9",
+   "date": "2026-11-24",
+   "title": "Week 9 homework: initial post Tuesday, one comment by Wednesday",
+   "kind": "hw",
+   "time": "11:59pm"
+  },
+  {
+   "id": "st-hw10",
+   "date": "2026-12-06",
+   "title": "Week 10 homework: initial post Sunday, one comment by Tuesday 12/8",
+   "kind": "hw",
+   "time": "11:59pm"
+  },
+  {
+   "id": "st-ec",
+   "date": "2026-12-07",
+   "time": "11:59pm",
+   "title": "Extra credit: post the course-evaluation confirmation (+2 on the final)",
+   "kind": "hw"
+  },
+  {
+   "id": "st-final",
+   "date": "2026-12-10",
+   "time": "2:30–4:20",
+   "title": "Final exam · B204 · cumulative, emphasis on Weeks 8–10 · two sheets, both sides",
+   "kind": "exam"
+  }
+ ]
+}

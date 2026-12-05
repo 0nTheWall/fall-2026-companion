@@ -1,0 +1,309 @@
+{
+ "id": "ds-ch10",
+ "week": 11,
+ "mark": "Adv",
+ "title": "Advanced topics",
+ "subtitle": "Optional extras that build on Chapters 7 and 8: PACELC, coordination services, CRDTs. No lecture covered them; Wed 12/2 was Chapter 9",
+ "dates": "No separate lecture: the 11/30 lab slides moved Wed 12/2 to Chapter 9 (security) and Q&A",
+ "book": "Beyond the book chapters",
+ "exams": [
+  "Optional (not on any slides)"
+ ],
+ "status": "Optional background since 12/3: the planned advanced-topics lecture did not happen. CAP and Raft/Paxos are covered in Chapter 8, checked against its slides",
+ "sheet": "<p><strong><abbr title=\"consistency, availability, partition tolerance\">CAP</abbr>:</strong> under a partition choose C or A. <strong><abbr title=\"if Partition: Availability or Consistency; Else: Latency or Consistency\">PACELC</abbr>:</strong> if Partition → A vs C; Else → Latency vs Consistency.</p>\n<p><strong>Coordination services</strong> (ZooKeeper, etcd): Raft/Paxos with 3–5 nodes; provide leader election, locks, membership, configuration.</p>\n<p><strong><abbr title=\"conflict-free replicated data types\">CRDTs</abbr>:</strong> merges are commutative, associative and idempotent → strong eventual consistency without coordination. G-counter (per-replica slots, sum, max-merge), <abbr title=\"positive–negative\">PN</abbr>-counter, OR-set.</p>\n<p><em>Optional: none of this is on the slides except CAP (Chapter 8).</em></p>\n",
+ "overview": "<p>The syllabus planned a lecture on &quot;selected advanced topics&quot; for December 2, but the 11/30 lab slides moved that day to Chapter 9 (security) and Q&amp;A, so <strong>no lecture covered this page</strong>. <strong><abbr title=\"consistency, availability, partition tolerance\">CAP</abbr></strong> and <strong>Raft and Paxos</strong> are on the Chapter 8 slides: study them on the <a href=\"#ds.sec.ds-ch8.notes\" data-focus=\"t-cap-consistency-availability-partitions\">Chapter 8 page</a>. The rest of this page (<abbr title=\"if Partition: Availability or Consistency; Else: Latency or Consistency\">PACELC</abbr>, coordination services, conflict-free replicated data types) is optional background that extends Chapters 7 and 8.</p>\n",
+ "pitfalls": "",
+ "connect": "",
+ "toc": [
+  {
+   "id": "t-cap-and-pacelc",
+   "l": 2,
+   "h": "CAP and PACELC",
+   "t": "CAP and PACELC"
+  },
+  {
+   "id": "t-consensus-in-practice",
+   "l": 2,
+   "h": "Consensus in practice",
+   "t": "Consensus in practice"
+  },
+  {
+   "id": "t-conflict-free-replicated-data-types-crdts",
+   "l": 2,
+   "h": "Conflict-free replicated data types (CRDTs)",
+   "t": "Conflict-free replicated data types (CRDTs)"
+  }
+ ],
+ "body": "<h2 id=\"t-cap-and-pacelc\">CAP and PACELC</h2>\n<p><strong><abbr title=\"consistency, availability, partition tolerance\">CAP</abbr> (consistency, availability, partition tolerance):</strong> during a network <strong>P</strong>artition, a replicated system must pick <strong>C</strong>onsistency (refuse or delay some requests so nobody sees stale data) or <strong>A</strong>vailability (answer everyone, possibly inconsistently). Without a partition you can have both.</p>\n<p><strong><abbr title=\"if Partition: Availability or Consistency; Else: Latency or Consistency\">PACELC</abbr> (if Partition: Availability or Consistency; Else: Latency or Consistency)</strong> extends it: <strong>if P</strong>artition, choose <strong>A</strong> or <strong>C</strong>; <strong>E</strong>lse (normal operation), choose <strong>L</strong>atency or <strong>C</strong>onsistency. Even without failures, strong consistency costs round trips.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>System style</th>\n<th>Under partition</th>\n<th>Normally</th>\n</tr>\n</thead><tbody><tr>\n<td>Primary-backup / consensus-replicated databases</td>\n<td>C</td>\n<td>C (pay latency)</td>\n</tr>\n<tr>\n<td>Dynamo-style key-value stores (quorums with sloppy membership)</td>\n<td>A</td>\n<td>L (tunable <span class=\"tex\">N_R</span>, <span class=\"tex\">N_W</span>)</td>\n</tr>\n</tbody></table></div>\n<h2 id=\"t-consensus-in-practice\">Consensus in practice</h2>\n<p>Replicated coordination services (ZooKeeper, etcd) run Paxos- or Raft-style consensus among 3 or 5 servers. Everything else uses them for <strong>leader election, locks, membership and configuration</strong>. That&#39;s Lab 2&#39;s <abbr title=\"lab checkpoint 3\">CP3</abbr> (lab checkpoint 3) and <abbr title=\"lab checkpoint 4\">CP4</abbr> (lab checkpoint 4) done production-style, and it removes 2PC&#39;s blocking coordinator, because the coordinator&#39;s decision is itself replicated.</p>\n<h2 id=\"t-conflict-free-replicated-data-types-crdts\">Conflict-free replicated data types (CRDTs)</h2>\n<p>Data structures designed so that <strong>concurrent updates merge automatically and deterministically</strong>. Replicas converge without coordination: <strong>strong eventual consistency</strong>.</p>\n<ul>\n<li><strong>G-counter:</strong> each replica increments its own slot. The value is the sum; merging takes the element-wise max (a vector clock idea).</li>\n<li><strong><abbr title=\"positive–negative\">PN</abbr> (positive–negative)-counter:</strong> two G-counters, one for increments and one for decrements.</li>\n<li><strong>OR-set</strong> (observed-remove set): an add wins over a concurrent remove, using unique tags.</li>\n</ul>\n<p>These work because merge is commutative, associative and idempotent, so the order and duplication of gossip don&#39;t matter.</p>\n",
+ "vocab": [
+  {
+   "term": "2PC (two-phase commit)",
+   "def": "A way to make several nodes either all apply a change or all cancel it: a coordinator node asks everyone &quot;ready?&quot;, then announces the decision. If the coordinator crashes after everyone has said yes, the others are stuck waiting (&quot;blocking&quot;), because only the coordinator knew the decision.",
+   "eg": "Lab 2&#39;s <abbr title=\"lab checkpoint 5\">CP5</abbr> (checkpoint 5) runs two-phase commit for a put across your three kvnode containers. A coordination service removes the blocking problem by storing the coordinator&#39;s decision on several servers."
+  },
+  {
+   "term": "AP (availability + partition tolerance)",
+   "def": "Shorthand for a system that, when the network splits, keeps answering everyone even if some answers are out of date. The other choice is called CP (consistency + partition tolerance); don&#39;t confuse that with the Lab 2 checkpoints <abbr title=\"lab checkpoint 3\">CP3</abbr> and <abbr title=\"lab checkpoint 4\">CP4</abbr>.",
+   "eg": "A shopping cart that still lets you add items while two data centers can&#39;t reach each other."
+  },
+  {
+   "term": "Associative",
+   "def": "Grouping doesn&#39;t change the result: merging (a with b) and then c gives the same thing as merging a with (b and c). So replicas can combine updates in whatever batches they happen to receive them.",
+   "eg": "Addition: (2 + 3) + 4 = 2 + (3 + 4) = 9."
+  },
+  {
+   "term": "Availability (the A in CAP)",
+   "def": "Every request that reaches a running node gets a real answer, not an error or an endless wait, even if that answer might be out of date. (Chapter 1&#39;s &quot;availability&quot; is a related idea: the fraction of time a system is up.)",
+   "eg": "A waiter who always takes your order, even when the phone to the kitchen is dead and he can&#39;t check whether the dish has sold out."
+  },
+  {
+   "term": "CAP (consistency, availability, partition tolerance)",
+   "def": "A rule for replicated systems: when the network splits so some nodes can&#39;t reach others, the system must give up either consistency (refuse or delay some requests so nobody sees old data) or availability (answer everyone, maybe with old data). When there&#39;s no split, it can have both.",
+   "eg": "If one of your three kvnode containers is cut off from the other two, it can refuse GETs (consistency) or answer with whatever value it holds, which may be old (availability)."
+  },
+  {
+   "term": "Commutative",
+   "def": "Order doesn&#39;t matter: merging a with b gives the same result as merging b with a. So it doesn&#39;t matter which replica&#39;s update shows up first.",
+   "eg": "3 + 5 = 5 + 3. Taking the larger of two numbers also works in either order."
+  },
+  {
+   "term": "Concurrent updates",
+   "def": "Two updates made on different nodes where neither knew about the other when it happened. There&#39;s no natural &quot;first,&quot; so the system needs a rule for combining them.",
+   "eg": "Two people in a group chat rename the group at the same moment from different phones."
+  },
+  {
+   "term": "Configuration",
+   "def": "The shared settings every node must agree on, such as which nodes exist, their addresses and ports, or who is in charge. Coordination services store it so every node reads the same version.",
+   "eg": "Lab 2&#39;s membership file (node name to address) is configuration."
+  },
+  {
+   "term": "Consensus",
+   "def": "Getting a group of nodes to agree on one value, like a decision or a leader, even when some nodes crash or messages are slow. Paxos and Raft are the standard methods, and both need a majority to agree.",
+   "eg": "A group chat picking a restaurant: once more than half have voted for the same place it&#39;s settled, even if a couple of people never reply."
+  },
+  {
+   "term": "Consistency (the C in CAP)",
+   "def": "Every read sees the latest write, as if there were only one copy of the data. Guaranteeing it means sometimes refusing or delaying requests, and in normal times paying extra round trips to check with other replicas.",
+   "eg": "After a PUT to one kvnode, a GET to any kvnode returns the new value, never the old one."
+  },
+  {
+   "term": "Converge",
+   "def": "Replicas converge when, after they&#39;ve swapped all their updates, they end up holding exactly the same data.",
+   "eg": "Three friends&#39; copies of a shared playlist match once everyone&#39;s phone has synced."
+  },
+  {
+   "term": "Coordination service",
+   "def": "A small, heavily replicated system that helps other programs agree on things: who the leader is, who holds a lock, which nodes are in the group and what the current settings are. It runs consensus (Paxos or Raft) on 3 or 5 servers so it survives crashes.",
+   "eg": "ZooKeeper and etcd. A real system would ask one of these for the lock you build by hand in Lab 2&#39;s <abbr title=\"lab checkpoint 4\">CP4</abbr> (checkpoint 4)."
+  },
+  {
+   "term": "CP3 (checkpoint 3 of Lab 2)",
+   "def": "The Lab 2 milestone where a membership file (node name to address) loads and reloads on three nodes. Coordination services do this same job in real systems.",
+   "eg": ""
+  },
+  {
+   "term": "CP4 (checkpoint 4 of Lab 2)",
+   "def": "The Lab 2 milestone where you build a lock for each key across three nodes, so that when two clients race for the same key exactly one wins. Coordination services offer this as a ready-made feature.",
+   "eg": ""
+  },
+  {
+   "term": "CRDT (conflict-free replicated data type)",
+   "def": "A data structure built so each replica can accept updates on its own, without asking the others first, and any copies can always be merged into the same result. Copies end up identical no matter what order updates arrive in or how many times they arrive.",
+   "eg": "G-counter (grow-only counter), <abbr title=\"positive–negative\">PN</abbr>-counter (positive-negative counter) and OR-set (observed-remove set) are all <abbr title=\"conflict-free replicated data types\">CRDTs</abbr> (conflict-free replicated data types)."
+  },
+  {
+   "term": "Data center",
+   "def": "A building full of servers with its own power and network links. Big services keep copies of their data in several data centers so one outage or cut cable doesn&#39;t take everything down.",
+   "eg": ""
+  },
+  {
+   "term": "Deterministic",
+   "def": "Always produces the same output from the same input, with no randomness or timing luck. A <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) merge is deterministic, so every replica that merges the same updates gets the same answer.",
+   "eg": ""
+  },
+  {
+   "term": "Dynamo",
+   "def": "A key-value store Amazon described in a well-known paper, built so its shopping cart would always accept writes. It picks availability during a partition and low latency the rest of the time; &quot;Dynamo-style&quot; means a system copying that design.",
+   "eg": ""
+  },
+  {
+   "term": "etcd",
+   "def": "An open-source coordination service that keeps small pieces of shared data (settings, the current leader, locks) identical on 3 or 5 servers using Raft.",
+   "eg": "Ask etcd &quot;who holds the lock on key x?&quot; and every node gets the same answer, even if one etcd server has crashed."
+  },
+  {
+   "term": "Eventual consistency",
+   "def": "A weak promise: if updates stop, all replicas will sooner or later hold the same data, but until then different replicas may give different answers. It doesn&#39;t say how conflicting updates get settled.",
+   "eg": "When a website changes its address, some <abbr title=\"Domain Name System\">DNS</abbr> (Domain Name System) servers keep handing out the old one for a while."
+  },
+  {
+   "term": "G-counter (grow-only counter)",
+   "def": "A <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) counter that only goes up. Each replica keeps one slot per replica and only increases its own; the value is the sum, and merging takes the larger number in each slot (the &quot;element-wise max,&quot; the same trick vector clocks use).",
+   "eg": "Node A&#39;s copy is [5, 2, 0] and node B&#39;s is [3, 4, 0]. After merging, both hold [5, 4, 0], so the count is 9."
+  },
+  {
+   "term": "Gossip",
+   "def": "Spreading updates by having each node regularly swap news with a randomly picked other node, like a rumor. It&#39;s cheap and reaches (almost) everyone, but the same update can arrive late, out of order or more than once.",
+   "eg": "News spreading through a school: each person tells a couple of random friends, who pass it on."
+  },
+  {
+   "term": "Idempotent",
+   "def": "Doing it twice has the same effect as doing it once. A <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) merge is idempotent, so getting the same update again, which gossip often causes, does no harm.",
+   "eg": "A PUT of value 5 to key k leaves k = 5 no matter how many times you send it; &quot;add 1 to k&quot; is not idempotent."
+  },
+  {
+   "term": "Key-value store",
+   "def": "A database that works like one giant hash map: store a value under a key, fetch it back by that key, and not much else.",
+   "eg": "Your lab&#39;s kvnode: PUT stores a value under a key, GET fetches it, DEL deletes it."
+  },
+  {
+   "term": "Latency",
+   "def": "How long one request takes, from sending it to getting the answer. Every extra round trip to another replica adds latency.",
+   "eg": "The time between a waiter handing in an order and the plate arriving."
+  },
+  {
+   "term": "Leader election",
+   "def": "Picking one node to be in charge, and automatically picking a new one if it crashes. All nodes must agree on who the leader is, so it&#39;s usually built on consensus.",
+   "eg": "Raft elects a leader, and every update goes through it."
+  },
+  {
+   "term": "Lock",
+   "def": "A &quot;one at a time&quot; marker: whoever holds the lock on something may change it, and everyone else waits until it&#39;s released. A distributed lock does this across many machines.",
+   "eg": "Lab 2&#39;s <abbr title=\"lab checkpoint 4\">CP4</abbr> (checkpoint 4): two clients race for the lock on key x and exactly one wins."
+  },
+  {
+   "term": "Membership",
+   "def": "The current list of nodes in the group, kept up to date as nodes join, leave or crash. If nodes disagree about the list, they disagree about where data should go.",
+   "eg": "Lab 2&#39;s <abbr title=\"lab checkpoint 3\">CP3</abbr> (checkpoint 3) membership file, listing node names and addresses, is the static version of this."
+  },
+  {
+   "term": "Merge",
+   "def": "Combining two replicas&#39; versions of the same data into one. In a <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) the merge rule is fixed in advance, so no human or vote is needed to settle a conflict.",
+   "eg": ""
+  },
+  {
+   "term": "N_R and N_W (read and write quorum sizes)",
+   "def": "With N replicas, N_R is how many replicas a read must contact and N_W is how many a write must reach. Chapter 7&#39;s rules are N_R + N_W &gt; N (reads can&#39;t miss the latest write) and N_W &gt; N/2 (two writes can&#39;t both win); &quot;tunable&quot; means you pick the numbers to trade speed for safety.",
+   "eg": "With N = 3, choosing N_R = 2 and N_W = 2 satisfies both rules. N_R = 1 and N_W = 1 is faster but can return stale data."
+  },
+  {
+   "term": "Network partition",
+   "def": "The network splits into groups of nodes that can&#39;t reach each other, even though every node is still running. Each side may wrongly think the other side crashed.",
+   "eg": "The phone line between the dining room and the kitchen goes dead: waiters and cooks are all fine but can&#39;t talk."
+  },
+  {
+   "term": "Node",
+   "def": "One machine, or one running program, taking part in a distributed system. It has its own memory and reaches the others only by sending messages.",
+   "eg": "Each kvnode container in your Docker Compose lab is a node."
+  },
+  {
+   "term": "OR-set (observed-remove set)",
+   "def": "A <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) set where, if one replica adds an item while another removes it at the same time, the add wins. Each add is stamped with a one-of-a-kind tag, and a remove deletes only the tags that replica has already seen, so an add it never saw survives.",
+   "eg": "During a partition you remove socks from your cart on your phone while re-adding socks on your laptop. After the merge, socks are still in the cart."
+  },
+  {
+   "term": "PACELC (if Partition, Availability or Consistency; Else, Latency or Consistency)",
+   "def": "<abbr title=\"consistency, availability, partition tolerance\">CAP</abbr> (consistency, availability, partition tolerance) extended to normal times. If there&#39;s a Partition, choose Availability or Consistency; Else, when nothing is broken, choose Latency (fast answers) or Consistency (always-current answers, which cost extra round trips).",
+   "eg": "A Dynamo-style store picks availability in a partition and low latency otherwise. A consensus-replicated database picks consistency both times and pays in latency."
+  },
+  {
+   "term": "Paxos",
+   "def": "The classic consensus method, by Leslie Lamport: nodes propose values, and a value is chosen once a majority accept it. It&#39;s proven correct but famously hard to understand.",
+   "eg": ""
+  },
+  {
+   "term": "PN-counter (positive-negative counter)",
+   "def": "A <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) counter that can go up and down. It&#39;s two G-counters (grow-only counters), one totaling increases and one totaling decreases; the value is the first minus the second.",
+   "eg": "Likes on a post: 10 likes minus 3 un-likes gives 7."
+  },
+  {
+   "term": "Primary-backup",
+   "def": "One replica, the primary, handles every write and passes it on to the backups; if the primary dies, a backup takes over. It favors consistency and pays for it in latency.",
+   "eg": "The head chef decides every dish and the sous-chefs copy each decision, ready to step in if the head chef leaves."
+  },
+  {
+   "term": "Production (as in production-style)",
+   "def": "Industry word for the real, live system that real users depend on, as opposed to a class project or test copy. &quot;Production-style&quot; means built the way companies run it for real, with failures handled.",
+   "eg": ""
+  },
+  {
+   "term": "Quorum",
+   "def": "The minimum number of replicas that must take part for a read or write to count. Overlapping quorums mean every read reaches at least one replica that has the latest write.",
+   "eg": "With 5 replicas, requiring 3 for writes and 3 for reads guarantees the two groups share at least one replica."
+  },
+  {
+   "term": "Raft",
+   "def": "A consensus method designed to be easier to understand than Paxos. The nodes elect one leader, which sends each update to the others; an update counts once a majority have stored it, and a new election starts if the leader goes silent.",
+   "eg": "etcd runs Raft on 3 or 5 servers. With 5, it keeps working with 2 crashed."
+  },
+  {
+   "term": "Replica",
+   "def": "One of several copies of the same data, each kept on a different node. Replicas let a system survive crashes and serve more readers, but the copies then have to be kept in agreement.",
+   "eg": "If every kvnode in your lab stored every key, each kvnode would hold a replica of the data."
+  },
+  {
+   "term": "Round trip",
+   "def": "Sending a message and waiting for the reply. Each one costs time (well under a millisecond inside one building, tens to hundreds of milliseconds across continents), so methods that need several round trips are slower.",
+   "eg": ""
+  },
+  {
+   "term": "Sloppy membership",
+   "def": "Dynamo&#39;s shortcut, often called a &quot;sloppy quorum&quot;: if a key&#39;s usual replicas can&#39;t be reached, whatever healthy nodes it can reach count toward the quorum instead. Writes keep succeeding, but the two sides of a partition can accept different versions that must be merged later.",
+   "eg": ""
+  },
+  {
+   "term": "Stale data",
+   "def": "Out-of-date data: a replica still holds an older value because the newest update hasn&#39;t reached it yet.",
+   "eg": "A GET to one kvnode returns k = 1 even though another kvnode already accepted a PUT setting k = 2."
+  },
+  {
+   "term": "Strong eventual consistency",
+   "def": "Eventual consistency plus a promise: any two replicas that have received the same updates, in any order, hold identical data right away, with no conflict left to settle. <abbr title=\"conflict-free replicated data types\">CRDTs</abbr> (conflict-free replicated data types) give this without replicas checking with each other first.",
+   "eg": ""
+  },
+  {
+   "term": "Vector clock",
+   "def": "A list of counters, one per node, that records how much of each node&#39;s work a copy knows about. Comparing two vector clocks shows whether one update came before another or whether they were concurrent; merging takes the larger number in each position.",
+   "eg": ""
+  },
+  {
+   "term": "ZooKeeper",
+   "def": "An open-source coordination service that runs a Paxos-like consensus method on a few servers. Other programs use it for leader election, locks, membership and configuration.",
+   "eg": ""
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch10:roVZFKTk",
+   "q": "<p><abbr title=\"if Partition: Availability or Consistency; Else: Latency or Consistency\">PACELC</abbr> (if Partition: Availability or Consistency; Else: Latency or Consistency) in one line?</p>\n",
+   "a": "<p>If there&#39;s a Partition, choose Availability or Consistency; Else, choose Latency or Consistency.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch10:RaQo8vjJ",
+   "q": "<p>What makes a <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type) converge without coordination?</p>\n",
+   "a": "<p>Its merge operation is commutative, associative and idempotent, so update order and duplicates don&#39;t matter.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch10:2i2f_Slh",
+   "q": "<p>How does a G-counter work?</p>\n",
+   "a": "<p>Each replica increments only its own entry. The value is the sum of entries; merging takes the element-wise max.</p>\n",
+   "tag": "algorithm"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch10:m5R-VgAA",
+   "type": "free",
+   "q": "<p>A shopping-cart service must keep accepting &quot;add item&quot; requests even when its data centers are partitioned. Which side of <abbr title=\"consistency, availability, partition tolerance\">CAP</abbr> (consistency, availability, partition tolerance) is it choosing, and what data structure idea makes merging the carts afterwards safe?</p>\n",
+   "level": 2,
+   "solution": "<p>The pattern: <abbr title=\"availability and partition tolerance\">AP</abbr> systems need a merge story, and <abbr title=\"conflict-free replicated data types\">CRDTs</abbr> are the principled one.</p>\n",
+   "answer": "<p>It chooses <strong>availability</strong> under partition (<abbr title=\"availability and partition tolerance\">AP</abbr>). After the partition heals, carts that diverged must merge. Model the cart as a <abbr title=\"conflict-free replicated data type\">CRDT</abbr> (conflict-free replicated data type: an OR-set of items), so concurrent adds and removes merge deterministically without losing adds. This is essentially what Amazon&#39;s Dynamo paper describes.</p>\n",
+   "qText": "A shopping-cart service must keep accepting \"add item\" requests even when its data centers are partitioned. Which side of CAP is it choosing, and what data structure idea makes merging the carts afterwards safe?"
+  }
+ ],
+ "text": "The syllabus planned a lecture on \"selected advanced topics\" for December 2, but the 11/30 lab slides moved that day to Chapter 9 (security) and Q&A, so no lecture covered this page . CAP and Raft and Paxos are on the Chapter 8 slides: study them on the Chapter 8 page . The rest of this page (PACELC, coordination services, conflict-free replicated data types) is optional background that extends Chapters 7 and 8. CAP and PACELC CAP: during a network P artition, a replicated system must pick C onsistency (refuse or delay some requests so nobody sees stale data) or A vailability (answer everyone, possibly inconsistently). Without a partition you can have both. PACELC extends it: if P artition, choose A or C ; E lse (normal operation), choose L atency or C onsistency. Even without failures, strong consistency costs round trips. System style Under partition Normally Primary-backup / consensus-replicated databases C C (pay latency) Dynamo-style key-value stores (quorums with sloppy membership) A L (tunable N_R , N_W ) Consensus in practice Replicated coordination services (ZooKeeper, etcd) run Paxos- or Raft-style consensus among 3 or 5 servers. Everything else uses them for leader election, locks, membership and configuration . That's Lab 2's CP3 and CP4 done production-style, and it removes 2PC's blocking coordinator, because the coordinator's decision is itself replicated. Conflict-free replicated data types (CRDTs) Data structures designed so that concurrent updates merge automatically and deterministically . Replicas converge without coordination: strong eventual consistency . G-counter: each replica increments its own slot. The value is the sum; merging takes the element-wise max (a vector clock idea). PN-counter: two G-counters, one for increments and one for decrements. OR-set (observed-remove set): an add wins over a concurrent remove, using unique tags. These work because merge is commutative, associative and idempotent, so the order and duplication of gossip don't matter. 2PC (two-phase commit) A way to make several nodes either all apply a change or all cancel it: a coordinator node asks everyone \"ready?\", then announces the decision. If the coordinator crashes after everyone has said yes, the others are stuck waiting (\"blocking\"), because only the coordinator knew the decision. AP (availability + partition tolerance) Shorthand for a system that, when the network splits, keeps answering everyone even if some answers are out of date. The other choice is called CP (consistency + partition tolerance); don't confuse that with the Lab 2 checkpoints CP3 and CP4 . Associative Grouping doesn't change the result: merging (a with b) and then c gives the same thing as merging a with (b and c). So replicas can combine updates in whatever batches they happen to receive them. Availability (the A in CAP) Every request that reaches a running node gets a real answer, not an error or an endless wait, even if that answer might be out of date. (Chapter 1's \"availability\" is a related idea: the fraction of time a system is up.) CAP (consistency, availability, partition tolerance) A rule for replicated systems: when the network splits so some nodes can't reach others, the system must give up either consistency (refuse or delay some requests so nobody sees old data) or availability (answer everyone, maybe with old data). When there's no split, it can have both. Commutative Order doesn't matter: merging a with b gives the same result as merging b with a. So it doesn't matter which replica's update shows up first. Concurrent updates Two updates made on different nodes where neither knew about the other when it happened. There's no natural \"first,\" so the system needs a rule for combining them. Configuration The shared settings every node must agree on, such as which nodes exist, their addresses and ports, or who is in charge. Coordination services store it so every node reads the same version. Consensus Getting a group of nodes to agree on one value, like a decision or a leader, even when some nodes crash or messages are slow. Paxos and Raft are the standard methods, and both need a majority to agree. Consistency (the C in CAP) Every read sees the latest write, as if there were only one copy of the data. Guaranteeing it means sometimes refusing or delaying requests, and in normal times paying extra round trips to check with other replicas. Converge Replicas converge when, after they've swapped all their updates, they end up holding exactly the same data. Coordination service A small, heavily replicated system that helps other programs agree on things: who the leader is, who holds a lock, which nodes are in the group and what the current settings are. It runs consensus (Paxos or Raft) on 3 or 5 servers so it survives crashes. CP3 (checkpoint 3 of Lab 2) The Lab 2 milestone where a membership file (node name to address) loads and reloads on three nodes. Coordination services do this same job in real systems. CP4 (checkpoint 4 of Lab 2) The Lab 2 milestone where you build a lock for each key across three nodes, so that when two clients race for the same key exactly one wins. Coordination services offer this as a ready-made feature. CRDT (conflict-free replicated data type) A data structure built so each replica can accept updates on its own, without asking the others first, and any copies can always be merged into the same result. Copies end up identical no matter what order updates arrive in or how many times they arrive. Data center A building full of servers with its own power and network links. Big services keep copies of their data in several data centers so one outage or cut cable doesn't take everything down. Deterministic Always produces the same output from the same input, with no randomness or timing luck. A CRDT (conflict-free replicated data type) merge is deterministic, so every replica that merges the same updates gets the same answer. Dynamo A key-value store Amazon described in a well-known paper, built so its shopping cart would always accept writes. It picks availability during a partition and low latency the rest of the time; \"Dynamo-style\" means a system copying that design. etcd An open-source coordination service that keeps small pieces of shared data (settings, the current leader, locks) identical on 3 or 5 servers using Raft. Eventual consistency A weak promise: if updates stop, all replicas will sooner or later hold the same data, but until then different replicas may give different answers. It doesn't say how conflicting updates get settled. G-counter (grow-only counter) A CRDT (conflict-free replicated data type) counter that only goes up. Each replica keeps one slot per replica and only increases its own; the value is the sum, and merging takes the larger number in each slot (the \"element-wise max,\" the same trick vector clocks use). Gossip Spreading updates by having each node regularly swap news with a randomly picked other node, like a rumor. It's cheap and reaches (almost) everyone, but the same update can arrive late, out of order or more than once. Idempotent Doing it twice has the same effect as doing it once. A CRDT (conflict-free replicated data type) merge is idempotent, so getting the same update again, which gossip often causes, does no harm. Key-value store A database that works like one giant hash map: store a value under a key, fetch it back by that key, and not much else. Latency How long one request takes, from sending it to getting the answer. Every extra round trip to another replica adds latency. Leader election Picking one node to be in charge, and automatically picking a new one if it crashes. All nodes must agree on who the leader is, so it's usually built on consensus. Lock A \"one at a time\" marker: whoever holds the lock on something may change it, and everyone else waits until it's released. A distributed lock does this across many machines. Membership The current list of nodes in the group, kept up to date as nodes join, leave or crash. If nodes disagree about the list, they disagree about where data should go. Merge Combining two replicas' versions of the same data into one. In a CRDT (conflict-free replicated data type) the merge rule is fixed in advance, so no human or vote is needed to settle a conflict. N_R and N_W (read and write quorum sizes) With N replicas, N_R is how many replicas a read must contact and N_W is how many a write must reach. Chapter 7's rules are N_R + N_W > N (reads can't miss the latest write) and N_W > N/2 (two writes can't both win); \"tunable\" means you pick the numbers to trade speed for safety. Network partition The network splits into groups of nodes that can't reach each other, even though every node is still running. Each side may wrongly think the other side crashed. Node One machine, or one running program, taking part in a distributed system. It has its own memory and reaches the others only by sending messages. OR-set (observed-remove set) A CRDT (conflict-free replicated data type) set where, if one replica adds an item while another removes it at the same time, the add wins. Each add is stamped with a one-of-a-kind tag, and a remove deletes only the tags that replica has already seen, so an add it never saw survives. PACELC (if Partition, Availability or Consistency; Else, Latency or Consistency) CAP (consistency, availability, partition tolerance) extended to normal times. If there's a Partition, choose Availability or Consistency; Else, when nothing is broken, choose Latency (fast answers) or Consistency (always-current answers, which cost extra round trips). Paxos The classic consensus method, by Leslie Lamport: nodes propose values, and a value is chosen once a majority accept it. It's proven correct but famously hard to understand. PN-counter (positive-negative counter) A CRDT (conflict-free replicated data type) counter that can go up and down. It's two G-counters (grow-only counters), one totaling increases and one totaling decreases; the value is the first minus the second. Primary-backup One replica, the primary, handles every write and passes it on to the backups; if the primary dies, a backup takes over. It favors consistency and pays for it in latency. Production (as in production-style) Industry word for the real, live system that real users depend on, as opposed to a class project or test copy. \"Production-style\" means built the way companies run it for real, with failures handled. Quorum The minimum number of replicas that must take part for a read or write to count. Overlapping quorums mean every read reaches at least one replica that has the latest write. Raft A consensus method designed to be easier to understand than Paxos. The nodes elect one leader, which sends each update to the others; an update counts once a majority have stored it, and a new election starts if the leader goes silent. Replica One of several copies of the same data, each kept on a different node. Replicas let a system survive crashes and serve more readers, but the copies then have to be kept in agreement. Round trip Sending a message and waiting for the reply. Each one costs time (well under a millisecond inside one building, tens to hundreds of milliseconds across continents), so methods that need several round trips are slower. Sloppy membership Dynamo's shortcut, often called a \"sloppy quorum\": if a key's usual replicas can't be reached, whatever healthy nodes it can reach count toward the quorum instead. Writes keep succeeding, but the two sides of a partition can accept different versions that must be merged later. Stale data Out-of-date data: a replica still holds an older value because the newest update hasn't reached it yet. Strong eventual consistency Eventual consistency plus a promise: any two replicas that have received the same updates, in any order, hold identical data right away, with no conflict left to settle. CRDTs (conflict-free replicated data types) give this without replicas checking with each other first. Vector clock A list of counters, one per node, that records how much of each node's work a copy knows about. Comparing two vector clocks shows whether one update came before another or whether they were concurrent; merging takes the larger number in each position. ZooKeeper An open-source coordination service that runs a Paxos-like consensus method on a few servers. Other programs use it for leader election, locks, membership and configuration.",
+ "sheetText": "CAP : under a partition choose C or A. PACELC : if Partition → A vs C; Else → Latency vs Consistency. Coordination services (ZooKeeper, etcd): Raft/Paxos with 3–5 nodes; provide leader election, locks, membership, configuration. CRDTs : merges are commutative, associative and idempotent → strong eventual consistency without coordination. G-counter (per-replica slots, sum, max-merge), PN -counter, OR-set. Optional: none of this is on the slides except CAP (Chapter 8).",
+ "course": "ds"
+}

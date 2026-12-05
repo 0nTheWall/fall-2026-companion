@@ -1,0 +1,827 @@
+{
+ "id": "st-w8",
+ "week": 8,
+ "mark": "W8",
+ "title": "Hypothesis testing",
+ "subtitle": "One framework under every test: assume nothing is going on, measure how surprising your data would be, and decide. Taught through the one-proportion z-test and the one-sample t-test, with the exact binomial version, Type I and II errors, and what a p-value does and doesn't tell you",
+ "dates": "Week of 11/9 · Homework 8 initial post was due Wed 11/18 (late was fine that week), comments Fri 11/20 · Final Thu 12/10",
+ "book": "Weed, Learning Statistics with Python ch. 12 (12.2 on errors) and 14.2 (one-sample t-test); LibreTexts, Statistics with Technology 2e (Kozak) 7.2 (one-proportion test); the optional appendix lessons for other tests",
+ "exams": [
+  "Final (Thu 12/10)"
+ ],
+ "status": "Teaching version, rewritten 12/3 from lessons 8.1–8.5 (8.2 as revised 11/23), Homework 8 and the Week 8 problems on the Final Exam Information page (updated 11/29)",
+ "sheet": "<p><strong>Four steps:</strong> <span class=\"tex\">H_0</span> (equals sign, parameter) vs <span class=\"tex\">H_A</span>/<span class=\"tex\">H_1</span> → model under <span class=\"tex\">H_0</span> → p-value → conclude in context. One- vs two-sided from the <strong>wording</strong>, chosen <strong>before</strong> the data.</p>\n<p><strong>p-value</strong> <span class=\"tex\">= P(\\text{statistic at least as extreme} \\mid H_0)</span>, in the direction(s) of <span class=\"tex\">H_A</span>. Reject if <span class=\"tex\">p \\le \\alpha</span> (usually 0.05). Fail to reject ≠ accept.</p>\n<p><strong>One proportion:</strong> <span class=\"tex\">z = \\frac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}}</span> (<strong><span class=\"tex\">p_0</span></strong> in the <abbr title=\"standard error\">SE</abbr>); <span class=\"tex\">np_0, n(1-p_0) \\ge 5</span> or 10. Two-sided <span class=\"tex\">p = 2\\Phi(-|z|)</span>; right <span class=\"tex\">1 - \\Phi(z)</span>; left <span class=\"tex\">\\Phi(z)</span>.</p>\n<p><strong>Critical z:</strong> two-sided 0.05 → ±1.96; one-sided 0.05 → 1.645; two-sided 0.01 → ±2.576.</p>\n<p><strong>Exact binomial:</strong> <span class=\"tex\">X \\sim</span> Bin(<span class=\"tex\">n, p_0</span>); add <span class=\"tex\">P</span> of outcomes ≥ as extreme. 16/20 fair: <span class=\"tex\">6196/2^{20} \\approx 0.0059</span>; 9/10: <span class=\"tex\">11/1024</span>.</p>\n<p><strong>One mean, σ unknown:</strong> <span class=\"tex\">t = \\frac{\\bar x - \\mu_0}{s/\\sqrt n}</span>, df <span class=\"tex\">= n - 1</span>; random sample, roughly normal or <span class=\"tex\">n \\gtrsim 30</span>. Bracket <span class=\"tex\">p</span> with the t table. <span class=\"tex\">df = 7</span>: 1.415 / 1.895 / 2.365 (0.10 / 0.05 / 0.025 one tail). <span class=\"tex\">df = 24</span>: 1.711 / 2.064.</p>\n<p><strong>Lessons:</strong> 93/150 vs 0.70: <span class=\"tex\">z = -2.14</span>, <span class=\"tex\">p = 0.032</span>, reject. Laptops <span class=\"tex\">\\bar x = 9.7375</span>, <span class=\"tex\">s = 0.487</span>, <span class=\"tex\">n = 8</span>: <span class=\"tex\">t = -1.525</span>, <span class=\"tex\">p = 0.171</span>, fail to reject; 95% <abbr title=\"confidence interval\">CI</abbr> (9.33, 10.14) contains 10. Final: 104/200 vs 0.6: <span class=\"tex\">z = -2.31</span>, <span class=\"tex\">p = 0.021</span>. Battery <span class=\"tex\">t = -2.00</span>, df 24: one-sided 0.028, two-sided 0.057.</p>\n<p><strong>Test ⇔ <abbr title=\"confidence interval\">CI</abbr>:</strong> two-sided level α rejects iff <span class=\"tex\">\\mu_0</span> is outside the <span class=\"tex\">(1-\\alpha)</span> <abbr title=\"confidence interval\">CI</abbr>.</p>\n<p><strong>Errors:</strong> Type I = reject a true <span class=\"tex\">H_0</span> (false positive, probability α, you set it). Type II = miss a false <span class=\"tex\">H_0</span> (β). Power = 1 − β, up with <span class=\"tex\">n</span>, effect size and α. Worse error depends on context.</p>\n<p><strong>Reading p:</strong> not <span class=\"tex\">P(H_0)</span>; significant ≠ important (huge <span class=\"tex\">n</span>); smaller p ≠ bigger effect; 20 tests at 0.05 → <span class=\"tex\">1 - 0.95^{20} \\approx 0.64</span> chance of a false positive (Bonferroni α/m).</p>\n<p><strong>Not on the exam:</strong> two-proportion z, two-sample t, <abbr title=\"analysis of variance\">ANOVA</abbr>, chi-squared, regression (lesson 8.5 appendix).</p>\n",
+ "overview": "<p>Weeks 6 and 7 asked &quot;where will <span class=\"tex\">\\bar x</span> land?&quot; and &quot;where is <span class=\"tex\">\\mu</span>?&quot; This week asks a yes-or-no version: <strong>is a claimed value believable?</strong> A city official says 70% of residents support a plan; a poll of 150 finds 62%. Is that just sampling luck, or evidence the official is wrong?</p>\n<p>Every hypothesis test answers that question the same way, and the instructor&#39;s point for the week is that <strong>the framework matters more than any one test</strong>:</p>\n<ol>\n<li><strong>State a null and an alternative hypothesis.</strong> The null, <span class=\"tex\">H_0</span>, is the boring &quot;no effect, no difference, the claim is right.&quot; The alternative says what you&#39;re looking for.</li>\n<li><strong>Choose a model</strong> for how the data would behave if <span class=\"tex\">H_0</span> were true.</li>\n<li><strong>Compute a p-value:</strong> how likely data at least as extreme as yours would be, <em>if <span class=\"tex\">H_0</span> were true</em>.</li>\n<li><strong>Conclude.</strong> If that probability is small (below a significance level <span class=\"tex\">\\alpha</span>, usually 0.05), reject <span class=\"tex\">H_0</span>. Otherwise you fail to reject it, which is not the same as proving it.</li>\n</ol>\n<p>The week does this with two tests: the <strong>one-proportion z-test</strong> (lesson 8.1) and the <strong>one-sample t-test</strong> (lesson 8.2). Lesson 8.3 names the two ways a test can be wrong, and lesson 8.4 covers what a p-value does and doesn&#39;t say. Lesson 8.5 surveys other tests, which <strong>won&#39;t be on the exam</strong>. The exact binomial test is here too, because Homework 8 and the Final Exam page&#39;s practice both use it.</p>\n<p>The final (Thu 12/10) is cumulative with an emphasis on Weeks 8–10. There&#39;s no calculator, so on test questions you&#39;ll set everything up and <strong>stop where you&#39;d need technology</strong> for the p-value.</p>\n",
+ "pitfalls": "<ul>\n<li>Reading the p-value as <span class=\"tex\">P(H_0 \\text{ true})</span>, or <span class=\"tex\">1 - p</span> as the probability <span class=\"tex\">H_A</span> is true. It&#39;s <span class=\"tex\">P(\\text{data this extreme} \\mid H_0)</span>.</li>\n<li>Writing hypotheses about the statistic (<span class=\"tex\">\\hat p</span>, <span class=\"tex\">\\bar x</span>) instead of the parameter (<span class=\"tex\">p</span>, <span class=\"tex\">\\mu</span>), or putting the equals sign in <span class=\"tex\">H_A</span>.</li>\n<li>Choosing one-sided or two-sided <strong>after</strong> seeing which way the data went. The final&#39;s battery problem flips from reject to fail to reject on this choice alone.</li>\n<li>Forgetting to double the tail area for a two-sided test, or doubling it for a one-sided one.</li>\n<li>Using <span class=\"tex\">\\hat p</span> instead of <span class=\"tex\">p_0</span> in the one-proportion test&#39;s standard error.</li>\n<li>Using z with a small sample and unknown <span class=\"tex\">\\sigma</span>; using <span class=\"tex\">n</span> instead of <span class=\"tex\">n - 1</span> degrees of freedom.</li>\n<li>&quot;Fail to reject&quot; written as &quot;accept <span class=\"tex\">H_0</span>&quot; or &quot;proved no effect.&quot;</li>\n<li>Treating a tiny p-value as a big effect, or a big p-value as no effect.</li>\n<li>Running many tests and reporting the one that came out significant.</li>\n<li>A conclusion with no context: always end with a sentence about voters, batteries or coins.</li>\n<li>Treating a discrete test&#39;s nominal <span class=\"tex\">\\alpha</span> as its actual false-alarm rate.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Week 7:</strong> the same standard errors and the same critical values. A two-sided test at 0.05 rejects exactly when the 95% confidence interval excludes the claimed value, so an interval is a test that also tells you which values are plausible.</li>\n<li><strong>Week 6:</strong> the test statistic is approximately normal because of the Central Limit Theorem; the standard error <span class=\"tex\">\\sigma/\\sqrt n</span> is why huge samples make tiny effects &quot;significant.&quot;</li>\n<li><strong>Week 3:</strong> the exact test is a binomial tail sum; Week 4&#39;s normal approximation to the binomial is the one-proportion z-test.</li>\n<li><strong>Week 2:</strong> Type I and II errors are false positives and false negatives. Power plays the role of sensitivity, and <span class=\"tex\">1 - \\alpha</span> the role of specificity. The p-value mix-up is the base-rate mix-up again.</li>\n<li><strong>Week 9:</strong> a Bayesian computes <span class=\"tex\">P(H_0 \\mid \\text{data})</span> directly, at the price of choosing a prior.</li>\n<li><strong>Week 10:</strong> when there&#39;s no formula for the null distribution, simulate it: that&#39;s a Monte Carlo p-value.</li>\n<li><strong>Distributed Systems:</strong> &quot;is the new server version faster?&quot; is a test on benchmark runs. With thousands of runs even a 1% difference is significant, so report the effect size, and remember that runs on one busy machine aren&#39;t independent.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-the-logic-of-a-test-lesson-8-1",
+   "l": 2,
+   "h": "The logic of a test (lesson 8.1)",
+   "t": "The logic of a test (lesson 8.1)"
+  },
+  {
+   "id": "t-the-problem",
+   "l": 3,
+   "h": "The problem",
+   "t": "The problem"
+  },
+  {
+   "id": "t-step-1-the-hypotheses",
+   "l": 3,
+   "h": "Step 1: the hypotheses",
+   "t": "Step 1: the hypotheses"
+  },
+  {
+   "id": "t-step-2-a-model-for-the-data-under-h",
+   "l": 3,
+   "h": "Step 2: a model for the data under H₀",
+   "t": "Step 2: a model for the data under H₀"
+  },
+  {
+   "id": "t-step-3-the-p-value",
+   "l": 3,
+   "h": "Step 3: the p-value",
+   "t": "Step 3: the p-value"
+  },
+  {
+   "id": "t-step-4-decide-and-say-it-in-context",
+   "l": 3,
+   "h": "Step 4: decide, and say it in context",
+   "t": "Step 4: decide, and say it in context"
+  },
+  {
+   "id": "t-critical-values-the-same-decision-read-off-a-table",
+   "l": 3,
+   "h": "Critical values: the same decision, read off a table",
+   "t": "Critical values: the same decision, read off a table"
+  },
+  {
+   "id": "t-the-one-proportion-z-test-lesson-8-1",
+   "l": 2,
+   "h": "The one-proportion z-test (lesson 8.1)",
+   "t": "The one-proportion z-test (lesson 8.1)"
+  },
+  {
+   "id": "t-when-to-use-it",
+   "l": 3,
+   "h": "When to use it",
+   "t": "When to use it"
+  },
+  {
+   "id": "t-why-the-standard-error-uses-p-not-p",
+   "l": 3,
+   "h": "Why the standard error uses p₀, not p̂",
+   "t": "Why the standard error uses p₀, not p̂"
+  },
+  {
+   "id": "t-why-the-instructor-calls-it-a-stepping-stone",
+   "l": 3,
+   "h": "Why the instructor calls it a stepping stone",
+   "t": "Why the instructor calls it a stepping stone"
+  },
+  {
+   "id": "t-the-exact-binomial-test",
+   "l": 2,
+   "h": "The exact binomial test",
+   "t": "The exact binomial test"
+  },
+  {
+   "id": "t-the-one-sample-t-test-lesson-8-2",
+   "l": 2,
+   "h": "The one-sample t-test (lesson 8.2)",
+   "t": "The one-sample t-test (lesson 8.2)"
+  },
+  {
+   "id": "t-the-problem-is-unknown",
+   "l": 3,
+   "h": "The problem: σ is unknown",
+   "t": "The problem: σ is unknown"
+  },
+  {
+   "id": "t-why-t-instead-of-z",
+   "l": 3,
+   "h": "Why t instead of z",
+   "t": "Why t instead of z"
+  },
+  {
+   "id": "t-the-test",
+   "l": 3,
+   "h": "The test",
+   "t": "The test"
+  },
+  {
+   "id": "t-getting-the-p-value-without-a-calculator-bracket-it-with-the-t-table",
+   "l": 3,
+   "h": "Getting the p-value without a calculator: bracket it with the t table",
+   "t": "Getting the p-value without a calculator: bracket it with the t table"
+  },
+  {
+   "id": "t-tests-and-confidence-intervals",
+   "l": 3,
+   "h": "Tests and confidence intervals",
+   "t": "Tests and confidence intervals"
+  },
+  {
+   "id": "t-z-or-t-and-which-test-at-all",
+   "l": 3,
+   "h": "z or t, and which test at all?",
+   "t": "z or t, and which test at all?"
+  },
+  {
+   "id": "t-type-i-and-type-ii-errors-lesson-8-3",
+   "l": 2,
+   "h": "Type I and Type II errors (lesson 8.3)",
+   "t": "Type I and Type II errors (lesson 8.3)"
+  },
+  {
+   "id": "t-which-error-is-worse-depends-on-the-situation",
+   "l": 3,
+   "h": "Which error is worse depends on the situation",
+   "t": "Which error is worse depends on the situation"
+  },
+  {
+   "id": "t-interpreting-and-critiquing-tests-lesson-8-4",
+   "l": 2,
+   "h": "Interpreting and critiquing tests (lesson 8.4)",
+   "t": "Interpreting and critiquing tests (lesson 8.4)"
+  },
+  {
+   "id": "t-a-p-value-is-not-the-probability-that-h-is-true",
+   "l": 3,
+   "h": "A p-value is not the probability that H₀ is true",
+   "t": "A p-value is not the probability that H₀ is true"
+  },
+  {
+   "id": "t-statistically-significant-is-not-the-same-as-important",
+   "l": 3,
+   "h": "Statistically significant is not the same as important",
+   "t": "Statistically significant is not the same as important"
+  },
+  {
+   "id": "t-a-smaller-p-value-doesn-t-mean-a-bigger-effect",
+   "l": 3,
+   "h": "A smaller p-value doesn&#39;t mean a bigger effect",
+   "t": "A smaller p-value doesn't mean a bigger effect"
+  },
+  {
+   "id": "t-run-enough-tests-and-something-will-be-significant",
+   "l": 3,
+   "h": "Run enough tests and something will be &quot;significant&quot;",
+   "t": "Run enough tests and something will be \"significant\""
+  },
+  {
+   "id": "t-0-05-is-a-convention",
+   "l": 3,
+   "h": "0.05 is a convention",
+   "t": "0.05 is a convention"
+  },
+  {
+   "id": "t-the-rest-of-the-tests-lesson-8-5-not-on-the-exam",
+   "l": 2,
+   "h": "The rest of the tests (lesson 8.5, not on the exam)",
+   "t": "The rest of the tests (lesson 8.5, not on the exam)"
+  },
+  {
+   "id": "t-the-final-and-this-week",
+   "l": 2,
+   "h": "The final and this week",
+   "t": "The final and this week"
+  },
+  {
+   "id": "t-homework-8-at-a-glance",
+   "l": 2,
+   "h": "Homework 8 at a glance",
+   "t": "Homework 8 at a glance"
+  }
+ ],
+ "body": "<aside class=\"call call-key\"><div class=\"call-label\">Before you start: what this week builds on</div><p>Nearly every formula this week is a Week 6 or Week 7 formula used for a new question.</p>\n<ul>\n<li><strong><a href=\"#st.sec.st-w6.notes\" data-focus=\"t-its-spread-the-standard-error\">Week 6, the standard error</a>:</strong> <span class=\"tex\">\\hat p</span> has <abbr title=\"standard deviation\">SD</abbr> (standard deviation) <span class=\"tex\">\\sqrt{p(1-p)/n}</span> and <span class=\"tex\">\\bar X</span> has <abbr title=\"standard deviation\">SD</abbr> <span class=\"tex\">\\sigma/\\sqrt n</span>. A test statistic is &quot;how many standard errors is the data from the claim?&quot;</li>\n<li><strong><a href=\"#st.sec.st-w6.notes\" data-focus=\"t-the-central-limit-theorem\">Week 6, the Central Limit Theorem</a>:</strong> it is why that statistic is approximately normal when <span class=\"tex\">H_0</span> is true.</li>\n<li><strong><a href=\"#st.sec.st-w7.notes\" data-focus=\"t-the-t-distribution\">Week 7, the t distribution</a>:</strong> when <span class=\"tex\">\\sigma</span> is unknown and you plug in <span class=\"tex\">s</span>, the tails get heavier; degrees of freedom are <span class=\"tex\">n - 1</span>. The same <span class=\"tex\">t^*</span> values come back as cutoffs.</li>\n<li><strong><a href=\"#st.sec.st-w7.notes\" data-focus=\"t-using-an-interval-to-judge-a-claim\">Week 7, judging a claim with an interval</a>:</strong> &quot;is 8 hours plausible?&quot; was already a test in disguise.</li>\n<li><strong>Week 4, the normal table:</strong> <span class=\"tex\">\\Phi(1.645) = 0.95</span>, <span class=\"tex\">\\Phi(1.96) = 0.975</span>, <span class=\"tex\">\\Phi(2) = 0.9772</span>, and <span class=\"tex\">\\Phi(-z) = 1 - \\Phi(z)</span>.</li>\n<li><strong><a href=\"#st.sec.st-w3.notes\" data-focus=\"t-binomial\">Week 3, the binomial</a>:</strong> the exact test adds up binomial probabilities.</li>\n<li><strong><a href=\"#st.sec.st-w2.notes\" data-focus=\"t-diagnostic-tests-sensitivity-and-specificity\">Week 2, false positives and false negatives</a>:</strong> Type I and Type II errors are the same two mistakes.</li>\n</ul>\n<p><strong>Where this week leads:</strong> <a href=\"#st.sec.st-w9.notes\">Week 9</a> asks &quot;how likely is <span class=\"tex\">H_0</span> given the data?&quot;, the question people <em>think</em> a p-value answers. <a href=\"#st.sec.st-w10.notes\">Week 10</a>&#39;s simulation is how you&#39;d get a p-value when there&#39;s no formula.</p>\n</aside>\n<h2 id=\"t-the-logic-of-a-test-lesson-8-1\">The logic of a test (lesson 8.1)</h2>\n<h3 id=\"t-the-problem\">The problem</h3>\n<p>A city official claims <strong>70%</strong> of residents support a new transit plan. A news outlet polls 150 residents and <strong>93</strong> support it: <span class=\"tex\">\\hat p = 93/150 = 0.62</span>.</p>\n<p>0.62 isn&#39;t 0.70, but a poll never hits the truth exactly. Week 6 says a sample proportion wobbles around the true <span class=\"tex\">p</span> with standard error <span class=\"tex\">\\sqrt{p(1-p)/n}</span>. So the real question is: <strong>if the official were right, how unusual would a poll result of 0.62 be?</strong> If it would be quite ordinary, the poll gives no reason to doubt the claim. If it would be rare, either something rare happened or the claim is wrong.</p>\n<h3 id=\"t-step-1-the-hypotheses\">Step 1: the hypotheses</h3>\n<div class=\"tex-d\">H_0: p = 0.70 \\qquad H_1: p \\ne 0.70</div>\n<ul>\n<li><strong><span class=\"tex\">H_0</span>, the null hypothesis,</strong> is the claim being tested, and it always has the equals sign. Everything else in the test is computed <strong>assuming it&#39;s true</strong>.</li>\n<li><strong><span class=\"tex\">H_1</span> (also written <span class=\"tex\">H_A</span>), the alternative,</strong> is what you&#39;d conclude if the data are surprising enough. The lessons write <span class=\"tex\">H_1</span>; the Final Exam page writes <span class=\"tex\">H_A</span>. They&#39;re the same thing.</li>\n<li>Hypotheses are about the <strong>population parameter</strong> (<span class=\"tex\">p</span>, <span class=\"tex\">\\mu</span>), never the sample statistic. &quot;<span class=\"tex\">H_0: \\hat p = 0.70</span>&quot; is wrong: you already know <span class=\"tex\">\\hat p</span> is 0.62.</li>\n</ul>\n<p><strong>One-sided or two-sided</strong> comes from the question&#39;s wording, and you decide it <strong>before looking at the data</strong>:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>The question asks whether the parameter is…</th>\n<th>Alternative</th>\n<th>p-value counts</th>\n</tr>\n</thead><tbody><tr>\n<td>&quot;different from&quot; the claim</td>\n<td><span class=\"tex\">p \\ne p_0</span> (two-sided)</td>\n<td>both tails</td>\n</tr>\n<tr>\n<td>&quot;greater than&quot;, &quot;more than&quot;, &quot;increased&quot;</td>\n<td><span class=\"tex\">p &gt; p_0</span></td>\n<td>the right tail</td>\n</tr>\n<tr>\n<td>&quot;less than&quot;, &quot;inflated&quot;, &quot;lasts less&quot;</td>\n<td><span class=\"tex\">p &lt; p_0</span></td>\n<td>the left tail</td>\n</tr>\n</tbody></table></div>\n<p>Lessons 8.1 and 8.2 both ask &quot;different from&quot;, so both are two-sided.</p>\n<h3 id=\"t-step-2-a-model-for-the-data-under-h\">Step 2: a model for the data under H₀</h3>\n<p>If <span class=\"tex\">H_0</span> is true, <span class=\"tex\">\\hat p</span> is approximately normal with mean <span class=\"tex\">0.70</span> and standard error</p>\n<div class=\"tex-d\">\\sqrt{\\frac{p_0(1-p_0)}{n}} = \\sqrt{\\frac{0.70 \\times 0.30}{150}} = \\sqrt{0.0014} \\approx 0.0374</div>\n<p>Standardize to get the <strong>test statistic</strong>, the distance from the claim in standard-error units:</p>\n<div class=\"tex-d\">z = \\frac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}} = \\frac{0.62 - 0.70}{0.0374} \\approx -2.14</div>\n<p>The poll came in a bit more than two standard errors below the claim.</p>\n<h3 id=\"t-step-3-the-p-value\">Step 3: the p-value</h3>\n<p>The <strong>p-value</strong> is the probability, assuming <span class=\"tex\">H_0</span> is true, of a test statistic <strong>at least as extreme</strong> as the one you got. &quot;Extreme&quot; means &quot;in the direction(s) the alternative cares about.&quot; Here the alternative is two-sided, so <span class=\"tex\">z = +2.14</span> would be just as much evidence against <span class=\"tex\">H_0</span> as <span class=\"tex\">-2.14</span>, and both tails count:</p>\n<div class=\"tex-d\">\\text{p-value} = 2\\,P(Z \\le -2.14) \\approx 2 \\times 0.0162 = 0.0324</div>\n<figure class=\"fig\" style=\"margin:22px 0\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"A standard normal curve. Both tails beyond z equals minus 2.14 and plus 2.14 are shaded; each tail holds 0.0162, so the two-sided p-value is 0.0324. Dashed lines at plus and minus 1.96 mark where a result becomes significant at the 5 percent level.\" style=\"width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit\"><path d=\"M16.0,220.0 L16.0,219.9 L17.4,219.9 L18.8,219.9 L20.3,219.9 L21.7,219.9 L23.1,219.9 L24.5,219.9 L25.9,219.9 L27.4,219.9 L28.8,219.9 L30.2,219.9 L31.6,219.9 L33.0,219.8 L34.5,219.8 L35.9,219.8 L37.3,219.8 L38.7,219.8 L40.1,219.8 L41.6,219.8 L43.0,219.7 L44.4,219.7 L45.8,219.7 L47.2,219.7 L48.7,219.6 L50.1,219.6 L51.5,219.6 L52.9,219.6 L54.3,219.5 L55.8,219.5 L57.2,219.5 L58.6,219.4 L60.0,219.4 L61.4,219.3 L62.9,219.3 L64.3,219.2 L65.7,219.2 L67.1,219.1 L68.5,219.1 L70.0,219.0 L71.4,219.0 L72.8,218.9 L74.2,218.8 L75.6,218.7 L77.1,218.7 L78.5,218.6 L79.9,218.5 L81.3,218.4 L82.7,218.3 L84.2,218.2 L85.6,218.1 L87.0,217.9 L88.4,217.8 L89.8,217.7 L91.3,217.5 L92.7,217.4 L94.1,217.2 L95.5,217.1 L96.9,216.9 L98.4,216.7 L99.8,216.5 L101.2,216.3 L102.6,216.1 L104.0,215.9 L105.5,215.6 L106.9,215.4 L108.3,215.1 L109.7,214.9 L111.1,214.6 L112.6,214.3 L114.0,214.0 L115.4,213.7 L116.8,213.3 L118.2,213.0 L119.7,212.6 L121.1,212.2 L122.5,211.8 L123.9,211.4 L125.3,211.0 L126.8,210.5 L128.2,210.1 L129.6,209.6 L131.0,209.0 L132.4,208.5 L133.9,208.0 L135.3,207.4 L136.7,206.8 L138.1,206.2 L139.5,205.5 L141.0,204.9 L142.4,204.2 L143.8,203.5 L145.2,202.7 L146.6,202.0 L148.1,201.2 L148.1,220.0 Z\" style=\"fill:var(--st);fill-opacity:.35\"/> <path d=\"M451.9,220.0 L451.9,201.2 L451.9,201.2 L453.4,202.0 L454.8,202.7 L456.2,203.5 L457.6,204.2 L459.0,204.9 L460.5,205.5 L461.9,206.2 L463.3,206.8 L464.7,207.4 L466.1,208.0 L467.6,208.5 L469.0,209.0 L470.4,209.6 L471.8,210.1 L473.2,210.5 L474.7,211.0 L476.1,211.4 L477.5,211.8 L478.9,212.2 L480.3,212.6 L481.8,213.0 L483.2,213.3 L484.6,213.7 L486.0,214.0 L487.4,214.3 L488.9,214.6 L490.3,214.9 L491.7,215.1 L493.1,215.4 L494.5,215.6 L496.0,215.9 L497.4,216.1 L498.8,216.3 L500.2,216.5 L501.6,216.7 L503.1,216.9 L504.5,217.1 L505.9,217.2 L507.3,217.4 L508.7,217.5 L510.2,217.7 L511.6,217.8 L513.0,217.9 L514.4,218.1 L515.8,218.2 L517.3,218.3 L518.7,218.4 L520.1,218.5 L521.5,218.6 L522.9,218.7 L524.4,218.7 L525.8,218.8 L527.2,218.9 L528.6,219.0 L530.0,219.0 L531.5,219.1 L532.9,219.1 L534.3,219.2 L535.7,219.2 L537.1,219.3 L538.6,219.3 L540.0,219.4 L541.4,219.4 L542.8,219.5 L544.2,219.5 L545.7,219.5 L547.1,219.6 L548.5,219.6 L549.9,219.6 L551.3,219.6 L552.8,219.7 L554.2,219.7 L555.6,219.7 L557.0,219.7 L558.4,219.8 L559.9,219.8 L561.3,219.8 L562.7,219.8 L564.1,219.8 L565.5,219.8 L567.0,219.8 L568.4,219.9 L569.8,219.9 L571.2,219.9 L572.6,219.9 L574.1,219.9 L575.5,219.9 L576.9,219.9 L578.3,219.9 L579.7,219.9 L581.2,219.9 L582.6,219.9 L584.0,219.9 L584.0,220.0 Z\" style=\"fill:var(--st);fill-opacity:.35\"/> <path d=\"M16.0,219.9 L17.4,219.9 L18.8,219.9 L20.3,219.9 L21.7,219.9 L23.1,219.9 L24.5,219.9 L25.9,219.9 L27.4,219.9 L28.8,219.9 L30.2,219.9 L31.6,219.9 L33.0,219.8 L34.5,219.8 L35.9,219.8 L37.3,219.8 L38.7,219.8 L40.1,219.8 L41.6,219.8 L43.0,219.7 L44.4,219.7 L45.8,219.7 L47.2,219.7 L48.7,219.6 L50.1,219.6 L51.5,219.6 L52.9,219.6 L54.3,219.5 L55.8,219.5 L57.2,219.5 L58.6,219.4 L60.0,219.4 L61.4,219.3 L62.9,219.3 L64.3,219.2 L65.7,219.2 L67.1,219.1 L68.5,219.1 L70.0,219.0 L71.4,219.0 L72.8,218.9 L74.2,218.8 L75.6,218.7 L77.1,218.7 L78.5,218.6 L79.9,218.5 L81.3,218.4 L82.7,218.3 L84.2,218.2 L85.6,218.1 L87.0,217.9 L88.4,217.8 L89.8,217.7 L91.3,217.5 L92.7,217.4 L94.1,217.2 L95.5,217.1 L96.9,216.9 L98.4,216.7 L99.8,216.5 L101.2,216.3 L102.6,216.1 L104.0,215.9 L105.5,215.6 L106.9,215.4 L108.3,215.1 L109.7,214.9 L111.1,214.6 L112.6,214.3 L114.0,214.0 L115.4,213.7 L116.8,213.3 L118.2,213.0 L119.7,212.6 L121.1,212.2 L122.5,211.8 L123.9,211.4 L125.3,211.0 L126.8,210.5 L128.2,210.1 L129.6,209.6 L131.0,209.0 L132.4,208.5 L133.9,208.0 L135.3,207.4 L136.7,206.8 L138.1,206.2 L139.5,205.5 L141.0,204.9 L142.4,204.2 L143.8,203.5 L145.2,202.7 L146.6,202.0 L148.1,201.2 L149.5,200.3 L150.9,199.5 L152.3,198.6 L153.7,197.7 L155.2,196.8 L156.6,195.8 L158.0,194.8 L159.4,193.8 L160.8,192.8 L162.3,191.7 L163.7,190.6 L165.1,189.4 L166.5,188.2 L167.9,187.0 L169.4,185.8 L170.8,184.5 L172.2,183.2 L173.6,181.8 L175.0,180.5 L176.5,179.1 L177.9,177.6 L179.3,176.2 L180.7,174.6 L182.1,173.1 L183.6,171.5 L185.0,169.9 L186.4,168.3 L187.8,166.6 L189.2,164.9 L190.7,163.2 L192.1,161.4 L193.5,159.6 L194.9,157.8 L196.3,155.9 L197.8,154.0 L199.2,152.1 L200.6,150.2 L202.0,148.2 L203.4,146.2 L204.9,144.2 L206.3,142.2 L207.7,140.1 L209.1,138.0 L210.5,135.9 L212.0,133.8 L213.4,131.6 L214.8,129.5 L216.2,127.3 L217.6,125.1 L219.1,122.9 L220.5,120.7 L221.9,118.4 L223.3,116.2 L224.7,113.9 L226.2,111.7 L227.6,109.4 L229.0,107.2 L230.4,104.9 L231.8,102.7 L233.3,100.4 L234.7,98.2 L236.1,95.9 L237.5,93.7 L238.9,91.5 L240.4,89.3 L241.8,87.1 L243.2,84.9 L244.6,82.8 L246.0,80.7 L247.5,78.5 L248.9,76.5 L250.3,74.4 L251.7,72.4 L253.1,70.4 L254.6,68.4 L256.0,66.5 L257.4,64.6 L258.8,62.8 L260.2,61.0 L261.7,59.2 L263.1,57.5 L264.5,55.9 L265.9,54.2 L267.3,52.7 L268.8,51.2 L270.2,49.7 L271.6,48.3 L273.0,47.0 L274.4,45.7 L275.9,44.4 L277.3,43.3 L278.7,42.2 L280.1,41.2 L281.5,40.2 L283.0,39.3 L284.4,38.4 L285.8,37.7 L287.2,37.0 L288.6,36.4 L290.1,35.8 L291.5,35.3 L292.9,34.9 L294.3,34.6 L295.7,34.3 L297.2,34.1 L298.6,34.0 L300.0,34.0 L301.4,34.0 L302.8,34.1 L304.3,34.3 L305.7,34.6 L307.1,34.9 L308.5,35.3 L309.9,35.8 L311.4,36.4 L312.8,37.0 L314.2,37.7 L315.6,38.4 L317.0,39.3 L318.5,40.2 L319.9,41.2 L321.3,42.2 L322.7,43.3 L324.1,44.4 L325.6,45.7 L327.0,47.0 L328.4,48.3 L329.8,49.7 L331.2,51.2 L332.7,52.7 L334.1,54.2 L335.5,55.9 L336.9,57.5 L338.3,59.2 L339.8,61.0 L341.2,62.8 L342.6,64.6 L344.0,66.5 L345.4,68.4 L346.9,70.4 L348.3,72.4 L349.7,74.4 L351.1,76.5 L352.5,78.5 L354.0,80.7 L355.4,82.8 L356.8,84.9 L358.2,87.1 L359.6,89.3 L361.1,91.5 L362.5,93.7 L363.9,95.9 L365.3,98.2 L366.7,100.4 L368.2,102.7 L369.6,104.9 L371.0,107.2 L372.4,109.4 L373.8,111.7 L375.3,113.9 L376.7,116.2 L378.1,118.4 L379.5,120.7 L380.9,122.9 L382.4,125.1 L383.8,127.3 L385.2,129.5 L386.6,131.6 L388.0,133.8 L389.5,135.9 L390.9,138.0 L392.3,140.1 L393.7,142.2 L395.1,144.2 L396.6,146.2 L398.0,148.2 L399.4,150.2 L400.8,152.1 L402.2,154.0 L403.7,155.9 L405.1,157.8 L406.5,159.6 L407.9,161.4 L409.3,163.2 L410.8,164.9 L412.2,166.6 L413.6,168.3 L415.0,169.9 L416.4,171.5 L417.9,173.1 L419.3,174.6 L420.7,176.2 L422.1,177.6 L423.5,179.1 L425.0,180.5 L426.4,181.8 L427.8,183.2 L429.2,184.5 L430.6,185.8 L432.1,187.0 L433.5,188.2 L434.9,189.4 L436.3,190.6 L437.7,191.7 L439.2,192.8 L440.6,193.8 L442.0,194.8 L443.4,195.8 L444.8,196.8 L446.3,197.7 L447.7,198.6 L449.1,199.5 L450.5,200.3 L451.9,201.2 L453.4,202.0 L454.8,202.7 L456.2,203.5 L457.6,204.2 L459.0,204.9 L460.5,205.5 L461.9,206.2 L463.3,206.8 L464.7,207.4 L466.1,208.0 L467.6,208.5 L469.0,209.0 L470.4,209.6 L471.8,210.1 L473.2,210.5 L474.7,211.0 L476.1,211.4 L477.5,211.8 L478.9,212.2 L480.3,212.6 L481.8,213.0 L483.2,213.3 L484.6,213.7 L486.0,214.0 L487.4,214.3 L488.9,214.6 L490.3,214.9 L491.7,215.1 L493.1,215.4 L494.5,215.6 L496.0,215.9 L497.4,216.1 L498.8,216.3 L500.2,216.5 L501.6,216.7 L503.1,216.9 L504.5,217.1 L505.9,217.2 L507.3,217.4 L508.7,217.5 L510.2,217.7 L511.6,217.8 L513.0,217.9 L514.4,218.1 L515.8,218.2 L517.3,218.3 L518.7,218.4 L520.1,218.5 L521.5,218.6 L522.9,218.7 L524.4,218.7 L525.8,218.8 L527.2,218.9 L528.6,219.0 L530.0,219.0 L531.5,219.1 L532.9,219.1 L534.3,219.2 L535.7,219.2 L537.1,219.3 L538.6,219.3 L540.0,219.4 L541.4,219.4 L542.8,219.5 L544.2,219.5 L545.7,219.5 L547.1,219.6 L548.5,219.6 L549.9,219.6 L551.3,219.6 L552.8,219.7 L554.2,219.7 L555.6,219.7 L557.0,219.7 L558.4,219.8 L559.9,219.8 L561.3,219.8 L562.7,219.8 L564.1,219.8 L565.5,219.8 L567.0,219.8 L568.4,219.9 L569.8,219.9 L571.2,219.9 L572.6,219.9 L574.1,219.9 L575.5,219.9 L576.9,219.9 L578.3,219.9 L579.7,219.9 L581.2,219.9 L582.6,219.9 L584.0,219.9\" style=\"stroke:var(--st);stroke-width:2\"/> <line x1=\"16\" y1=\"220\" x2=\"584\" y2=\"220\" style=\"stroke:var(--rule);stroke-width:1\"/> <line x1=\"160.8\" y1=\"220\" x2=\"160.8\" y2=\"80\" style=\"stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4\"/><line x1=\"439.2\" y1=\"220\" x2=\"439.2\" y2=\"80\" style=\"stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4\"/><text x=\"87.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-3</text><text x=\"158.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-2</text><text x=\"229.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-1</text><text x=\"300.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0</text><text x=\"371.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">1</text><text x=\"442.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">2</text><text x=\"513.0\" y=\"238\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">3</text> <line x1=\"148.1\" y1=\"220\" x2=\"148.1\" y2=\"104\" style=\"stroke:var(--body);stroke-width:2\"/> <text x=\"140.1\" y=\"118\" text-anchor=\"end\" style=\"fill:var(--body);font-size:13px\">observed</text><text x=\"140.1\" y=\"135\" text-anchor=\"end\" style=\"fill:var(--body);font-size:13px\">z = −2.14</text> <text x=\"62.1\" y=\"198\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:13px\">0.0162</text> <text x=\"537.9\" y=\"198\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:13px\">0.0162</text> <text x=\"439.2\" y=\"74\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">1.96</text> <text x=\"160.8\" y=\"74\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">−1.96</text> <text x=\"300.0\" y=\"20\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:13px\">if H₀ is true (p = 0.70), z is about standard normal</text> <text x=\"584\" y=\"258\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">z = (p̂ − 0.70) / standard error</text></svg><figcaption style=\"font-size:13px;color:var(--muted);margin-top:6px\">Lesson 8.1's poll: 93 of 150 is p̂ = 0.62, which is 2.14 standard errors below the claimed 0.70. The p-value is the shaded area, both tails because the alternative is p ≠ 0.70: 2 × 0.0162 = 0.0324. It is below 0.05, so the result lands outside the dashed ±1.96 lines and H₀ is rejected.</figcaption></figure>\n\n<p>In the instructor&#39;s words: the p-value says how likely we&#39;d see results &quot;at least as extreme as what we actually saw,&quot; assuming the null is true. A <strong>small</strong> p-value means the data would be <strong>rare if <span class=\"tex\">H_0</span> were true</strong>.</p>\n<h3 id=\"t-step-4-decide-and-say-it-in-context\">Step 4: decide, and say it in context</h3>\n<p>Pick the <strong>significance level</strong> <span class=\"tex\">\\alpha</span> before you start; 0.05 unless the problem says otherwise.</p>\n<ul>\n<li>If <span class=\"tex\">\\text{p-value} \\le \\alpha</span>: <strong>reject <span class=\"tex\">H_0</span></strong>. The result is &quot;statistically significant at level <span class=\"tex\">\\alpha</span>.&quot;</li>\n<li>If <span class=\"tex\">\\text{p-value} &gt; \\alpha</span>: <strong>fail to reject <span class=\"tex\">H_0</span></strong>.</li>\n</ul>\n<p>Here <span class=\"tex\">0.0324 &lt; 0.05</span>, so reject: <em>there is evidence that the proportion of residents who support the plan differs from 70%.</em> A conclusion always goes back to the context, in words a city council could read.</p>\n<aside class=\"call call-warn\"><div class=\"call-label\">&quot;Fail to reject&quot; is not &quot;accept&quot;</div><p>Failing to reject means the data aren&#39;t inconsistent with <span class=\"tex\">H_0</span>. It doesn&#39;t show <span class=\"tex\">H_0</span> is true: the sample may just be too small to detect a real difference. A test can only ever gather evidence <strong>against</strong> the null. Write &quot;fail to reject <span class=\"tex\">H_0</span>; not enough evidence that…&quot;, never &quot;accept <span class=\"tex\">H_0</span>&quot; or &quot;we proved there&#39;s no difference.&quot;</p>\n</aside>\n<div class=\"example check\"><div class=\"ex-head\"><span class=\"ex-label\">Check yourself</span><span class=\"ex-title\">Write the hypotheses</span></div><div class=\"ex-q\"><p>For each, write <span class=\"tex\">H_0</span> and the alternative. (a) A website claims 60% of visitors click its featured ad; you want to know if the true rate is different. (b) A manufacturer says a battery lasts 40 hours on average; a watchdog suspects the claim is <strong>inflated</strong>. (c) A coin is suspected of landing heads <strong>more</strong> than half the time.</p>\n</div><details class=\"ex-a\"><summary>Show answer</summary><div class=\"ex-a-body\"><p>(a) <span class=\"tex\">H_0: p = 0.60</span>, <span class=\"tex\">H_A: p \\ne 0.60</span>. (b) <span class=\"tex\">H_0: \\mu = 40</span>, <span class=\"tex\">H_A: \\mu &lt; 40</span>: &quot;inflated&quot; means the true mean is lower than claimed. (c) <span class=\"tex\">H_0: p = 0.5</span>, <span class=\"tex\">H_A: p &gt; 0.5</span>. In each, the null has the equals sign and is about the parameter, not the sample.</p>\n</div></details></div>\n<h3 id=\"t-critical-values-the-same-decision-read-off-a-table\">Critical values: the same decision, read off a table</h3>\n<p>Instead of computing the p-value, you can ask whether the statistic lands beyond a <strong>critical value</strong>, the cutoff whose tail area is <span class=\"tex\">\\alpha</span>. These are Week 7&#39;s <span class=\"tex\">z^*</span> values again:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Test at <span class=\"tex\">\\alpha = 0.05</span></th>\n<th>Reject when</th>\n</tr>\n</thead><tbody><tr>\n<td>two-sided</td>\n<td><span class=\"tex\">\\lvert z\\rvert &gt; 1.96</span></td>\n</tr>\n<tr>\n<td>right-tailed (<span class=\"tex\">&gt;</span>)</td>\n<td><span class=\"tex\">z &gt; 1.645</span></td>\n</tr>\n<tr>\n<td>left-tailed (<span class=\"tex\">&lt;</span>)</td>\n<td><span class=\"tex\">z &lt; -1.645</span></td>\n</tr>\n</tbody></table></div>\n<p><span class=\"tex\">z = -2.14</span> is beyond <span class=\"tex\">-1.96</span>, so the two-sided test rejects, matching the p-value. With no calculator this is often the fastest way to the decision. (At <span class=\"tex\">\\alpha = 0.01</span> the two-sided cutoff is 2.576, which <span class=\"tex\">-2.14</span> doesn&#39;t pass.)</p>\n<h2 id=\"t-the-one-proportion-z-test-lesson-8-1\">The one-proportion z-test (lesson 8.1)</h2>\n<h3 id=\"t-when-to-use-it\">When to use it</h3>\n<p>One <strong>categorical</strong> variable with two outcomes (supports or doesn&#39;t, clicks or doesn&#39;t), a claimed proportion <span class=\"tex\">p_0</span>, and a random sample. Conditions:</p>\n<ul>\n<li><strong>Random sample, independent observations.</strong></li>\n<li><strong>Enough of each outcome under <span class=\"tex\">H_0</span>:</strong> <span class=\"tex\">np_0</span> and <span class=\"tex\">n(1 - p_0)</span> both at least 5 (Kozak) or 10 (stricter books). For the poll, <span class=\"tex\">150 \\times 0.7 = 105</span> and <span class=\"tex\">150 \\times 0.3 = 45</span>. Fine.</li>\n</ul>\n<h3 id=\"t-why-the-standard-error-uses-p-not-p\">Why the standard error uses p₀, not p̂</h3>\n<p>In Week 7&#39;s confidence interval the standard error used <span class=\"tex\">\\hat p</span>, because there was no claimed value. In a test, <strong>everything is computed as if <span class=\"tex\">H_0</span> were true</strong>, and <span class=\"tex\">H_0</span> says the proportion is <span class=\"tex\">p_0</span>. So the standard error is <span class=\"tex\">\\sqrt{p_0(1-p_0)/n}</span>. Using <span class=\"tex\">\\hat p</span> there is the most common slip on this test.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Final Exam practice: the featured ad</span></div><div class=\"ex-q\"><p>A website claims 60% of visitors click a featured ad. In a random sample of 200 visitors, 104 click. Test at <span class=\"tex\">\\alpha = 0.05</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>Hypotheses:</strong> <span class=\"tex\">H_0: p = 0.60</span>, <span class=\"tex\">H_A: p \\ne 0.60</span> (the question doesn&#39;t suggest a direction).</p>\n<p><strong>Statistic:</strong> <span class=\"tex\">\\hat p = 104/200 = 0.52</span>. Standard error from <span class=\"tex\">p_0</span>: <span class=\"tex\">\\sqrt{0.6 \\times 0.4/200} = \\sqrt{0.0012} \\approx 0.0346</span>.</p>\n<div class=\"tex-d\">z = \\frac{0.52 - 0.60}{\\sqrt{0.6(0.4)/200}} \\approx \\frac{-0.08}{0.0346} \\approx -2.31</div>\n<p><strong>p-value:</strong> <span class=\"tex\">2P(Z &lt; -2.31) \\approx 2(0.0104) \\approx 0.021</span>.</p>\n<p><strong>Conclusion:</strong> <span class=\"tex\">0.021 &lt; 0.05</span>, so reject <span class=\"tex\">H_0</span>. There is evidence the true click rate differs from 60%. The posted solution gets the same numbers.</p>\n<p><strong>Without a calculator</strong> you&#39;d write <span class=\"tex\">z = \\dfrac{0.52 - 0.60}{\\sqrt{0.6(0.4)/200}}</span>, then &quot;p-value <span class=\"tex\">= 2\\Phi(z)</span>&quot; or <code>2*norm.cdf(z)</code>, and use the critical value: <span class=\"tex\">|z|</span> is a little over 2 (since <span class=\"tex\">0.08/0.0346 &gt; 2</span> exactly when <span class=\"tex\">0.0346 &lt; 0.04</span>), so it&#39;s beyond 1.96 and the test rejects.</p>\n</div></details></div>\n<h3 id=\"t-why-the-instructor-calls-it-a-stepping-stone\">Why the instructor calls it a stepping stone</h3>\n<p>Lesson 8.1 quotes the textbook calling the one-proportion z-test the most useless test in statistics, and agrees: its job now is to teach the framework. The z-test <strong>approximates</strong> a binomial count with a normal curve. A computer can just as easily compute the <strong>exact</strong> binomial probabilities, so in practice you&#39;d use the exact test below. Homework 8&#39;s first problem asks you to run both on the same data and compare.</p>\n<div class=\"tool-slot\" data-tool=\"ztest\"></div>\n<p>The visualizer above is set up for a <strong>mean with known <span class=\"tex\">\\sigma</span></strong>, the textbook warm-up case <span class=\"tex\">z = (\\bar x - \\mu_0)/(\\sigma/\\sqrt n)</span>. The picture is identical for a proportion: only the standard error changes.</p>\n<h2 id=\"t-the-exact-binomial-test\">The exact binomial test</h2>\n<p>Under <span class=\"tex\">H_0: p = p_0</span>, the number of successes in <span class=\"tex\">n</span> independent trials is <strong>exactly</strong> Binomial(<span class=\"tex\">n, p_0</span>). No normal approximation needed: add up the probabilities of every outcome at least as extreme as the one observed.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Final Exam practice: 16 heads in 20 flips</span></div><div class=\"ex-q\"><p>A coin lands heads 16 times in 20 flips. <span class=\"tex\">H_0</span>: the coin is fair. The posted solution tests <span class=\"tex\">H_A: p &gt; 0.5</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p>If <span class=\"tex\">X \\sim \\text{Binomial}(20, 0.5)</span>, the one-sided p-value is</p>\n<div class=\"tex-d\">P(X \\ge 16) = \\frac{\\binom{20}{16} + \\binom{20}{17} + \\binom{20}{18} + \\binom{20}{19} + \\binom{20}{20}}{2^{20}} = \\frac{4845 + 1140 + 190 + 20 + 1}{1{,}048{,}576} = \\frac{6196}{2^{20}} \\approx 0.0059</div>\n<p>Reject at 0.05: evidence the coin favors heads. With 18 heads, <span class=\"tex\">P(X \\ge 18) = \\frac{190 + 20 + 1}{2^{20}} = \\frac{211}{2^{20}} \\approx 0.0002</span>, even smaller, so still reject. Both match the posted solution.</p>\n<p>If the question had said &quot;is the coin <strong>unfair</strong>?&quot;, the test would be two-sided. With <span class=\"tex\">p_0 = 0.5</span> the binomial is symmetric, so you double: <span class=\"tex\">2 \\times 6196/2^{20} \\approx 0.0118</span>, still significant.</p>\n<p><strong>On the exam:</strong> <span class=\"tex\">\\binom{20}{16} = \\binom{20}{4} = \\frac{20 \\cdot 19 \\cdot 18 \\cdot 17}{24} = 4845</span> is doable by hand, but &quot;<span class=\"tex\">\\sum_{k=16}^{20} \\binom{20}{k}/2^{20}</span>&quot; is a complete answer if the question says to leave it unsimplified.</p>\n</div></details></div>\n<div class=\"example check\"><div class=\"ex-head\"><span class=\"ex-label\">Check yourself</span><span class=\"ex-title\">9 heads in 10, and where to draw the line</span></div><div class=\"ex-q\"><p>(a) Exact one-sided p-value for 9 heads in 10 flips of a supposedly fair coin? (b) With <span class=\"tex\">n = 10</span>, <span class=\"tex\">H_A: p &gt; 0.5</span> and <span class=\"tex\">\\alpha = 0.05</span>, which head counts reject?</p>\n</div><details class=\"ex-a\"><summary>Show answer</summary><div class=\"ex-a-body\"><p>(a) <span class=\"tex\">P(X \\ge 9) = (10 + 1)/1024 = 11/1024 \\approx 0.0107</span>. Two-sided: <span class=\"tex\">22/1024 \\approx 0.0215</span>.\n(b) <span class=\"tex\">P(X \\ge 9) \\approx 0.0107 \\le 0.05</span> but <span class=\"tex\">P(X \\ge 8) = 56/1024 \\approx 0.055 &gt; 0.05</span>, so only <strong>9 or 10</strong> heads reject. The actual chance of a false alarm is <span class=\"tex\">11/1024 \\approx 0.011</span>, not 0.05: a discrete test usually can&#39;t hit <span class=\"tex\">\\alpha</span> exactly.</p>\n</div></details></div>\n<aside class=\"call call-note\"><div class=\"call-label\">Exact versus z on the same data</div><p>For 16 of 20, the z-test gives <span class=\"tex\">z = (0.8 - 0.5)/\\sqrt{0.25/20} \\approx 2.68</span> and a one-sided p-value of about 0.0036, against the exact 0.0059. With only 20 flips the normal curve is a rough stand-in for a lumpy binomial, so the two disagree; with hundreds of trials they agree closely. That&#39;s the comparison Homework 8&#39;s first problem asks you to see for yourself.</p>\n</aside>\n<h2 id=\"t-the-one-sample-t-test-lesson-8-2\">The one-sample t-test (lesson 8.2)</h2>\n<h3 id=\"t-the-problem-is-unknown\">The problem: σ is unknown</h3>\n<p>A tech company says its laptop battery lasts <strong>10 hours</strong> on average. A reviewer tests 8 laptops:</p>\n<div class=\"tex-d\">9.1,\\ 10.2,\\ 9.7,\\ 10.5,\\ 9.3,\\ 9.6,\\ 10.1,\\ 9.4</div>\n<p>This is a claim about a <strong>mean</strong>, so the statistic should be <span class=\"tex\">(\\bar x - \\mu_0)/(\\sigma/\\sqrt n)</span>. But nobody knows <span class=\"tex\">\\sigma</span>. You plug in the sample <abbr title=\"standard deviation\">SD</abbr> (standard deviation) <span class=\"tex\">s</span>, exactly as Week 7 did for intervals, and for the same reason the result follows a <strong>t distribution with <span class=\"tex\">n - 1</span> degrees of freedom</strong> instead of a normal.</p>\n<h3 id=\"t-why-t-instead-of-z\">Why t instead of z</h3>\n<p>From the lesson: with <span class=\"tex\">\\sigma</span> unknown you estimate it with <span class=\"tex\">s</span>, which <strong>adds uncertainty</strong>, and <span class=\"tex\">s</span> tends to under-estimate <span class=\"tex\">\\sigma</span> in small samples. Dividing by a too-small <span class=\"tex\">s</span> produces too-large statistics, so a normal curve would make results look more surprising than they are. The t distribution builds that in: it&#39;s <strong>wider, with heavier tails</strong>, especially for small <span class=\"tex\">n</span>, and it approaches the normal as <span class=\"tex\">n</span> grows (by about <span class=\"tex\">n = 30</span> the difference is small).</p>\n<h3 id=\"t-the-test\">The test</h3>\n<div class=\"tex-d\">t = \\frac{\\bar x - \\mu_0}{s/\\sqrt n}, \\qquad \\text{degrees of freedom} = n - 1</div>\n<p>Everything else is the four-step framework: the p-value is a t-tail area instead of a normal-tail area.</p>\n<p><strong>Conditions:</strong> a random sample, and a population that&#39;s roughly normal <strong>or</strong> a sample big enough (about 30+) for the Central Limit Theorem. With 8 laptops, the data should at least look roughly symmetric without outliers, which they do.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Lesson 8.2: battery life</span></div><div class=\"ex-q\"><p>Is there evidence at the 5% level that the mean battery life differs from 10 hours?</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>Hypotheses:</strong> <span class=\"tex\">H_0: \\mu = 10</span>, <span class=\"tex\">H_1: \\mu \\ne 10</span>.</p>\n<p><strong>Statistic:</strong> <span class=\"tex\">\\bar x = 77.9/8 = 9.7375</span> and <span class=\"tex\">s \\approx 0.4868</span>, so the standard error is <span class=\"tex\">0.4868/\\sqrt 8 \\approx 0.1721</span> and</p>\n<div class=\"tex-d\">t = \\frac{9.7375 - 10}{0.4868/\\sqrt 8} \\approx \\frac{-0.2625}{0.1721} \\approx -1.525, \\qquad df = 7</div>\n<p><strong>p-value:</strong> two-sided, <code>2 * t.cdf(-1.525, 7)</code> <span class=\"tex\">\\approx 0.171</span>.</p>\n<p><strong>Conclusion:</strong> <span class=\"tex\">0.171 &gt; 0.05</span>, so fail to reject. There isn&#39;t enough evidence that the average battery life differs from 10 hours. This matches the posted solution (revised 11/23), and SciPy&#39;s <code>ttest_1samp</code> gives the same <span class=\"tex\">t</span> and p-value.</p>\n</div></details></div>\n<h3 id=\"t-getting-the-p-value-without-a-calculator-bracket-it-with-the-t-table\">Getting the p-value without a calculator: bracket it with the t table</h3>\n<p>You won&#39;t get a t-table lookup exact, but you can <strong>bracket</strong> it. For <span class=\"tex\">df = 7</span> the table&#39;s one-tail cutoffs are <span class=\"tex\">1.415</span> (0.10 in the tail), <span class=\"tex\">1.895</span> (0.05) and <span class=\"tex\">2.365</span> (0.025). Our <span class=\"tex\">|t| = 1.525</span> is between 1.415 and 1.895, so</p>\n<ul>\n<li>one tail: between 0.05 and 0.10;</li>\n<li>two-sided: between 0.10 and 0.20.</li>\n</ul>\n<p>Either way it&#39;s above 0.05, so the decision is &quot;fail to reject&quot; without knowing the exact 0.171. The full table is in the <a href=\"#st.app.st-tables\">Tables appendix</a>.</p>\n<div class=\"example\"><div class=\"ex-head\"><span class=\"ex-label\">Worked example</span><span class=\"ex-title\">Final Exam practice: the 40-hour battery, and why the side matters</span></div><div class=\"ex-q\"><p>A manufacturer claims a battery lasts 40 hours on average. A sample of 25 has <span class=\"tex\">\\bar x = 37.8</span> and <span class=\"tex\">s = 5.5</span>; lifetimes are roughly normal. Test at <span class=\"tex\">\\alpha = 0.05</span>.</p>\n</div><details class=\"ex-a\"><summary>Show solution</summary><div class=\"ex-a-body\"><p><strong>Statistic:</strong> <span class=\"tex\">t = \\dfrac{37.8 - 40}{5.5/\\sqrt{25}} = \\dfrac{-2.2}{1.1} = -2.00</span> with <span class=\"tex\">df = 24</span>. Clean numbers, no calculator needed.</p>\n<p><strong>The posted solution</strong> uses <span class=\"tex\">H_A: \\mu &lt; 40</span> and a one-sided p-value of about 0.03, then rejects. The arithmetic is right: <span class=\"tex\">P(T_{24} &lt; -2.00) \\approx 0.028</span>.</p>\n<p><strong>But the question doesn&#39;t say which direction.</strong> Read neutrally (&quot;is the claim right?&quot;), the test is two-sided, and the p-value doubles to about <strong>0.057</strong>, which is <strong>above 0.05: fail to reject</strong>. From the table: <span class=\"tex\">df = 24</span> has cutoffs 1.711 (0.05 one tail) and 2.064 (0.025), and <span class=\"tex\">|t| = 2.00</span> sits between them, so one tail is between 0.025 and 0.05 and two tails is between 0.05 and 0.10.</p>\n<p>The 95% t-interval agrees with the two-sided version: <span class=\"tex\">37.8 \\pm 2.064 \\times 1.1 = (35.53,\\ 40.07)</span> just barely contains 40.</p>\n<p><strong>What to do on the final:</strong> take the direction from the wording. &quot;Is there evidence the claim is <strong>inflated</strong> / batteries last <strong>less</strong>?&quot; is one-sided (<span class=\"tex\">&lt;</span>). &quot;Is the mean <strong>different</strong> from 40?&quot; is two-sided. If the wording truly gives no direction, use two-sided and say so in one line. Either way, decide before you compute.</p>\n</div></details></div>\n<figure class=\"fig\" style=\"margin:22px 0\"><svg viewBox=\"0 0 600 290\" role=\"img\" aria-label=\"A t curve with 24 degrees of freedom. The left tail below t equals minus 2 is shaded solid and labeled 0.028, the one-sided p-value. The matching right tail above plus 2 is shaded lighter; adding it gives the two-sided p-value 0.057.\" style=\"width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit\"><path d=\"M16.0,250.0 L16.0,249.7 L17.4,249.7 L18.8,249.6 L20.3,249.6 L21.7,249.6 L23.1,249.6 L24.5,249.6 L25.9,249.6 L27.4,249.5 L28.8,249.5 L30.2,249.5 L31.6,249.5 L33.0,249.4 L34.5,249.4 L35.9,249.4 L37.3,249.3 L38.7,249.3 L40.1,249.3 L41.6,249.2 L43.0,249.2 L44.4,249.1 L45.8,249.1 L47.2,249.1 L48.7,249.0 L50.1,249.0 L51.5,248.9 L52.9,248.9 L54.3,248.8 L55.8,248.7 L57.2,248.7 L58.6,248.6 L60.0,248.6 L61.4,248.5 L62.9,248.4 L64.3,248.3 L65.7,248.3 L67.1,248.2 L68.5,248.1 L70.0,248.0 L71.4,247.9 L72.8,247.8 L74.2,247.7 L75.6,247.6 L77.1,247.5 L78.5,247.3 L79.9,247.2 L81.3,247.1 L82.7,246.9 L84.2,246.8 L85.6,246.6 L87.0,246.5 L88.4,246.3 L89.8,246.2 L91.3,246.0 L92.7,245.8 L94.1,245.6 L95.5,245.4 L96.9,245.2 L98.4,245.0 L99.8,244.7 L101.2,244.5 L102.6,244.3 L104.0,244.0 L105.5,243.7 L106.9,243.5 L108.3,243.2 L109.7,242.9 L111.1,242.6 L112.6,242.2 L114.0,241.9 L115.4,241.5 L116.8,241.2 L118.2,240.8 L119.7,240.4 L121.1,240.0 L122.5,239.6 L123.9,239.1 L125.3,238.7 L126.8,238.2 L128.2,237.7 L129.6,237.2 L131.0,236.7 L132.4,236.2 L133.9,235.6 L135.3,235.0 L136.7,234.4 L138.1,233.8 L139.5,233.1 L141.0,232.5 L142.4,231.8 L143.8,231.1 L145.2,230.3 L146.6,229.6 L148.1,228.8 L149.5,228.0 L150.9,227.2 L152.3,226.3 L153.7,225.4 L155.2,224.5 L156.6,223.6 L158.0,222.6 L158.0,222.6 L158.0,250.0 Z\" style=\"fill:var(--st);fill-opacity:.45\"/> <path d=\"M442.0,250.0 L442.0,222.6 L442.0,222.6 L443.4,223.6 L444.8,224.5 L446.3,225.4 L447.7,226.3 L449.1,227.2 L450.5,228.0 L451.9,228.8 L453.4,229.6 L454.8,230.3 L456.2,231.1 L457.6,231.8 L459.0,232.5 L460.5,233.1 L461.9,233.8 L463.3,234.4 L464.7,235.0 L466.1,235.6 L467.6,236.2 L469.0,236.7 L470.4,237.2 L471.8,237.7 L473.2,238.2 L474.7,238.7 L476.1,239.1 L477.5,239.6 L478.9,240.0 L480.3,240.4 L481.8,240.8 L483.2,241.2 L484.6,241.5 L486.0,241.9 L487.4,242.2 L488.9,242.6 L490.3,242.9 L491.7,243.2 L493.1,243.5 L494.5,243.7 L496.0,244.0 L497.4,244.3 L498.8,244.5 L500.2,244.7 L501.6,245.0 L503.1,245.2 L504.5,245.4 L505.9,245.6 L507.3,245.8 L508.7,246.0 L510.2,246.2 L511.6,246.3 L513.0,246.5 L514.4,246.6 L515.8,246.8 L517.3,246.9 L518.7,247.1 L520.1,247.2 L521.5,247.3 L522.9,247.5 L524.4,247.6 L525.8,247.7 L527.2,247.8 L528.6,247.9 L530.0,248.0 L531.5,248.1 L532.9,248.2 L534.3,248.3 L535.7,248.3 L537.1,248.4 L538.6,248.5 L540.0,248.6 L541.4,248.6 L542.8,248.7 L544.2,248.7 L545.7,248.8 L547.1,248.9 L548.5,248.9 L549.9,249.0 L551.3,249.0 L552.8,249.1 L554.2,249.1 L555.6,249.1 L557.0,249.2 L558.4,249.2 L559.9,249.3 L561.3,249.3 L562.7,249.3 L564.1,249.4 L565.5,249.4 L567.0,249.4 L568.4,249.5 L569.8,249.5 L571.2,249.5 L572.6,249.5 L574.1,249.6 L575.5,249.6 L576.9,249.6 L578.3,249.6 L579.7,249.6 L581.2,249.6 L582.6,249.7 L584.0,249.7 L584.0,250.0 Z\" style=\"fill:var(--st);fill-opacity:.15\"/> <path d=\"M16.0,249.7 L17.4,249.7 L18.8,249.6 L20.3,249.6 L21.7,249.6 L23.1,249.6 L24.5,249.6 L25.9,249.6 L27.4,249.5 L28.8,249.5 L30.2,249.5 L31.6,249.5 L33.0,249.4 L34.5,249.4 L35.9,249.4 L37.3,249.3 L38.7,249.3 L40.1,249.3 L41.6,249.2 L43.0,249.2 L44.4,249.1 L45.8,249.1 L47.2,249.1 L48.7,249.0 L50.1,249.0 L51.5,248.9 L52.9,248.9 L54.3,248.8 L55.8,248.7 L57.2,248.7 L58.6,248.6 L60.0,248.6 L61.4,248.5 L62.9,248.4 L64.3,248.3 L65.7,248.3 L67.1,248.2 L68.5,248.1 L70.0,248.0 L71.4,247.9 L72.8,247.8 L74.2,247.7 L75.6,247.6 L77.1,247.5 L78.5,247.3 L79.9,247.2 L81.3,247.1 L82.7,246.9 L84.2,246.8 L85.6,246.6 L87.0,246.5 L88.4,246.3 L89.8,246.2 L91.3,246.0 L92.7,245.8 L94.1,245.6 L95.5,245.4 L96.9,245.2 L98.4,245.0 L99.8,244.7 L101.2,244.5 L102.6,244.3 L104.0,244.0 L105.5,243.7 L106.9,243.5 L108.3,243.2 L109.7,242.9 L111.1,242.6 L112.6,242.2 L114.0,241.9 L115.4,241.5 L116.8,241.2 L118.2,240.8 L119.7,240.4 L121.1,240.0 L122.5,239.6 L123.9,239.1 L125.3,238.7 L126.8,238.2 L128.2,237.7 L129.6,237.2 L131.0,236.7 L132.4,236.2 L133.9,235.6 L135.3,235.0 L136.7,234.4 L138.1,233.8 L139.5,233.1 L141.0,232.5 L142.4,231.8 L143.8,231.1 L145.2,230.3 L146.6,229.6 L148.1,228.8 L149.5,228.0 L150.9,227.2 L152.3,226.3 L153.7,225.4 L155.2,224.5 L156.6,223.6 L158.0,222.6 L159.4,221.6 L160.8,220.6 L162.3,219.6 L163.7,218.5 L165.1,217.4 L166.5,216.2 L167.9,215.1 L169.4,213.9 L170.8,212.6 L172.2,211.4 L173.6,210.1 L175.0,208.8 L176.5,207.4 L177.9,206.0 L179.3,204.6 L180.7,203.2 L182.1,201.7 L183.6,200.2 L185.0,198.6 L186.4,197.0 L187.8,195.4 L189.2,193.8 L190.7,192.1 L192.1,190.4 L193.5,188.7 L194.9,186.9 L196.3,185.1 L197.8,183.3 L199.2,181.4 L200.6,179.5 L202.0,177.6 L203.4,175.7 L204.9,173.7 L206.3,171.7 L207.7,169.7 L209.1,167.7 L210.5,165.6 L212.0,163.5 L213.4,161.4 L214.8,159.3 L216.2,157.1 L217.6,154.9 L219.1,152.8 L220.5,150.6 L221.9,148.3 L223.3,146.1 L224.7,143.9 L226.2,141.6 L227.6,139.4 L229.0,137.1 L230.4,134.9 L231.8,132.6 L233.3,130.4 L234.7,128.1 L236.1,125.8 L237.5,123.6 L238.9,121.4 L240.4,119.1 L241.8,116.9 L243.2,114.7 L244.6,112.5 L246.0,110.3 L247.5,108.2 L248.9,106.1 L250.3,104.0 L251.7,101.9 L253.1,99.9 L254.6,97.8 L256.0,95.9 L257.4,93.9 L258.8,92.0 L260.2,90.2 L261.7,88.3 L263.1,86.6 L264.5,84.8 L265.9,83.2 L267.3,81.5 L268.8,80.0 L270.2,78.4 L271.6,77.0 L273.0,75.6 L274.4,74.2 L275.9,73.0 L277.3,71.7 L278.7,70.6 L280.1,69.5 L281.5,68.5 L283.0,67.5 L284.4,66.7 L285.8,65.9 L287.2,65.1 L288.6,64.5 L290.1,63.9 L291.5,63.4 L292.9,63.0 L294.3,62.6 L295.7,62.4 L297.2,62.2 L298.6,62.0 L300.0,62.0 L301.4,62.0 L302.8,62.2 L304.3,62.4 L305.7,62.6 L307.1,63.0 L308.5,63.4 L309.9,63.9 L311.4,64.5 L312.8,65.1 L314.2,65.9 L315.6,66.7 L317.0,67.5 L318.5,68.5 L319.9,69.5 L321.3,70.6 L322.7,71.7 L324.1,73.0 L325.6,74.2 L327.0,75.6 L328.4,77.0 L329.8,78.4 L331.2,80.0 L332.7,81.5 L334.1,83.2 L335.5,84.8 L336.9,86.6 L338.3,88.3 L339.8,90.2 L341.2,92.0 L342.6,93.9 L344.0,95.9 L345.4,97.8 L346.9,99.9 L348.3,101.9 L349.7,104.0 L351.1,106.1 L352.5,108.2 L354.0,110.3 L355.4,112.5 L356.8,114.7 L358.2,116.9 L359.6,119.1 L361.1,121.4 L362.5,123.6 L363.9,125.8 L365.3,128.1 L366.7,130.4 L368.2,132.6 L369.6,134.9 L371.0,137.1 L372.4,139.4 L373.8,141.6 L375.3,143.9 L376.7,146.1 L378.1,148.3 L379.5,150.6 L380.9,152.8 L382.4,154.9 L383.8,157.1 L385.2,159.3 L386.6,161.4 L388.0,163.5 L389.5,165.6 L390.9,167.7 L392.3,169.7 L393.7,171.7 L395.1,173.7 L396.6,175.7 L398.0,177.6 L399.4,179.5 L400.8,181.4 L402.2,183.3 L403.7,185.1 L405.1,186.9 L406.5,188.7 L407.9,190.4 L409.3,192.1 L410.8,193.8 L412.2,195.4 L413.6,197.0 L415.0,198.6 L416.4,200.2 L417.9,201.7 L419.3,203.2 L420.7,204.6 L422.1,206.0 L423.5,207.4 L425.0,208.8 L426.4,210.1 L427.8,211.4 L429.2,212.6 L430.6,213.9 L432.1,215.1 L433.5,216.2 L434.9,217.4 L436.3,218.5 L437.7,219.6 L439.2,220.6 L440.6,221.6 L442.0,222.6 L443.4,223.6 L444.8,224.5 L446.3,225.4 L447.7,226.3 L449.1,227.2 L450.5,228.0 L451.9,228.8 L453.4,229.6 L454.8,230.3 L456.2,231.1 L457.6,231.8 L459.0,232.5 L460.5,233.1 L461.9,233.8 L463.3,234.4 L464.7,235.0 L466.1,235.6 L467.6,236.2 L469.0,236.7 L470.4,237.2 L471.8,237.7 L473.2,238.2 L474.7,238.7 L476.1,239.1 L477.5,239.6 L478.9,240.0 L480.3,240.4 L481.8,240.8 L483.2,241.2 L484.6,241.5 L486.0,241.9 L487.4,242.2 L488.9,242.6 L490.3,242.9 L491.7,243.2 L493.1,243.5 L494.5,243.7 L496.0,244.0 L497.4,244.3 L498.8,244.5 L500.2,244.7 L501.6,245.0 L503.1,245.2 L504.5,245.4 L505.9,245.6 L507.3,245.8 L508.7,246.0 L510.2,246.2 L511.6,246.3 L513.0,246.5 L514.4,246.6 L515.8,246.8 L517.3,246.9 L518.7,247.1 L520.1,247.2 L521.5,247.3 L522.9,247.5 L524.4,247.6 L525.8,247.7 L527.2,247.8 L528.6,247.9 L530.0,248.0 L531.5,248.1 L532.9,248.2 L534.3,248.3 L535.7,248.3 L537.1,248.4 L538.6,248.5 L540.0,248.6 L541.4,248.6 L542.8,248.7 L544.2,248.7 L545.7,248.8 L547.1,248.9 L548.5,248.9 L549.9,249.0 L551.3,249.0 L552.8,249.1 L554.2,249.1 L555.6,249.1 L557.0,249.2 L558.4,249.2 L559.9,249.3 L561.3,249.3 L562.7,249.3 L564.1,249.4 L565.5,249.4 L567.0,249.4 L568.4,249.5 L569.8,249.5 L571.2,249.5 L572.6,249.5 L574.1,249.6 L575.5,249.6 L576.9,249.6 L578.3,249.6 L579.7,249.6 L581.2,249.6 L582.6,249.7 L584.0,249.7\" style=\"stroke:var(--st);stroke-width:2\"/> <line x1=\"16\" y1=\"250\" x2=\"584\" y2=\"250\" style=\"stroke:var(--rule);stroke-width:1\"/> <text x=\"87.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-3</text><text x=\"158.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-2</text><text x=\"229.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">-1</text><text x=\"300.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">0</text><text x=\"371.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">1</text><text x=\"442.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">2</text><text x=\"513.0\" y=\"268\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">3</text> <line x1=\"158.0\" y1=\"250\" x2=\"158.0\" y2=\"132\" style=\"stroke:var(--body);stroke-width:2\"/> <text x=\"150.0\" y=\"146\" text-anchor=\"end\" style=\"fill:var(--body);font-size:13px\">t = −2.00</text> <text x=\"72.8\" y=\"226\" text-anchor=\"middle\" style=\"fill:var(--body);font-size:13px\">0.028</text> <text x=\"527.2\" y=\"226\" text-anchor=\"middle\" style=\"fill:var(--muted);font-size:13px\">+ 0.028</text> <text x=\"20\" y=\"16\" style=\"fill:var(--body);font-size:13px\">H_A: μ &lt; 40 → p = 0.028 (reject at 0.05)</text> <text x=\"20\" y=\"34\" style=\"fill:var(--muted);font-size:13px\">H_A: μ ≠ 40 → p = 0.057 (fail to reject)</text> <text x=\"584\" y=\"288\" text-anchor=\"end\" style=\"fill:var(--muted);font-size:13px\">t with 24 degrees of freedom</text></svg><figcaption style=\"font-size:13px;color:var(--muted);margin-top:6px\">The Final Exam page's battery problem (n = 25, x̄ = 37.8, s = 5.5, claim 40 hours). The same t = −2.00 gives a p-value of 0.028 if the alternative is \"less than 40\" and 0.057 if it is \"different from 40\", so the conclusion at α = 0.05 flips. That is why the alternative has to come from the question's wording, decided before you look at the data.</figcaption></figure>\n\n<h3 id=\"t-tests-and-confidence-intervals\">Tests and confidence intervals</h3>\n<p>A two-sided test at level <span class=\"tex\">\\alpha</span> and a <span class=\"tex\">(1 - \\alpha)</span> confidence interval are <strong>two views of the same calculation</strong>:</p>\n<blockquote>\n<p>A two-sided test at <span class=\"tex\">\\alpha = 0.05</span> rejects <span class=\"tex\">H_0: \\mu = \\mu_0</span> exactly when <span class=\"tex\">\\mu_0</span> falls <strong>outside</strong> the 95% confidence interval.</p>\n</blockquote>\n<p>For lesson 8.2&#39;s laptops, the 95% interval is <span class=\"tex\">9.7375 \\pm 2.365 \\times 0.1721 = (9.33,\\ 10.14)</span>. It contains 10, which matches &quot;fail to reject.&quot; The interval tells you more than the test: not just &quot;10 is plausible&quot; but <strong>which</strong> values are. Homework 8&#39;s car problem asks for exactly this comparison.</p>\n<aside class=\"call call-conv\"><div class=\"call-label\">Doing it in Python (Weed 14.2)</div><div class=\"codewrap\"><span class=\"code-lang\">python</span><button class=\"copy\" type=\"button\">Copy</button><pre class=\"code\"><code><span class=\"hljs-keyword\">import</span> numpy <span class=\"hljs-keyword\">as</span> np\n<span class=\"hljs-keyword\">from</span> scipy <span class=\"hljs-keyword\">import</span> stats\n\ndata = np.array([<span class=\"hljs-number\">9.1</span>, <span class=\"hljs-number\">10.2</span>, <span class=\"hljs-number\">9.7</span>, <span class=\"hljs-number\">10.5</span>, <span class=\"hljs-number\">9.3</span>, <span class=\"hljs-number\">9.6</span>, <span class=\"hljs-number\">10.1</span>, <span class=\"hljs-number\">9.4</span>])\nt_stat, p_val = stats.ttest_1samp(data, popmean=<span class=\"hljs-number\">10</span>)    <span class=\"hljs-comment\"># two-sided by default</span>\n<span class=\"hljs-built_in\">print</span>(t_stat, p_val)                                    <span class=\"hljs-comment\"># -1.525..., 0.171...</span>\n\n<span class=\"hljs-comment\"># one-sided: say which way the alternative points</span>\nstats.ttest_1samp(data, popmean=<span class=\"hljs-number\">10</span>, alternative=<span class=\"hljs-string\">&#x27;less&#x27;</span>)\n\n<span class=\"hljs-comment\"># by hand, from the formula</span>\nn, xbar, s = <span class=\"hljs-built_in\">len</span>(data), data.mean(), data.std(ddof=<span class=\"hljs-number\">1</span>)   <span class=\"hljs-comment\"># ddof=1: divide by n - 1</span>\nt = (xbar - <span class=\"hljs-number\">10</span>) / (s / np.sqrt(n))\np = <span class=\"hljs-number\">2</span> * stats.t.cdf(-<span class=\"hljs-built_in\">abs</span>(t), df=n - <span class=\"hljs-number\">1</span>)</code></pre></div>\n<p>The instructor&#39;s solutions use <code>2 * t.cdf(-1.525, 7)</code> for the two-sided p-value. You don&#39;t need to memorize Python formatting for the final.</p>\n</aside>\n<h3 id=\"t-z-or-t-and-which-test-at-all\">z or t, and which test at all?</h3>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>You have</th>\n<th>Statistic</th>\n<th>Null distribution</th>\n</tr>\n</thead><tbody><tr>\n<td>A count of successes, a claimed proportion <span class=\"tex\">p_0</span></td>\n<td><span class=\"tex\">z = \\dfrac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}}</span></td>\n<td>normal (or exact binomial)</td>\n</tr>\n<tr>\n<td>Measurements, a claimed mean <span class=\"tex\">\\mu_0</span>, <span class=\"tex\">\\sigma</span> <strong>unknown</strong></td>\n<td><span class=\"tex\">t = \\dfrac{\\bar x - \\mu_0}{s/\\sqrt n}</span></td>\n<td>t with <span class=\"tex\">n - 1</span> df</td>\n</tr>\n<tr>\n<td>Measurements, <span class=\"tex\">\\sigma</span> <strong>known</strong> (textbook warm-up only)</td>\n<td><span class=\"tex\">z = \\dfrac{\\bar x - \\mu_0}{\\sigma/\\sqrt n}</span></td>\n<td>normal</td>\n</tr>\n</tbody></table></div>\n<p>In real data <span class=\"tex\">\\sigma</span> is essentially never known, which is why lesson 8.2 uses t.</p>\n<div class=\"example check\"><div class=\"ex-head\"><span class=\"ex-label\">Check yourself</span><span class=\"ex-title\">t or z?</span></div><div class=\"ex-q\"><p>(a) 400 voters polled, 212 favor a measure; is support different from 50%? (b) 12 water samples, mean lead level 14.1 ppb with <span class=\"tex\">s = 3.2</span>; is the mean above the 12 ppb limit? (c) What are the degrees of freedom in (b)?</p>\n</div><details class=\"ex-a\"><summary>Show answer</summary><div class=\"ex-a-body\"><p>(a) A proportion: one-proportion z-test (or exact binomial), <span class=\"tex\">H_A: p \\ne 0.5</span>. (b) A mean with <span class=\"tex\">\\sigma</span> unknown: one-sample t-test, <span class=\"tex\">H_A: \\mu &gt; 12</span>. (c) <span class=\"tex\">12 - 1 = 11</span>.</p>\n</div></details></div>\n<h2 id=\"t-type-i-and-type-ii-errors-lesson-8-3\">Type I and Type II errors (lesson 8.3)</h2>\n<p>A test makes a yes-or-no call from random data, so it can be wrong in two ways:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th><span class=\"tex\">H_0</span> actually true</th>\n<th><span class=\"tex\">H_0</span> actually false</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Reject <span class=\"tex\">H_0</span></strong></td>\n<td><strong>Type I error</strong>: a false positive. Probability <span class=\"tex\">\\alpha</span></td>\n<td>Correct. Probability = <strong>power</strong></td>\n</tr>\n<tr>\n<td><strong>Fail to reject</strong></td>\n<td>Correct</td>\n<td><strong>Type II error</strong>: a false negative. Probability <span class=\"tex\">\\beta</span></td>\n</tr>\n</tbody></table></div>\n<ul>\n<li><strong><span class=\"tex\">\\alpha</span> is the Type I error rate.</strong> Lesson 8.3 calls them one and the same: a number <strong>you set</strong> before collecting data. If <span class=\"tex\">H_0</span> is true, a 5% test raises a false alarm 5% of the time.</li>\n<li><strong><span class=\"tex\">\\beta</span></strong>, the chance of missing a real effect, isn&#39;t set directly. It depends on how big the real effect is, how noisy the data are and how much data you have. <strong>Power</strong> <span class=\"tex\">= 1 - \\beta</span> is the chance of catching a real effect.</li>\n<li><strong>The trade-off:</strong> with the sample size fixed, lowering <span class=\"tex\">\\alpha</span> (being harder to convince) means more misses. The way to cut both is more data.</li>\n</ul>\n<h3 id=\"t-which-error-is-worse-depends-on-the-situation\">Which error is worse depends on the situation</h3>\n<p>Lesson 8.3: a company tests whether a new app feature increases engagement.</p>\n<ul>\n<li><strong>Type I:</strong> concluding the feature helps when it doesn&#39;t. Money goes into a feature that does nothing.</li>\n<li><strong>Type II:</strong> missing a feature that really helps. A lost opportunity.</li>\n</ul>\n<p>The instructor argues Type I is worse here, but says it &quot;always depends on the context.&quot; For the Final page&#39;s disease test, a Type I error is telling a healthy person they&#39;re sick (worry, more testing), and a Type II error is missing a real case (delayed treatment), which is usually worse. On the exam, <strong>name each error in the context&#39;s own words</strong>; &quot;rejecting a true <span class=\"tex\">H_0</span>&quot; alone isn&#39;t enough.</p>\n<div class=\"example check\"><div class=\"ex-head\"><span class=\"ex-label\">Check yourself</span><span class=\"ex-title\">Name the errors</span></div><div class=\"ex-q\"><p>A factory tests <span class=\"tex\">H_0</span>: &quot;the machine is calibrated correctly&quot; against <span class=\"tex\">H_A</span>: &quot;it&#39;s out of calibration,&quot; and shuts the line down to recalibrate if it rejects. Describe a Type I and a Type II error, and one cost of each.</p>\n</div><details class=\"ex-a\"><summary>Show answer</summary><div class=\"ex-a-body\"><p><strong>Type I:</strong> shutting down and recalibrating a machine that was fine (lost production time). <strong>Type II:</strong> leaving a miscalibrated machine running (defective parts ship). Which costs more depends on the product; for aircraft parts, Type II is far worse.</p>\n</div></details></div>\n<aside class=\"call call-note\"><div class=\"call-label\">Going further: power (not in the lessons)</div><p>Power is computed by asking how often the test would reject if a <strong>specific</strong> alternative were true. Example: <span class=\"tex\">H_0: \\mu = 100</span>, <span class=\"tex\">\\sigma = 15</span>, <span class=\"tex\">n = 36</span> (standard error 2.5), one-sided at 0.05, so reject when <span class=\"tex\">\\bar x &gt; 100 + 1.645 \\times 2.5 = 104.11</span>. If the truth is <span class=\"tex\">\\mu = 105</span>, power <span class=\"tex\">= P(\\bar X &gt; 104.11) = P(Z &gt; -0.36) = \\Phi(0.36) \\approx 0.64</span>. A real 5-point effect gets detected only about 64% of the time with 36 observations. Power rises with <span class=\"tex\">n</span>, with the size of the effect and with <span class=\"tex\">\\alpha</span>, and falls with <span class=\"tex\">\\sigma</span>.</p>\n</aside>\n<h2 id=\"t-interpreting-and-critiquing-tests-lesson-8-4\">Interpreting and critiquing tests (lesson 8.4)</h2>\n<p>The instructor&#39;s warning for the lesson: calculating a p-value is easier than interpreting it. Four misreadings come up again and again, and the Final page&#39;s practice asks about three of them.</p>\n<h3 id=\"t-a-p-value-is-not-the-probability-that-h-is-true\">A p-value is not the probability that H₀ is true</h3>\n<p>A study reports <span class=\"tex\">p = 0.03</span> and a student concludes &quot;the probability that the null hypothesis is true is 3%.&quot; No: the p-value is computed <strong>assuming</strong> <span class=\"tex\">H_0</span> is true:</p>\n<div class=\"tex-d\">\\text{p-value} = P(\\text{data at least this extreme} \\mid H_0), \\qquad \\text{not} \\qquad P(H_0 \\mid \\text{data})</div>\n<p>Those are different conditional probabilities, the same mix-up as Week 2&#39;s &quot;positive test&quot; versus &quot;has the disease.&quot; For the same reason, &quot;<span class=\"tex\">p = 0.03</span>, so there&#39;s a 97% chance the alternative is true&quot; is wrong too (that&#39;s the Final page&#39;s last Week 8 question). Getting <span class=\"tex\">P(H_0 \\mid \\text{data})</span> takes a prior: that&#39;s <a href=\"#st.sec.st-w9.notes\">Week 9</a>.</p>\n<h3 id=\"t-statistically-significant-is-not-the-same-as-important\">Statistically significant is not the same as important</h3>\n<p>Lesson 8.4: a website tests a new design on <strong>5 million users</strong>; average time on site goes from 10.00 to 10.02 minutes, and <span class=\"tex\">p &lt; 0.001</span>. The difference is almost certainly real, but 1.2 seconds is unlikely to matter to anyone.</p>\n<p>With an enormous <span class=\"tex\">n</span> the standard error is tiny, so <strong>any</strong> difference, however trivial, becomes many standard errors away from zero. Statistical significance says &quot;probably not luck.&quot; <strong>Practical significance</strong> asks &quot;is it big enough to care about?&quot; Report the size of the effect (the difference, with a confidence interval), not only the p-value. Homework 8&#39;s last problem is the same idea at 10.0 versus 10.2 minutes.</p>\n<p>The reverse happens too: a small study can miss an effect that would matter a great deal (low power). &quot;Not significant&quot; is not &quot;no effect.&quot;</p>\n<h3 id=\"t-a-smaller-p-value-doesn-t-mean-a-bigger-effect\">A smaller p-value doesn&#39;t mean a bigger effect</h3>\n<p>Study A reports <span class=\"tex\">p = 0.04</span>; study B reports <span class=\"tex\">p = 0.000001</span>. Is B&#39;s effect bigger? <strong>You can&#39;t tell.</strong> A p-value mixes three things: the size of the effect, the noise in the data and the sample size. B might have a tiny effect measured on a huge sample. To compare effects, compare the estimated effects and their intervals.</p>\n<h3 id=\"t-run-enough-tests-and-something-will-be-significant\">Run enough tests and something will be &quot;significant&quot;</h3>\n<p>Lesson 8.2 asks you to explain <a href=\"https://xkcd.com/882/\">xkcd 882</a>: scientists test whether jelly beans cause acne, find nothing, then test 20 colors separately and find that green ones &quot;do&quot; (<span class=\"tex\">p &lt; 0.05</span>). The headline follows.</p>\n<p>If none of the colors does anything, each test still has a 5% false-alarm rate. Across 20 independent tests:</p>\n<div class=\"tex-d\">P(\\text{at least one false positive}) = 1 - 0.95^{20} \\approx 0.64</div>\n<p>and on average one of the 20 comes up significant by chance alone. Reporting only the one that &quot;worked&quot; turns noise into news. This is the <strong>multiple comparisons</strong> problem; deliberately trying analyses until one clears 0.05 is called <strong>p-hacking</strong>. One standard fix (not in the lessons) is the <strong>Bonferroni correction</strong>: with <span class=\"tex\">m</span> tests, use <span class=\"tex\">\\alpha/m</span> for each.</p>\n<div class=\"example check\"><div class=\"ex-head\"><span class=\"ex-label\">Check yourself</span><span class=\"ex-title\">Three claims to critique</span></div><div class=\"ex-q\"><p>Say what&#39;s wrong with each. (a) &quot;<span class=\"tex\">p = 0.18</span>, so there&#39;s an 18% chance <span class=\"tex\">H_0</span> is true.&quot; (b) &quot;We failed to reject, so the new server is not faster.&quot; (c) &quot;Our result is highly significant (<span class=\"tex\">p = 10^{-9}</span>), so the new method is a big improvement.&quot;</p>\n</div><details class=\"ex-a\"><summary>Show answer</summary><div class=\"ex-a-body\"><p>(a) The p-value assumes <span class=\"tex\">H_0</span>; it is <span class=\"tex\">P(\\text{data this extreme} \\mid H_0)</span>, not <span class=\"tex\">P(H_0)</span>. It means: if <span class=\"tex\">H_0</span> were true, results at least this extreme would happen about 18% of the time, which is not unusual, so the result isn&#39;t significant at 0.05.\n(b) Failing to reject isn&#39;t evidence of no difference; the test may have lacked power. Say &quot;not enough evidence that it&#39;s faster&quot; and report the estimated difference with an interval.\n(c) A tiny p-value can come from a huge sample with a trivial effect. Look at the size of the improvement.</p>\n</div></details></div>\n<h3 id=\"t-0-05-is-a-convention\">0.05 is a convention</h3>\n<p>Nothing special happens between <span class=\"tex\">p = 0.049</span> and <span class=\"tex\">p = 0.051</span>. The threshold is a convention for making a yes-or-no call. Good practice is to report the p-value itself and the effect size, and to choose <span class=\"tex\">\\alpha</span> before seeing the data.</p>\n<h2 id=\"t-the-rest-of-the-tests-lesson-8-5-not-on-the-exam\">The rest of the tests (lesson 8.5, not on the exam)</h2>\n<p>Lesson 8.5&#39;s point: every test is the same four steps; what changes is <strong>the kind of data</strong> and the <strong>assumptions</strong>. The instructor kept last year&#39;s detailed lessons as an optional appendix module and says that apart from the two tests above, these <strong>won&#39;t be on an exam</strong>.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Test</th>\n<th>Data</th>\n<th>Example from lesson 8.5</th>\n</tr>\n</thead><tbody><tr>\n<td>One-proportion z-test</td>\n<td>one categorical variable, a claimed proportion</td>\n<td>Is support for a ballot measure different from 50%?</td>\n</tr>\n<tr>\n<td>Two-proportion z-test (appendix 1)</td>\n<td>a proportion in each of two groups</td>\n<td>Do version A and version B users click ads at different rates?</td>\n</tr>\n<tr>\n<td>One-sample t-test</td>\n<td>one quantitative variable, a claimed mean</td>\n<td>Is battery life different from the advertised value?</td>\n</tr>\n<tr>\n<td>Two-sample t-test (appendix 2)</td>\n<td>means of two groups</td>\n<td>Do students who attend review sessions score differently?</td>\n</tr>\n<tr>\n<td><abbr title=\"analysis of variance\">ANOVA</abbr> (analysis of variance: appendix 5)</td>\n<td>means of three or more groups</td>\n<td>Do three algorithms have different average accuracy?</td>\n</tr>\n<tr>\n<td>Chi-squared tests (appendix 3)</td>\n<td>counts in categories</td>\n<td>Is political affiliation independent of age group?</td>\n</tr>\n<tr>\n<td>Regression inference (appendix 4)</td>\n<td>two quantitative variables</td>\n<td>Is study time associated with exam score?</td>\n</tr>\n</tbody></table></div>\n<p>Lesson 8.5 also links a <a href=\"https://rebeccabarter.com/blog/2018-12-04_hypothesis_testing\">flowchart for choosing a test</a>. Homework 8&#39;s iris problem uses the <strong>two-sample t-test</strong>: the same idea as the one-sample test, with the difference of two sample means divided by the standard error of that difference (SciPy&#39;s <code>stats.ttest_ind</code>).</p>\n<h2 id=\"t-the-final-and-this-week\">The final and this week</h2>\n<p>The final is <strong>Thu 12/10, 2:30–4:20 in B204</strong>: cumulative with an emphasis on Weeks 8–10, about 6–8 questions, <strong>two handwritten sheets of notes, both sides</strong>, no calculator. For Week 8 the Final page says many practice problems need technology for the p-value, and <strong>on the exam you&#39;ll get to that point and stop</strong>: hypotheses, test statistic as an expression, the p-value as an expression like <span class=\"tex\">2\\Phi(z)</span> or <code>2*t.cdf(t, df)</code>, and a conclusion in context. If you can say which side of 1.96 (or of a t-table cutoff) the statistic is on, you can still make the call.</p>\n<p>The Final page&#39;s seven Week 8 practice problems, and where each is covered here:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Practice problem</th>\n<th>Covered in</th>\n<th>Posted solution</th>\n</tr>\n</thead><tbody><tr>\n<td>Ad clicks, 104 of 200 against 60%</td>\n<td>&quot;Final Exam practice: the featured ad&quot;</td>\n<td>Checks out (<span class=\"tex\">z \\approx -2.31</span>, <span class=\"tex\">p \\approx 0.021</span>)</td>\n</tr>\n<tr>\n<td>Battery claim 40 h, <span class=\"tex\">n = 25</span>, <span class=\"tex\">\\bar x = 37.8</span>, <span class=\"tex\">s = 5.5</span></td>\n<td>&quot;The 40-hour battery, and why the side matters&quot;</td>\n<td>Arithmetic right; it chooses one-sided (<span class=\"tex\">&lt;</span>), which the question doesn&#39;t state. Two-sided gives <span class=\"tex\">p \\approx 0.057</span>, fail to reject</td>\n</tr>\n<tr>\n<td>16 heads in 20, exact binomial</td>\n<td>&quot;16 heads in 20 flips&quot;</td>\n<td>Checks out (<span class=\"tex\">6196/2^{20} \\approx 0.0059</span>; 18 heads <span class=\"tex\">\\approx 0.0002</span>)</td>\n</tr>\n<tr>\n<td>What <span class=\"tex\">p = 0.18</span> means</td>\n<td>&quot;A p-value is not the probability that <span class=\"tex\">H_0</span> is true&quot;</td>\n<td>Checks out</td>\n</tr>\n<tr>\n<td><span class=\"tex\">H_0</span> vs <span class=\"tex\">H_A</span>; fail to reject vs accept; statistical vs practical</td>\n<td>&quot;The logic of a test&quot; and lesson 8.4&#39;s sections</td>\n<td>Checks out</td>\n</tr>\n<tr>\n<td>Type I and II for a disease test</td>\n<td>&quot;Which error is worse depends on the situation&quot;</td>\n<td>Checks out</td>\n</tr>\n<tr>\n<td>&quot;<span class=\"tex\">p = 0.03</span> means 97% chance <span class=\"tex\">H_A</span> is true&quot;</td>\n<td>&quot;A p-value is not the probability…&quot;</td>\n<td>Checks out</td>\n</tr>\n</tbody></table></div>\n<p>The lesson practice problems also check out: 8.1&#39;s poll (<span class=\"tex\">z \\approx -2.14</span>, <span class=\"tex\">p \\approx 0.0324</span>) and 8.2&#39;s laptops (<span class=\"tex\">t \\approx -1.525</span>, <span class=\"tex\">p \\approx 0.171</span>). Lesson 8.4&#39;s three problems have no posted solutions; the sections above answer them.</p>\n<h2 id=\"t-homework-8-at-a-glance\">Homework 8 at a glance</h2>\n<p>The initial post was due <strong>Wed 11/18</strong> (the 11/18 announcement said any time that week was fine), comments <strong>Fri 11/20</strong>. The 11/30 announcement says Homework 8 solutions are posted, but no Homework 8 solutions page shows up in the modules or under the usual page name, so check with the instructor if you want them. <abbr title=\"artificial intelligence\">AI</abbr> (artificial intelligence) help is limited to Python formatting, so this table points to tools, not answers:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>#</th>\n<th>Problem</th>\n<th>Where to look</th>\n</tr>\n</thead><tbody><tr>\n<td>1</td>\n<td>z versus binomial on a proportion scenario you invent</td>\n<td>&quot;The one-proportion z-test&quot;, &quot;The exact binomial test&quot; and the &quot;Exact versus z&quot; note; <code>proportions_ztest</code> with <code>prop_var=value</code> uses <span class=\"tex\">p_0</span> in the standard error, like the formula above</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Iris setosa versus versicolor petal lengths</td>\n<td>Lesson 8.5&#39;s table (two-sample t-test, appendix 2) and &quot;Statistically significant is not the same as important&quot; for the size of the difference</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Hybrid car mpg against a 52 mpg claim</td>\n<td>&quot;The one-sample t-test&quot; (decide the side from &quot;inflated&quot;) and &quot;Tests and confidence intervals&quot; for the interval part</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Your own test (2 bonus points for creativity)</td>\n<td>The four-step framework; lesson 8.5&#39;s table to pick the test</td>\n</tr>\n<tr>\n<td>5</td>\n<td>10.2 versus 10.0 minutes, <span class=\"tex\">p = 0.0001</span></td>\n<td>&quot;Statistically significant is not the same as important&quot;</td>\n</tr>\n</tbody></table></div>\n",
+ "vocab": [
+  {
+   "term": "Alternative hypothesis (H₁ or H_A)",
+   "def": "The claim you&#39;re looking for evidence of. It&#39;s two-sided (<span class=\"tex\">\\ne</span>) or one-sided (<span class=\"tex\">&gt;</span> or <span class=\"tex\">&lt;</span>), set by the question&#39;s wording before seeing data.",
+   "eg": ""
+  },
+  {
+   "term": "Bonferroni correction",
+   "def": "When running <span class=\"tex\">m</span> tests, use significance level <span class=\"tex\">\\alpha/m</span> for each so the chance of any false positive stays near <span class=\"tex\">\\alpha</span>.",
+   "eg": ""
+  },
+  {
+   "term": "Critical value",
+   "def": "The cutoff for the test statistic beyond which you reject, chosen so the tail area is <span class=\"tex\">\\alpha</span>.",
+   "eg": "±1.96 for a two-sided z-test at 0.05."
+  },
+  {
+   "term": "Exact binomial test",
+   "def": "A test of a proportion that adds up Binomial(<span class=\"tex\">n, p_0</span>) probabilities of outcomes at least as extreme as the observed count, with no normal approximation.",
+   "eg": ""
+  },
+  {
+   "term": "Fail to reject",
+   "def": "The conclusion when the p-value exceeds <span class=\"tex\">\\alpha</span>. It means the data aren&#39;t strong evidence against <span class=\"tex\">H_0</span>, not that <span class=\"tex\">H_0</span> is true.",
+   "eg": ""
+  },
+  {
+   "term": "Multiple comparisons",
+   "def": "Running many tests at once, which makes some &quot;significant&quot; results likely by chance alone.",
+   "eg": "20 jelly-bean colors at 0.05 → about a 64% chance of at least one false positive."
+  },
+  {
+   "term": "Null hypothesis (H₀)",
+   "def": "The default claim being tested, with an equals sign, assumed true while computing the p-value.",
+   "eg": "<span class=\"tex\">H_0: p = 0.70</span>."
+  },
+  {
+   "term": "One-proportion z-test",
+   "def": "Tests a claimed population proportion with <span class=\"tex\">z = (\\hat p - p_0)/\\sqrt{p_0(1-p_0)/n}</span>, using the normal approximation to the binomial.",
+   "eg": ""
+  },
+  {
+   "term": "One-sample t-test",
+   "def": "Tests a claimed population mean when <span class=\"tex\">\\sigma</span> is unknown, with <span class=\"tex\">t = (\\bar x - \\mu_0)/(s/\\sqrt n)</span> and <span class=\"tex\">n - 1</span> degrees of freedom.",
+   "eg": ""
+  },
+  {
+   "term": "p-hacking",
+   "def": "Trying many analyses or subgroups until one gives <span class=\"tex\">p &lt; 0.05</span>, and reporting only that one.",
+   "eg": ""
+  },
+  {
+   "term": "p-value",
+   "def": "The probability, assuming <span class=\"tex\">H_0</span> is true, of a test statistic at least as extreme as the one observed, in the direction(s) of the alternative.",
+   "eg": ""
+  },
+  {
+   "term": "Power",
+   "def": "The probability that a test rejects <span class=\"tex\">H_0</span> when a specific alternative is true; <span class=\"tex\">1 - \\beta</span>.",
+   "eg": ""
+  },
+  {
+   "term": "Practical significance",
+   "def": "Whether an effect is large enough to matter in the real world, separate from whether it&#39;s statistically significant.",
+   "eg": ""
+  },
+  {
+   "term": "Significance level (α)",
+   "def": "The threshold for rejecting, chosen in advance; also the probability of a Type I error.",
+   "eg": ""
+  },
+  {
+   "term": "Statistically significant",
+   "def": "A result with p-value at or below <span class=\"tex\">\\alpha</span>, unlikely to be sampling luck if <span class=\"tex\">H_0</span> were true. It says nothing by itself about the size of the effect.",
+   "eg": ""
+  },
+  {
+   "term": "Test statistic",
+   "def": "A number measuring how far the data are from <span class=\"tex\">H_0</span>, usually in standard-error units, whose distribution under <span class=\"tex\">H_0</span> is known.",
+   "eg": ""
+  },
+  {
+   "term": "Type I error",
+   "def": "Rejecting <span class=\"tex\">H_0</span> when it&#39;s true: a false positive. Probability <span class=\"tex\">\\alpha</span>.",
+   "eg": ""
+  },
+  {
+   "term": "Type II error",
+   "def": "Failing to reject <span class=\"tex\">H_0</span> when it&#39;s false: a false negative. Probability <span class=\"tex\">\\beta</span>.",
+   "eg": ""
+  }
+ ],
+ "cards": [
+  {
+   "id": "st-w8:Mor_rWAE",
+   "q": "<p>Null vs alternative hypothesis?</p>\n",
+   "a": "<p><span class=\"tex\">H_0</span>: the default or no-effect claim (e.g., <span class=\"tex\">\\mu = \\mu_0</span>). <span class=\"tex\">H_A</span>: what you&#39;re looking for evidence of (<span class=\"tex\">\\ne</span>, <span class=\"tex\">&gt;</span> or <span class=\"tex\">&lt;</span>).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w8:LcQOXymM",
+   "q": "<p>Definition of a p-value?</p>\n",
+   "a": "<p>The probability, assuming <span class=\"tex\">H_0</span> is true, of a test statistic at least as extreme as the one observed (in the direction of <span class=\"tex\">H_A</span>).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "st-w8:u-kagpLp",
+   "q": "<p>What a p-value is NOT?</p>\n",
+   "a": "<p>Not <span class=\"tex\">P(H_0 \\text{ true})</span>, and not the probability the result is &quot;due to chance.&quot;</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w8:ZDn4uS6H",
+   "q": "<p>Decision rule with significance level <span class=\"tex\">\\alpha</span>?</p>\n",
+   "a": "<p>Reject <span class=\"tex\">H_0</span> if <span class=\"tex\">p \\le \\alpha</span>; otherwise fail to reject (which isn&#39;t the same as accepting <span class=\"tex\">H_0</span>).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:kSwvAGOr",
+   "q": "<p>z statistic for a mean, σ known?</p>\n",
+   "a": "<p><span class=\"tex\">z = \\frac{\\bar x - \\mu_0}{\\sigma/\\sqrt n}</span>. A textbook warm-up: in real data σ is unknown, so use t.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w8:GGrcT98i",
+   "q": "<p>Two-sided p-value from <span class=\"tex\">z</span>?</p>\n",
+   "a": "<p><span class=\"tex\">2(1 - \\Phi(|z|))</span></p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w8:TBM8oC3L",
+   "q": "<p>Critical <span class=\"tex\">z</span> for two-sided α = 0.05 and one-sided α = 0.05?</p>\n",
+   "a": "<p>1.96 (two-sided); 1.645 (one-sided).</p>\n",
+   "tag": "fact"
+  },
+  {
+   "id": "st-w8:DcR8dXLe",
+   "q": "<p>z statistic for a proportion?</p>\n",
+   "a": "<p><span class=\"tex\">z = \\frac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}}</span>, with the <abbr title=\"standard error\">SE</abbr> (standard error) computed from <span class=\"tex\">p_0</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w8:spN7rY2W",
+   "q": "<p>How do you get an exact binomial p-value?</p>\n",
+   "a": "<p>Sum the Binomial(<span class=\"tex\">n, p_0</span>) probabilities of all outcomes at least as extreme as the observed count (both tails for two-sided).</p>\n",
+   "tag": "algorithm"
+  },
+  {
+   "id": "st-w8:y1EyncVo",
+   "q": "<p>p-value for 9+ heads in 10 fair flips (one-sided)?</p>\n",
+   "a": "<p><span class=\"tex\">11/1024 \\approx 0.0107</span>.</p>\n",
+   "tag": "fact"
+  },
+  {
+   "id": "st-w8:H87P_3Ga",
+   "q": "<p>Type I vs Type II error?</p>\n",
+   "a": "<p>Type I: reject <span class=\"tex\">H_0</span> when it&#39;s true (probability α). Type II: fail to reject <span class=\"tex\">H_0</span> when it&#39;s false (probability β).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "st-w8:0C3Jq2p_",
+   "q": "<p>What is power, and what increases it?</p>\n",
+   "a": "<p>Power = 1 − β = P(reject | <span class=\"tex\">H_0</span> false). It rises with sample size, effect size and α, and falls with σ.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:AywDx-IA",
+   "q": "<p>Test–<abbr title=\"confidence interval\">CI</abbr> (confidence interval) duality?</p>\n",
+   "a": "<p>A two-sided test at level α rejects <span class=\"tex\">\\mu = \\mu_0</span> iff <span class=\"tex\">\\mu_0</span> is outside the <span class=\"tex\">(1-\\alpha)</span> <abbr title=\"confidence interval\">CI</abbr>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:HHRn5xgl",
+   "q": "<p>Statistical vs practical significance?</p>\n",
+   "a": "<p>A small p-value says an effect is detectable, not that it matters. Huge samples make tiny effects significant; report effect size and a <abbr title=\"confidence interval\">CI</abbr> (confidence interval).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:2NSgbRv4",
+   "q": "<p>Bonferroni correction?</p>\n",
+   "a": "<p>With <span class=\"tex\">m</span> tests, use significance level <span class=\"tex\">\\alpha/m</span> for each to control the chance of any false positive.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:tstat",
+   "q": "<p>One-sample t statistic, and its degrees of freedom?</p>\n",
+   "a": "<p><span class=\"tex\">t = \\frac{\\bar x - \\mu_0}{s/\\sqrt n}</span> with <span class=\"tex\">n - 1</span> degrees of freedom.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "st-w8:whyt",
+   "q": "<p>Why a t-test instead of a z-test for a mean?</p>\n",
+   "a": "<p>σ is unknown and estimated by <span class=\"tex\">s</span>, which adds uncertainty (and <span class=\"tex\">s</span> tends to run low in small samples). The t distribution has heavier tails to account for it, and approaches the normal as <span class=\"tex\">n</span> grows.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:fourstep",
+   "q": "<p>The four steps of every hypothesis test (lesson 8.5)?</p>\n",
+   "a": "<p>State <span class=\"tex\">H_0</span> and the alternative; choose a model (the null distribution); calculate a p-value; draw a conclusion in context.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "st-w8:hypform",
+   "q": "<p>Two rules for writing hypotheses?</p>\n",
+   "a": "<p>They&#39;re about the <strong>parameter</strong> (<span class=\"tex\">p</span>, <span class=\"tex\">\\mu</span>), not the sample statistic; <span class=\"tex\">H_0</span> has the equals sign. The alternative&#39;s direction comes from the question&#39;s wording, fixed before seeing data.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:sidesword",
+   "q": "<p>Which wording gives which alternative?</p>\n",
+   "a": "<p>&quot;Different from&quot; → <span class=\"tex\">\\ne</span> (two-sided). &quot;Greater, more, increased&quot; → <span class=\"tex\">&gt;</span>. &quot;Less, inflated, lasts less&quot; → <span class=\"tex\">&lt;</span>.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:twovsone",
+   "q": "<p>Final practice battery, <span class=\"tex\">t = -2.00</span> with 24 df. One-sided and two-sided p-values?</p>\n",
+   "a": "<p>About 0.028 one-sided (<span class=\"tex\">\\mu &lt; 40</span>, reject at 0.05) and 0.057 two-sided (fail to reject). The side changes the conclusion.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w8:pzero",
+   "q": "<p>In the one-proportion z-test, why is the <abbr title=\"standard error\">SE</abbr> (standard error) computed with <span class=\"tex\">p_0</span>?</p>\n",
+   "a": "<p>The test assumes <span class=\"tex\">H_0</span> is true, and <span class=\"tex\">H_0</span> says the proportion is <span class=\"tex\">p_0</span>. (Week 7&#39;s confidence interval used <span class=\"tex\">\\hat p</span> because there was no claimed value.)</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w8:exact1620",
+   "q": "<p>Exact one-sided p-value for 16 heads in 20 fair flips?</p>\n",
+   "a": "<p><span class=\"tex\">P(X \\ge 16) = \\frac{4845 + 1140 + 190 + 20 + 1}{2^{20}} = \\frac{6196}{2^{20}} \\approx 0.0059</span>.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w8:lesson81",
+   "q": "<p>Lesson 8.1: 93 of 150 support the plan, claim 70%. z and p-value?</p>\n",
+   "a": "<p><span class=\"tex\">\\hat p = 0.62</span>, <span class=\"tex\">z = \\frac{0.62 - 0.70}{\\sqrt{0.7(0.3)/150}} \\approx -2.14</span>, two-sided <span class=\"tex\">p \\approx 0.032</span>. Reject at 0.05.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w8:lesson82",
+   "q": "<p>Lesson 8.2: 8 laptops, <span class=\"tex\">\\bar x = 9.7375</span>, <span class=\"tex\">s = 0.4868</span>, claim 10 h. t and p?</p>\n",
+   "a": "<p><span class=\"tex\">t \\approx -1.525</span>, df 7, two-sided <span class=\"tex\">p \\approx 0.171</span>. Fail to reject.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w8:practical",
+   "q": "<p>Statistical vs practical significance in one example?</p>\n",
+   "a": "<p>5 million users, 10.00 → 10.02 minutes, <span class=\"tex\">p &lt; 0.001</span>. Almost certainly real, almost certainly not worth caring about. Huge <span class=\"tex\">n</span> makes tiny effects significant.</p>\n",
+   "tag": "example"
+  },
+  {
+   "id": "st-w8:peffect",
+   "q": "<p>Study A has <span class=\"tex\">p = 0.04</span>, study B has <span class=\"tex\">p = 0.000001</span>. Is B&#39;s effect bigger?</p>\n",
+   "a": "<p>Not necessarily. A p-value mixes effect size, noise and sample size; B may just have a much bigger sample. Compare the estimated effects and their intervals.</p>\n",
+   "tag": "trap"
+  },
+  {
+   "id": "st-w8:jelly",
+   "q": "<p>20 independent tests at α = 0.05, all nulls true. Chance of at least one &quot;significant&quot; result?</p>\n",
+   "a": "<p><span class=\"tex\">1 - 0.95^{20} \\approx 0.64</span>. That&#39;s xkcd 882&#39;s green jelly beans: the multiple comparisons problem.</p>\n",
+   "tag": "fact"
+  },
+  {
+   "id": "st-w8:alphaI",
+   "q": "<p>How is α related to the Type I error?</p>\n",
+   "a": "<p>They&#39;re the same thing. α is the probability of rejecting <span class=\"tex\">H_0</span> when it&#39;s true, and you choose it before collecting data.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:errorctx",
+   "q": "<p>Which is worse, a Type I or a Type II error?</p>\n",
+   "a": "<p>It depends on the context. A disease test&#39;s Type II (missing a real case) is usually worse; for an app feature, a Type I (funding a useless feature) may be. Always describe both in the problem&#39;s own terms.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "st-w8:notexam",
+   "q": "<p>Which tests from lesson 8.5 are on the exam?</p>\n",
+   "a": "<p>Only the two from this module, the one-proportion z-test and the one-sample t-test (plus the exact binomial idea from the Final page). Two-proportion z, two-sample t, <abbr title=\"analysis of variance\">ANOVA</abbr> (analysis of variance), chi-squared and regression are optional.</p>\n",
+   "tag": "fact"
+  }
+ ],
+ "practice": [
+  {
+   "id": "st-w8:zt1",
+   "type": "num",
+   "q": "<p><span class=\"tex\">\\mu_0 = 100</span>, <span class=\"tex\">\\sigma = 15</span>, <span class=\"tex\">n = 36</span>, <span class=\"tex\">\\bar x = 104.5</span>. Compute the z statistic.</p>\n",
+   "level": 2,
+   "solution": "<p><abbr title=\"standard error\">SE</abbr> (standard error) <span class=\"tex\">= 15/6 = 2.5</span>; <span class=\"tex\">z = 4.5/2.5 = 1.8</span>.</p>\n",
+   "answer": "1.8",
+   "value": 1.8,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "1.8",
+   "qText": "\\mu_0 = 100 , \\sigma = 15 , n = 36 , \\bar x = 104.5 . Compute the z statistic."
+  },
+  {
+   "id": "st-w8:zt2",
+   "type": "num",
+   "q": "<p>Same test, <strong>two-sided</strong>. p-value? (Use <span class=\"tex\">\\Phi(1.8) = 0.9641</span>.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">2(1 - 0.9641) = 0.0718</span>. At α = 0.05, fail to reject.</p>\n",
+   "answer": "0.0718",
+   "value": 0.0718,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "0.0718",
+   "qText": "Same test, two-sided . p-value? (Use \\Phi(1.8) = 0.9641 .)"
+  },
+  {
+   "id": "st-w8:zt3",
+   "type": "num",
+   "q": "<p>Same data, <strong>one-sided</strong> <span class=\"tex\">H_A: \\mu &gt; 100</span>. p-value?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">1 - 0.9641 = 0.0359 &lt; 0.05</span>: reject.</p>\n",
+   "answer": "0.0359",
+   "value": 0.0359,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "0.0359",
+   "qText": "Same data, one-sided H_A: \\mu > 100 . p-value?"
+  },
+  {
+   "id": "st-w8:zprop",
+   "type": "num",
+   "q": "<p>100 flips, 60 heads. Two-sided z-test of <span class=\"tex\">p = 0.5</span>: p-value? (Use <span class=\"tex\">\\Phi(2) = 0.9772</span>.)</p>\n",
+   "level": 2,
+   "solution": "<p><abbr title=\"standard error\">SE</abbr> (standard error) from <span class=\"tex\">p_0</span>: <span class=\"tex\">\\sqrt{0.25/100} = 0.05</span>. <span class=\"tex\">z = 0.1/0.05 = 2</span>. <span class=\"tex\">p = 2(0.0228) = 0.0456</span>.</p>\n",
+   "answer": "0.0456",
+   "value": 0.0456,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "0.0456",
+   "qText": "100 flips, 60 heads. Two-sided z-test of p = 0.5 : p-value? (Use \\Phi(2) = 0.9772 .)"
+  },
+  {
+   "id": "st-w8:binom9",
+   "type": "num",
+   "q": "<p>Exact test: 9 heads in 10 flips, <span class=\"tex\">H_0: p = 0.5</span>, <span class=\"tex\">H_A: p &gt; 0.5</span>. p-value?</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">P(X\\ge9) = (10 + 1)/1024 = 11/1024 \\approx 0.0107</span>.</p>\n",
+   "answer": "11/1024",
+   "value": 0.0107421875,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "11/1024",
+   "qText": "Exact test: 9 heads in 10 flips, H_0: p = 0.5 , H_A: p > 0.5 . p-value?"
+  },
+  {
+   "id": "st-w8:binom9two",
+   "type": "num",
+   "q": "<p>Same data, two-sided (<span class=\"tex\">H_A: p \\ne 0.5</span>). p-value?</p>\n",
+   "level": 2,
+   "solution": "<p>Add the equally extreme low tail <span class=\"tex\">P(X \\le 1) = 11/1024</span>: total <span class=\"tex\">22/1024 \\approx 0.0215</span>.</p>\n",
+   "answer": "22/1024",
+   "value": 0.021484375,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "22/1024",
+   "qText": "Same data, two-sided ( H_A: p \\ne 0.5 ). p-value?"
+  },
+  {
+   "id": "st-w8:binom12",
+   "type": "num",
+   "q": "<p>A new process claims a defect rate below 20%. In 10 items you find <strong>0</strong> defects. Exact one-sided p-value for <span class=\"tex\">H_0: p = 0.2</span> vs <span class=\"tex\">H_A: p &lt; 0.2</span>? (Expression allowed.)</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">P(X \\le 0 \\mid p = 0.2) = 0.8^{10} \\approx 0.107</span>. Not significant at 0.05: 10 items is too few to show much.</p>\n",
+   "answer": "0.8^10",
+   "value": 0.1073741824,
+   "tol": 0.002,
+   "unit": "",
+   "answerHtml": "0.8¹⁰ ≈ 0.107",
+   "qText": "A new process claims a defect rate below 20%. In 10 items you find 0 defects. Exact one-sided p-value for H_0: p = 0.2 vs H_A: p < 0.2 ? (Expression allowed.)"
+  },
+  {
+   "id": "st-w8:power1",
+   "type": "num",
+   "q": "<p>One-sided z-test: <span class=\"tex\">\\mu_0 = 100</span>, <abbr title=\"standard error\">SE</abbr> (standard error) = 2.5, α = 0.05 (reject if <span class=\"tex\">\\bar x &gt; 104.11</span>). True μ = 105. Approximate the power using <span class=\"tex\">\\Phi(0.36) = 0.64</span>.</p>\n",
+   "level": 3,
+   "solution": "<p><span class=\"tex\">P(\\bar X &gt; 104.11 \\mid \\mu = 105) = P(Z &gt; -0.356) = \\Phi(0.356) \\approx 0.64</span>.</p>\n",
+   "answer": "0.64",
+   "value": 0.64,
+   "tol": 0.02,
+   "unit": "",
+   "answerHtml": "0.64",
+   "qText": "One-sided z-test: \\mu_0 = 100 , SE = 2.5, α = 0.05 (reject if \\bar x > 104.11 ). True μ = 105. Approximate the power using \\Phi(0.36) = 0.64 ."
+  },
+  {
+   "id": "st-w8:n6DxMoXf",
+   "type": "mc",
+   "q": "<p>A drug trial concludes the drug works when it actually doesn&#39;t. This is a…</p>\n",
+   "level": 1,
+   "solution": "<p>Rejecting a true null (no effect) is a false positive: Type I.</p>\n",
+   "choices": [
+    "Type I error",
+    "Type II error",
+    "Correct decision",
+    "Power"
+   ],
+   "answer": 0,
+   "qText": "A drug trial concludes the drug works when it actually doesn't. This is a…"
+  },
+  {
+   "id": "st-w8:RnH3EqZh",
+   "type": "mc",
+   "q": "<p>A study reports p = 0.03. Which interpretation is correct?</p>\n",
+   "level": 2,
+   "solution": "<p>The p-value is computed assuming <span class=\"tex\">H_0</span>. It says nothing directly about the probability of <span class=\"tex\">H_0</span> or the size of the effect.</p>\n",
+   "choices": [
+    "There is a 3% chance the null hypothesis is true",
+    "If the null were true, data at least this extreme would occur about 3% of the time",
+    "The effect is large",
+    "There is a 97% chance the alternative is true"
+   ],
+   "answer": 1,
+   "qText": "A study reports p = 0.03. Which interpretation is correct?"
+  },
+  {
+   "id": "st-w8:otMFpP3h",
+   "type": "mc",
+   "q": "<p>A 95% <abbr title=\"confidence interval\">CI</abbr> (confidence interval) for μ is [101.2, 108.8]. At α = 0.05, a two-sided test of <span class=\"tex\">H_0: \\mu = 100</span> would…</p>\n",
+   "level": 2,
+   "solution": "<p>Test–<abbr title=\"confidence interval\">CI</abbr> duality: μ₀ outside the 95% <abbr title=\"confidence interval\">CI</abbr> ⇔ two-sided rejection at 0.05.</p>\n",
+   "choices": [
+    "Reject, because 100 is outside the <abbr title=\"confidence interval\">CI</abbr>",
+    "Fail to reject",
+    "Need the p-value to decide",
+    "Reject only one-sided"
+   ],
+   "answer": 0,
+   "qText": "A 95% CI for μ is [101.2, 108.8]. At α = 0.05, a two-sided test of H_0: \\mu = 100 would…"
+  },
+  {
+   "id": "st-w8:vAxfGjPF",
+   "type": "mc",
+   "q": "<p>Which change <strong>increases</strong> the power of a test (everything else fixed)?</p>\n",
+   "level": 2,
+   "solution": "<p>Larger <span class=\"tex\">n</span> shrinks the <abbr title=\"standard error\">SE</abbr> (standard error), making a real effect easier to detect. The other three reduce power.</p>\n",
+   "choices": [
+    "Decrease α from 0.05 to 0.01",
+    "Increase the sample size",
+    "Increase σ",
+    "Test for a smaller effect"
+   ],
+   "answer": 1,
+   "qText": "Which change increases the power of a test (everything else fixed)?"
+  },
+  {
+   "id": "st-w8:_ZOrPX-S",
+   "type": "free",
+   "q": "<p>Your test gives p = 0.24. A classmate writes &quot;we accept H₀; the new server is not faster.&quot; Correct the conclusion.</p>\n",
+   "level": 2,
+   "solution": "<p>Absence of evidence isn&#39;t evidence of absence.</p>\n",
+   "answer": "<p>We <strong>fail to reject</strong> <span class=\"tex\">H_0</span> at the usual levels: the data don&#39;t give convincing evidence that the new server is faster. That&#39;s not evidence that it&#39;s <em>not</em> faster. The test may simply lack power (too few runs, noisy measurements). Report the estimated difference with a confidence interval, and if it matters, collect more runs.</p>\n",
+   "qText": "Your test gives p = 0.24. A classmate writes \"we accept H₀; the new server is not faster.\" Correct the conclusion."
+  },
+  {
+   "id": "st-w8:l81z",
+   "type": "num",
+   "q": "<p>Lesson 8.1: a poll of 150 finds 93 supporters; the official claims <span class=\"tex\">p = 0.70</span>. Compute the z statistic (2 decimals).</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">\\hat p = 0.62</span>. Standard error from <span class=\"tex\">p_0</span>: <span class=\"tex\">\\sqrt{0.7 \\times 0.3/150} = \\sqrt{0.0014} \\approx 0.0374</span>. <span class=\"tex\">z = -0.08/0.0374 \\approx -2.14</span>.</p>\n",
+   "answer": "-2.14",
+   "value": -2.138,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "-2.14",
+   "qText": "Lesson 8.1: a poll of 150 finds 93 supporters; the official claims p = 0.70 . Compute the z statistic (2 decimals)."
+  },
+  {
+   "id": "st-w8:l81p",
+   "type": "num",
+   "q": "<p>Same poll, two-sided. p-value? (Use <span class=\"tex\">\\Phi(-2.14) = 0.0162</span>.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">2 \\times 0.0162 = 0.0324 &lt; 0.05</span>: reject <span class=\"tex\">H_0</span>. Evidence that support differs from 70%.</p>\n",
+   "answer": "0.0324",
+   "value": 0.0324,
+   "tol": 0.02,
+   "unit": "",
+   "answerHtml": "0.0324",
+   "qText": "Same poll, two-sided. p-value? (Use \\Phi(-2.14) = 0.0162 .)"
+  },
+  {
+   "id": "st-w8:adz",
+   "type": "num",
+   "q": "<p>Final Exam practice: 104 of 200 visitors click; claim 60%. Compute <span class=\"tex\">z</span> (2 decimals).</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\hat p = 0.52</span>; standard error <span class=\"tex\">\\sqrt{0.6 \\times 0.4/200} = \\sqrt{0.0012} \\approx 0.0346</span>; <span class=\"tex\">z = -0.08/0.0346 \\approx -2.31</span>. Two-sided <span class=\"tex\">p \\approx 2(0.0104) \\approx 0.021</span>: reject.</p>\n",
+   "answer": "-2.31",
+   "value": -2.309,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "-2.31",
+   "qText": "Final Exam practice: 104 of 200 visitors click; claim 60%. Compute z (2 decimals)."
+  },
+  {
+   "id": "st-w8:l82t",
+   "type": "num",
+   "q": "<p>Lesson 8.2: <span class=\"tex\">n = 8</span> laptops, <span class=\"tex\">\\bar x = 9.7375</span> hours, <span class=\"tex\">s = 0.4868</span>; claim <span class=\"tex\">\\mu = 10</span>. Compute <span class=\"tex\">t</span> (3 decimals).</p>\n",
+   "level": 2,
+   "solution": "<p>Standard error <span class=\"tex\">0.4868/\\sqrt8 \\approx 0.1721</span>. <span class=\"tex\">t = (9.7375 - 10)/0.1721 \\approx -1.525</span>, with 7 degrees of freedom. Two-sided <span class=\"tex\">p \\approx 0.171</span>: fail to reject.</p>\n",
+   "answer": "-1.525",
+   "value": -1.525,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "-1.525",
+   "qText": "Lesson 8.2: n = 8 laptops, \\bar x = 9.7375 hours, s = 0.4868 ; claim \\mu = 10 . Compute t (3 decimals)."
+  },
+  {
+   "id": "st-w8:batt40",
+   "type": "num",
+   "q": "<p>Final Exam practice: <span class=\"tex\">n = 25</span> batteries, <span class=\"tex\">\\bar x = 37.8</span>, <span class=\"tex\">s = 5.5</span>, claim <span class=\"tex\">\\mu = 40</span>. Compute <span class=\"tex\">t</span> by hand.</p>\n",
+   "level": 1,
+   "solution": "<p>Standard error <span class=\"tex\">5.5/\\sqrt{25} = 1.1</span>; <span class=\"tex\">t = -2.2/1.1 = -2.00</span> with <span class=\"tex\">25 - 1 = 24</span> degrees of freedom.</p>\n",
+   "answer": "-2",
+   "value": -2,
+   "tol": 0.001,
+   "unit": "",
+   "answerHtml": "−2.00 (df 24)",
+   "qText": "Final Exam practice: n = 25 batteries, \\bar x = 37.8 , s = 5.5 , claim \\mu = 40 . Compute t by hand."
+  },
+  {
+   "id": "st-w8:batt40side",
+   "type": "mc",
+   "q": "<p>Same battery data, <span class=\"tex\">t = -2.00</span>, df 24 (table: one-tail cutoffs 1.711 for 0.05 and 2.064 for 0.025). The question asks whether the mean is <strong>different from</strong> 40 hours. At <span class=\"tex\">\\alpha = 0.05</span>:</p>\n",
+   "level": 3,
+   "solution": "<p>Two-sided: the tail area is between 0.025 and 0.05, so doubled it&#39;s between 0.05 and 0.10 (about 0.057). Fail to reject. 1.96 is the normal cutoff; with 24 df the two-sided cutoff is 2.064. (If the question had said &quot;inflated&quot; or &quot;less than&quot;, the one-sided <span class=\"tex\">p \\approx 0.028</span> would reject.)</p>\n",
+   "choices": [
+    "Reject, since the one-tail area is below 0.05",
+    "Fail to reject: two-sided, the p-value is between 0.05 and 0.10",
+    "Reject: |t| = 2 is bigger than 1.96",
+    "Can&#39;t decide without software"
+   ],
+   "answer": 1,
+   "qText": "Same battery data, t = -2.00 , df 24 (table: one-tail cutoffs 1.711 for 0.05 and 2.064 for 0.025). The question asks whether the mean is different from 40 hours. At \\alpha = 0.05 :"
+  },
+  {
+   "id": "st-w8:bin1620",
+   "type": "num",
+   "q": "<p>16 heads in 20 flips; <span class=\"tex\">H_0: p = 0.5</span>, <span class=\"tex\">H_A: p &gt; 0.5</span>. Exact p-value? (Expression or decimal.)</p>\n",
+   "level": 2,
+   "solution": "<p><span class=\"tex\">\\binom{20}{16} + \\binom{20}{17} + \\binom{20}{18} + \\binom{20}{19} + \\binom{20}{20} = 4845 + 1140 + 190 + 20 + 1 = 6196</span>, over <span class=\"tex\">2^{20} = 1{,}048{,}576</span>: about 0.0059.</p>\n",
+   "answer": "6196/2^20",
+   "value": 0.005909,
+   "tol": 0.02,
+   "unit": "",
+   "answerHtml": "6196/2²⁰ ≈ 0.0059",
+   "qText": "16 heads in 20 flips; H_0: p = 0.5 , H_A: p > 0.5 . Exact p-value? (Expression or decimal.)"
+  },
+  {
+   "id": "st-w8:jelly20",
+   "type": "num",
+   "q": "<p>20 independent tests at <span class=\"tex\">\\alpha = 0.05</span>, every null true. Probability at least one comes out significant? (Expression allowed.)</p>\n",
+   "level": 2,
+   "solution": "<p>Each test avoids a false alarm with probability 0.95; all 20 do with <span class=\"tex\">0.95^{20} \\approx 0.36</span>. So at least one false positive has probability about 0.64.</p>\n",
+   "answer": "1-0.95^20",
+   "value": 0.6415,
+   "tol": 0.01,
+   "unit": "",
+   "answerHtml": "1 − 0.95²⁰ ≈ 0.64",
+   "qText": "20 independent tests at \\alpha = 0.05 , every null true. Probability at least one comes out significant? (Expression allowed.)"
+  },
+  {
+   "id": "st-w8:whichtest",
+   "type": "mc",
+   "q": "<p>12 water samples, mean lead 14.1 ppb, <span class=\"tex\">s = 3.2</span>. Is the mean above the 12 ppb limit? Which test?</p>\n",
+   "level": 1,
+   "solution": "<p>A mean, σ unknown (3.2 is the sample <abbr title=\"standard deviation\">SD</abbr> (standard deviation)), small sample: one-sample t with <span class=\"tex\">n - 1 = 11</span> df. &quot;Above&quot; makes it right-tailed.</p>\n",
+   "choices": [
+    "One-proportion z-test",
+    "One-sample t-test with 11 degrees of freedom, <span class=\"tex\">H_A: \\mu &gt; 12</span>",
+    "One-sample z-test with σ = 3.2",
+    "Two-sample t-test"
+   ],
+   "answer": 1,
+   "qText": "12 water samples, mean lead 14.1 ppb, s = 3.2 . Is the mean above the 12 ppb limit? Which test?"
+  },
+  {
+   "id": "st-w8:hypwrong",
+   "type": "mc",
+   "q": "<p>Which is a correctly written pair of hypotheses for &quot;is the true click rate different from 60%?&quot;</p>\n",
+   "level": 1,
+   "solution": "<p>Hypotheses are about the parameter <span class=\"tex\">p</span>, <span class=\"tex\">H_0</span> holds the equals sign and the claimed value, and &quot;different from&quot; is two-sided.</p>\n",
+   "choices": [
+    "<span class=\"tex\">H_0: \\hat p = 0.60</span>, <span class=\"tex\">H_A: \\hat p \\ne 0.60</span>",
+    "<span class=\"tex\">H_0: p \\ne 0.60</span>, <span class=\"tex\">H_A: p = 0.60</span>",
+    "<span class=\"tex\">H_0: p = 0.60</span>, <span class=\"tex\">H_A: p \\ne 0.60</span>",
+    "<span class=\"tex\">H_0: p = 0.52</span>, <span class=\"tex\">H_A: p \\ne 0.52</span>"
+   ],
+   "answer": 2,
+   "qText": "Which is a correctly written pair of hypotheses for \"is the true click rate different from 60%?\""
+  },
+  {
+   "id": "st-w8:practsig",
+   "type": "mc",
+   "q": "<p>5 million users; average time on site rises from 10.00 to 10.02 minutes, <span class=\"tex\">p &lt; 0.001</span>. Best conclusion?</p>\n",
+   "level": 2,
+   "solution": "<p>With <span class=\"tex\">n</span> in the millions the standard error is tiny, so even a 1.2-second difference is statistically significant. Practical significance is a separate question.</p>\n",
+   "choices": [
+    "The new design is a major improvement",
+    "The increase is very likely real but too small to matter in practice",
+    "The result is probably a Type I error",
+    "The p-value shows a large effect size"
+   ],
+   "answer": 1,
+   "qText": "5 million users; average time on site rises from 10.00 to 10.02 minutes, p < 0.001 . Best conclusion?"
+  },
+  {
+   "id": "st-w8:p18",
+   "type": "free",
+   "q": "<p>A test gives <span class=\"tex\">p = 0.18</span>. Explain what this means, whether it&#39;s significant at 0.05, and why it is not an 18% chance that <span class=\"tex\">H_0</span> is true.</p>\n",
+   "level": 2,
+   "solution": "<p>This is the Final Exam page&#39;s fourth Week 8 problem; the posted solution says the same.</p>\n",
+   "answer": "<p>If <span class=\"tex\">H_0</span> were true, results at least as extreme as ours would happen about 18% of the time, so the data aren&#39;t unusual under <span class=\"tex\">H_0</span>. Since <span class=\"tex\">0.18 &gt; 0.05</span>, fail to reject: not statistically significant. The p-value is computed <strong>assuming</strong> <span class=\"tex\">H_0</span> is true, so it can&#39;t be the probability that <span class=\"tex\">H_0</span> is true; that would need a prior (Week 9).</p>\n",
+   "qText": "A test gives p = 0.18 . Explain what this means, whether it's significant at 0.05, and why it is not an 18% chance that H_0 is true."
+  },
+  {
+   "id": "st-w8:typectx",
+   "type": "free",
+   "q": "<p>A medical test is designed to detect a disease (<span class=\"tex\">H_0</span>: no disease). Describe a Type I and a Type II error in context and say which is usually worse.</p>\n",
+   "level": 2,
+   "solution": "<p>Matches the Final Exam page&#39;s posted solution.</p>\n",
+   "answer": "<p>Type I: telling a healthy person they have the disease (a false positive: anxiety, more testing). Type II: missing the disease in someone who has it (a false negative: delayed treatment). The Type II error is usually worse, but it depends on the disease and the cost of follow-up.</p>\n",
+   "qText": "A medical test is designed to detect a disease ( H_0 : no disease). Describe a Type I and a Type II error in context and say which is usually worse."
+  }
+ ],
+ "text": "Weeks 6 and 7 asked \"where will \\bar x land?\" and \"where is \\mu ?\" This week asks a yes-or-no version: is a claimed value believable? A city official says 70% of residents support a plan; a poll of 150 finds 62%. Is that just sampling luck, or evidence the official is wrong? Every hypothesis test answers that question the same way, and the instructor's point for the week is that the framework matters more than any one test : State a null and an alternative hypothesis. The null, H_0 , is the boring \"no effect, no difference, the claim is right.\" The alternative says what you're looking for. Choose a model for how the data would behave if H_0 were true. Compute a p-value: how likely data at least as extreme as yours would be, if H_0 were true . Conclude. If that probability is small (below a significance level \\alpha , usually 0.05), reject H_0 . Otherwise you fail to reject it, which is not the same as proving it. The week does this with two tests: the one-proportion z-test (lesson 8.1) and the one-sample t-test (lesson 8.2). Lesson 8.3 names the two ways a test can be wrong, and lesson 8.4 covers what a p-value does and doesn't say. Lesson 8.5 surveys other tests, which won't be on the exam . The exact binomial test is here too, because Homework 8 and the Final Exam page's practice both use it. The final (Thu 12/10) is cumulative with an emphasis on Weeks 8–10. There's no calculator, so on test questions you'll set everything up and stop where you'd need technology for the p-value. Before you start: what this week builds on Nearly every formula this week is a Week 6 or Week 7 formula used for a new question. Week 6, the standard error : \\hat p has SD \\sqrt{p(1-p)/n} and \\bar X has SD \\sigma/\\sqrt n . A test statistic is \"how many standard errors is the data from the claim?\" Week 6, the Central Limit Theorem : it is why that statistic is approximately normal when H_0 is true. Week 7, the t distribution : when \\sigma is unknown and you plug in s , the tails get heavier; degrees of freedom are n - 1 . The same t^* values come back as cutoffs. Week 7, judging a claim with an interval : \"is 8 hours plausible?\" was already a test in disguise. Week 4, the normal table: \\Phi(1.645) = 0.95 , \\Phi(1.96) = 0.975 , \\Phi(2) = 0.9772 , and \\Phi(-z) = 1 - \\Phi(z) . Week 3, the binomial : the exact test adds up binomial probabilities. Week 2, false positives and false negatives : Type I and Type II errors are the same two mistakes. Where this week leads: Week 9 asks \"how likely is H_0 given the data?\", the question people think a p-value answers. Week 10 's simulation is how you'd get a p-value when there's no formula. The logic of a test (lesson 8.1) The problem A city official claims 70% of residents support a new transit plan. A news outlet polls 150 residents and 93 support it: \\hat p = 93/150 = 0.62 . 0.62 isn't 0.70, but a poll never hits the truth exactly. Week 6 says a sample proportion wobbles around the true p with standard error \\sqrt{p(1-p)/n} . So the real question is: if the official were right, how unusual would a poll result of 0.62 be? If it would be quite ordinary, the poll gives no reason to doubt the claim. If it would be rare, either something rare happened or the claim is wrong. Step 1: the hypotheses H_0: p = 0.70 \\qquad H_1: p \\ne 0.70 H_0 , the null hypothesis, is the claim being tested, and it always has the equals sign. Everything else in the test is computed assuming it's true . H_1 (also written H_A ), the alternative, is what you'd conclude if the data are surprising enough. The lessons write H_1 ; the Final Exam page writes H_A . They're the same thing. Hypotheses are about the population parameter ( p , \\mu ), never the sample statistic. \" H_0: \\hat p = 0.70 \" is wrong: you already know \\hat p is 0.62. One-sided or two-sided comes from the question's wording, and you decide it before looking at the data : The question asks whether the parameter is… Alternative p-value counts \"different from\" the claim p \\ne p_0 (two-sided) both tails \"greater than\", \"more than\", \"increased\" p > p_0 the right tail \"less than\", \"inflated\", \"lasts less\" p < p_0 the left tail Lessons 8.1 and 8.2 both ask \"different from\", so both are two-sided. Step 2: a model for the data under H₀ If H_0 is true, \\hat p is approximately normal with mean 0.70 and standard error \\sqrt{\\frac{p_0(1-p_0)}{n}} = \\sqrt{\\frac{0.70 \\times 0.30}{150}} = \\sqrt{0.0014} \\approx 0.0374 Standardize to get the test statistic , the distance from the claim in standard-error units: z = \\frac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}} = \\frac{0.62 - 0.70}{0.0374} \\approx -2.14 The poll came in a bit more than two standard errors below the claim. Step 3: the p-value The p-value is the probability, assuming H_0 is true, of a test statistic at least as extreme as the one you got. \"Extreme\" means \"in the direction(s) the alternative cares about.\" Here the alternative is two-sided, so z = +2.14 would be just as much evidence against H_0 as -2.14 , and both tails count: \\text{p-value} = 2\\,P(Z \\le -2.14) \\approx 2 \\times 0.0162 = 0.0324 -3 -2 -1 0 1 2 3 observed z = −2.14 0.0162 0.0162 1.96 −1.96 if H₀ is true (p = 0.70), z is about standard normal z = (p̂ − 0.70) / standard error Lesson 8.1's poll: 93 of 150 is p̂ = 0.62, which is 2.14 standard errors below the claimed 0.70. The p-value is the shaded area, both tails because the alternative is p ≠ 0.70: 2 × 0.0162 = 0.0324. It is below 0.05, so the result lands outside the dashed ±1.96 lines and H₀ is rejected. In the instructor's words: the p-value says how likely we'd see results \"at least as extreme as what we actually saw,\" assuming the null is true. A small p-value means the data would be rare if H_0 were true . Step 4: decide, and say it in context Pick the significance level \\alpha before you start; 0.05 unless the problem says otherwise. If \\text{p-value} \\le \\alpha : reject H_0 . The result is \"statistically significant at level \\alpha .\" If \\text{p-value} > \\alpha : fail to reject H_0 . Here 0.0324 < 0.05 , so reject: there is evidence that the proportion of residents who support the plan differs from 70%. A conclusion always goes back to the context, in words a city council could read. \"Fail to reject\" is not \"accept\" Failing to reject means the data aren't inconsistent with H_0 . It doesn't show H_0 is true: the sample may just be too small to detect a real difference. A test can only ever gather evidence against the null. Write \"fail to reject H_0 ; not enough evidence that…\", never \"accept H_0 \" or \"we proved there's no difference.\" Check yourself Write the hypotheses For each, write H_0 and the alternative. (a) A website claims 60% of visitors click its featured ad; you want to know if the true rate is different. (b) A manufacturer says a battery lasts 40 hours on average; a watchdog suspects the claim is inflated . (c) A coin is suspected of landing heads more than half the time. Show answer (a) H_0: p = 0.60 , H_A: p \\ne 0.60 . (b) H_0: \\mu = 40 , H_A: \\mu < 40 : \"inflated\" means the true mean is lower than claimed. (c) H_0: p = 0.5 , H_A: p > 0.5 . In each, the null has the equals sign and is about the parameter, not the sample. Critical values: the same decision, read off a table Instead of computing the p-value, you can ask whether the statistic lands beyond a critical value , the cutoff whose tail area is \\alpha . These are Week 7's z^* values again: Test at \\alpha = 0.05 Reject when two-sided \\lvert z\\rvert > 1.96 right-tailed ( > ) z > 1.645 left-tailed ( < ) z < -1.645 z = -2.14 is beyond -1.96 , so the two-sided test rejects, matching the p-value. With no calculator this is often the fastest way to the decision. (At \\alpha = 0.01 the two-sided cutoff is 2.576, which -2.14 doesn't pass.) The one-proportion z-test (lesson 8.1) When to use it One categorical variable with two outcomes (supports or doesn't, clicks or doesn't), a claimed proportion p_0 , and a random sample. Conditions: Random sample, independent observations. Enough of each outcome under H_0 : np_0 and n(1 - p_0) both at least 5 (Kozak) or 10 (stricter books). For the poll, 150 \\times 0.7 = 105 and 150 \\times 0.3 = 45 . Fine. Why the standard error uses p₀, not p̂ In Week 7's confidence interval the standard error used \\hat p , because there was no claimed value. In a test, everything is computed as if H_0 were true , and H_0 says the proportion is p_0 . So the standard error is \\sqrt{p_0(1-p_0)/n} . Using \\hat p there is the most common slip on this test. Worked example Final Exam practice: the featured ad A website claims 60% of visitors click a featured ad. In a random sample of 200 visitors, 104 click. Test at \\alpha = 0.05 . Show solution Hypotheses: H_0: p = 0.60 , H_A: p \\ne 0.60 (the question doesn't suggest a direction). Statistic: \\hat p = 104/200 = 0.52 . Standard error from p_0 : \\sqrt{0.6 \\times 0.4/200} = \\sqrt{0.0012} \\approx 0.0346 . z = \\frac{0.52 - 0.60}{\\sqrt{0.6(0.4)/200}} \\approx \\frac{-0.08}{0.0346} \\approx -2.31 p-value: 2P(Z < -2.31) \\approx 2(0.0104) \\approx 0.021 . Conclusion: 0.021 < 0.05 , so reject H_0 . There is evidence the true click rate differs from 60%. The posted solution gets the same numbers. Without a calculator you'd write z = \\dfrac{0.52 - 0.60}{\\sqrt{0.6(0.4)/200}} , then \"p-value = 2\\Phi(z) \" or 2*norm.cdf(z) , and use the critical value: |z| is a little over 2 (since 0.08/0.0346 > 2 exactly when 0.0346 < 0.04 ), so it's beyond 1.96 and the test rejects. Why the instructor calls it a stepping stone Lesson 8.1 quotes the textbook calling the one-proportion z-test the most useless test in statistics, and agrees: its job now is to teach the framework. The z-test approximates a binomial count with a normal curve. A computer can just as easily compute the exact binomial probabilities, so in practice you'd use the exact test below. Homework 8's first problem asks you to run both on the same data and compare. The visualizer above is set up for a mean with known \\sigma , the textbook warm-up case z = (\\bar x - \\mu_0)/(\\sigma/\\sqrt n) . The picture is identical for a proportion: only the standard error changes. The exact binomial test Under H_0: p = p_0 , the number of successes in n independent trials is exactly Binomial( n, p_0 ). No normal approximation needed: add up the probabilities of every outcome at least as extreme as the one observed. Worked example Final Exam practice: 16 heads in 20 flips A coin lands heads 16 times in 20 flips. H_0 : the coin is fair. The posted solution tests H_A: p > 0.5 . Show solution If X \\sim \\text{Binomial}(20, 0.5) , the one-sided p-value is P(X \\ge 16) = \\frac{\\binom{20}{16} + \\binom{20}{17} + \\binom{20}{18} + \\binom{20}{19} + \\binom{20}{20}}{2^{20}} = \\frac{4845 + 1140 + 190 + 20 + 1}{1{,}048{,}576} = \\frac{6196}{2^{20}} \\approx 0.0059 Reject at 0.05: evidence the coin favors heads. With 18 heads, P(X \\ge 18) = \\frac{190 + 20 + 1}{2^{20}} = \\frac{211}{2^{20}} \\approx 0.0002 , even smaller, so still reject. Both match the posted solution. If the question had said \"is the coin unfair ?\", the test would be two-sided. With p_0 = 0.5 the binomial is symmetric, so you double: 2 \\times 6196/2^{20} \\approx 0.0118 , still significant. On the exam: \\binom{20}{16} = \\binom{20}{4} = \\frac{20 \\cdot 19 \\cdot 18 \\cdot 17}{24} = 4845 is doable by hand, but \" \\sum_{k=16}^{20} \\binom{20}{k}/2^{20} \" is a complete answer if the question says to leave it unsimplified. Check yourself 9 heads in 10, and where to draw the line (a) Exact one-sided p-value for 9 heads in 10 flips of a supposedly fair coin? (b) With n = 10 , H_A: p > 0.5 and \\alpha = 0.05 , which head counts reject? Show answer (a) P(X \\ge 9) = (10 + 1)/1024 = 11/1024 \\approx 0.0107 . Two-sided: 22/1024 \\approx 0.0215 . (b) P(X \\ge 9) \\approx 0.0107 \\le 0.05 but P(X \\ge 8) = 56/1024 \\approx 0.055 > 0.05 , so only 9 or 10 heads reject. The actual chance of a false alarm is 11/1024 \\approx 0.011 , not 0.05: a discrete test usually can't hit \\alpha exactly. Exact versus z on the same data For 16 of 20, the z-test gives z = (0.8 - 0.5)/\\sqrt{0.25/20} \\approx 2.68 and a one-sided p-value of about 0.0036, against the exact 0.0059. With only 20 flips the normal curve is a rough stand-in for a lumpy binomial, so the two disagree; with hundreds of trials they agree closely. That's the comparison Homework 8's first problem asks you to see for yourself. The one-sample t-test (lesson 8.2) The problem: σ is unknown A tech company says its laptop battery lasts 10 hours on average. A reviewer tests 8 laptops: 9.1,\\ 10.2,\\ 9.7,\\ 10.5,\\ 9.3,\\ 9.6,\\ 10.1,\\ 9.4 This is a claim about a mean , so the statistic should be (\\bar x - \\mu_0)/(\\sigma/\\sqrt n) . But nobody knows \\sigma . You plug in the sample SD s , exactly as Week 7 did for intervals, and for the same reason the result follows a t distribution with n - 1 degrees of freedom instead of a normal. Why t instead of z From the lesson: with \\sigma unknown you estimate it with s , which adds uncertainty , and s tends to under-estimate \\sigma in small samples. Dividing by a too-small s produces too-large statistics, so a normal curve would make results look more surprising than they are. The t distribution builds that in: it's wider, with heavier tails , especially for small n , and it approaches the normal as n grows (by about n = 30 the difference is small). The test t = \\frac{\\bar x - \\mu_0}{s/\\sqrt n}, \\qquad \\text{degrees of freedom} = n - 1 Everything else is the four-step framework: the p-value is a t-tail area instead of a normal-tail area. Conditions: a random sample, and a population that's roughly normal or a sample big enough (about 30+) for the Central Limit Theorem. With 8 laptops, the data should at least look roughly symmetric without outliers, which they do. Worked example Lesson 8.2: battery life Is there evidence at the 5% level that the mean battery life differs from 10 hours? Show solution Hypotheses: H_0: \\mu = 10 , H_1: \\mu \\ne 10 . Statistic: \\bar x = 77.9/8 = 9.7375 and s \\approx 0.4868 , so the standard error is 0.4868/\\sqrt 8 \\approx 0.1721 and t = \\frac{9.7375 - 10}{0.4868/\\sqrt 8} \\approx \\frac{-0.2625}{0.1721} \\approx -1.525, \\qquad df = 7 p-value: two-sided, 2 * t.cdf(-1.525, 7) \\approx 0.171 . Conclusion: 0.171 > 0.05 , so fail to reject. There isn't enough evidence that the average battery life differs from 10 hours. This matches the posted solution (revised 11/23), and SciPy's ttest_1samp gives the same t and p-value. Getting the p-value without a calculator: bracket it with the t table You won't get a t-table lookup exact, but you can bracket it. For df = 7 the table's one-tail cutoffs are 1.415 (0.10 in the tail), 1.895 (0.05) and 2.365 (0.025). Our |t| = 1.525 is between 1.415 and 1.895, so one tail: between 0.05 and 0.10; two-sided: between 0.10 and 0.20. Either way it's above 0.05, so the decision is \"fail to reject\" without knowing the exact 0.171. The full table is in the Tables appendix . Worked example Final Exam practice: the 40-hour battery, and why the side matters A manufacturer claims a battery lasts 40 hours on average. A sample of 25 has \\bar x = 37.8 and s = 5.5 ; lifetimes are roughly normal. Test at \\alpha = 0.05 . Show solution Statistic: t = \\dfrac{37.8 - 40}{5.5/\\sqrt{25}} = \\dfrac{-2.2}{1.1} = -2.00 with df = 24 . Clean numbers, no calculator needed. The posted solution uses H_A: \\mu < 40 and a one-sided p-value of about 0.03, then rejects. The arithmetic is right: P(T_{24} < -2.00) \\approx 0.028 . But the question doesn't say which direction. Read neutrally (\"is the claim right?\"), the test is two-sided, and the p-value doubles to about 0.057 , which is above 0.05: fail to reject . From the table: df = 24 has cutoffs 1.711 (0.05 one tail) and 2.064 (0.025), and |t| = 2.00 sits between them, so one tail is between 0.025 and 0.05 and two tails is between 0.05 and 0.10. The 95% t-interval agrees with the two-sided version: 37.8 \\pm 2.064 \\times 1.1 = (35.53,\\ 40.07) just barely contains 40. What to do on the final: take the direction from the wording. \"Is there evidence the claim is inflated / batteries last less ?\" is one-sided ( < ). \"Is the mean different from 40?\" is two-sided. If the wording truly gives no direction, use two-sided and say so in one line. Either way, decide before you compute. -3 -2 -1 0 1 2 3 t = −2.00 0.028 + 0.028 H_A: μ < 40 → p = 0.028 (reject at 0.05) H_A: μ ≠ 40 → p = 0.057 (fail to reject) t with 24 degrees of freedom The Final Exam page's battery problem (n = 25, x̄ = 37.8, s = 5.5, claim 40 hours). The same t = −2.00 gives a p-value of 0.028 if the alternative is \"less than 40\" and 0.057 if it is \"different from 40\", so the conclusion at α = 0.05 flips. That is why the alternative has to come from the question's wording, decided before you look at the data. Tests and confidence intervals A two-sided test at level \\alpha and a (1 - \\alpha) confidence interval are two views of the same calculation : A two-sided test at \\alpha = 0.05 rejects H_0: \\mu = \\mu_0 exactly when \\mu_0 falls outside the 95% confidence interval. For lesson 8.2's laptops, the 95% interval is 9.7375 \\pm 2.365 \\times 0.1721 = (9.33,\\ 10.14) . It contains 10, which matches \"fail to reject.\" The interval tells you more than the test: not just \"10 is plausible\" but which values are. Homework 8's car problem asks for exactly this comparison. Doing it in Python (Weed 14.2) python Copy import numpy as np from scipy import stats data = np.array([ 9.1 , 10.2 , 9.7 , 10.5 , 9.3 , 9.6 , 10.1 , 9.4 ]) t_stat, p_val = stats.ttest_1samp(data, popmean= 10 ) # two-sided by default print (t_stat, p_val) # -1.525..., 0.171... # one-sided: say which way the alternative points stats.ttest_1samp(data, popmean= 10 , alternative= &#x27;less&#x27; ) # by hand, from the formula n, xbar, s = len (data), data.mean(), data.std(ddof= 1 ) # ddof=1: divide by n - 1 t = (xbar - 10 ) / (s / np.sqrt(n)) p = 2 * stats.t.cdf(- abs (t), df=n - 1 ) The instructor's solutions use 2 * t.cdf(-1.525, 7) for the two-sided p-value. You don't need to memorize Python formatting for the final. z or t, and which test at all? You have Statistic Null distribution A count of successes, a claimed proportion p_0 z = \\dfrac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}} normal (or exact binomial) Measurements, a claimed mean \\mu_0 , \\sigma unknown t = \\dfrac{\\bar x - \\mu_0}{s/\\sqrt n} t with n - 1 df Measurements, \\sigma known (textbook warm-up only) z = \\dfrac{\\bar x - \\mu_0}{\\sigma/\\sqrt n} normal In real data \\sigma is essentially never known, which is why lesson 8.2 uses t. Check yourself t or z? (a) 400 voters polled, 212 favor a measure; is support different from 50%? (b) 12 water samples, mean lead level 14.1 ppb with s = 3.2 ; is the mean above the 12 ppb limit? (c) What are the degrees of freedom in (b)? Show answer (a) A proportion: one-proportion z-test (or exact binomial), H_A: p \\ne 0.5 . (b) A mean with \\sigma unknown: one-sample t-test, H_A: \\mu > 12 . (c) 12 - 1 = 11 . Type I and Type II errors (lesson 8.3) A test makes a yes-or-no call from random data, so it can be wrong in two ways: H_0 actually true H_0 actually false Reject H_0 Type I error : a false positive. Probability \\alpha Correct. Probability = power Fail to reject Correct Type II error : a false negative. Probability \\beta \\alpha is the Type I error rate. Lesson 8.3 calls them one and the same: a number you set before collecting data. If H_0 is true, a 5% test raises a false alarm 5% of the time. \\beta , the chance of missing a real effect, isn't set directly. It depends on how big the real effect is, how noisy the data are and how much data you have. Power = 1 - \\beta is the chance of catching a real effect. The trade-off: with the sample size fixed, lowering \\alpha (being harder to convince) means more misses. The way to cut both is more data. Which error is worse depends on the situation Lesson 8.3: a company tests whether a new app feature increases engagement. Type I: concluding the feature helps when it doesn't. Money goes into a feature that does nothing. Type II: missing a feature that really helps. A lost opportunity. The instructor argues Type I is worse here, but says it \"always depends on the context.\" For the Final page's disease test, a Type I error is telling a healthy person they're sick (worry, more testing), and a Type II error is missing a real case (delayed treatment), which is usually worse. On the exam, name each error in the context's own words ; \"rejecting a true H_0 \" alone isn't enough. Check yourself Name the errors A factory tests H_0 : \"the machine is calibrated correctly\" against H_A : \"it's out of calibration,\" and shuts the line down to recalibrate if it rejects. Describe a Type I and a Type II error, and one cost of each. Show answer Type I: shutting down and recalibrating a machine that was fine (lost production time). Type II: leaving a miscalibrated machine running (defective parts ship). Which costs more depends on the product; for aircraft parts, Type II is far worse. Going further: power (not in the lessons) Power is computed by asking how often the test would reject if a specific alternative were true. Example: H_0: \\mu = 100 , \\sigma = 15 , n = 36 (standard error 2.5), one-sided at 0.05, so reject when \\bar x > 100 + 1.645 \\times 2.5 = 104.11 . If the truth is \\mu = 105 , power = P(\\bar X > 104.11) = P(Z > -0.36) = \\Phi(0.36) \\approx 0.64 . A real 5-point effect gets detected only about 64% of the time with 36 observations. Power rises with n , with the size of the effect and with \\alpha , and falls with \\sigma . Interpreting and critiquing tests (lesson 8.4) The instructor's warning for the lesson: calculating a p-value is easier than interpreting it. Four misreadings come up again and again, and the Final page's practice asks about three of them. A p-value is not the probability that H₀ is true A study reports p = 0.03 and a student concludes \"the probability that the null hypothesis is true is 3%.\" No: the p-value is computed assuming H_0 is true: \\text{p-value} = P(\\text{data at least this extreme} \\mid H_0), \\qquad \\text{not} \\qquad P(H_0 \\mid \\text{data}) Those are different conditional probabilities, the same mix-up as Week 2's \"positive test\" versus \"has the disease.\" For the same reason, \" p = 0.03 , so there's a 97% chance the alternative is true\" is wrong too (that's the Final page's last Week 8 question). Getting P(H_0 \\mid \\text{data}) takes a prior: that's Week 9 . Statistically significant is not the same as important Lesson 8.4: a website tests a new design on 5 million users ; average time on site goes from 10.00 to 10.02 minutes, and p < 0.001 . The difference is almost certainly real, but 1.2 seconds is unlikely to matter to anyone. With an enormous n the standard error is tiny, so any difference, however trivial, becomes many standard errors away from zero. Statistical significance says \"probably not luck.\" Practical significance asks \"is it big enough to care about?\" Report the size of the effect (the difference, with a confidence interval), not only the p-value. Homework 8's last problem is the same idea at 10.0 versus 10.2 minutes. The reverse happens too: a small study can miss an effect that would matter a great deal (low power). \"Not significant\" is not \"no effect.\" A smaller p-value doesn't mean a bigger effect Study A reports p = 0.04 ; study B reports p = 0.000001 . Is B's effect bigger? You can't tell. A p-value mixes three things: the size of the effect, the noise in the data and the sample size. B might have a tiny effect measured on a huge sample. To compare effects, compare the estimated effects and their intervals. Run enough tests and something will be \"significant\" Lesson 8.2 asks you to explain xkcd 882 : scientists test whether jelly beans cause acne, find nothing, then test 20 colors separately and find that green ones \"do\" ( p < 0.05 ). The headline follows. If none of the colors does anything, each test still has a 5% false-alarm rate. Across 20 independent tests: P(\\text{at least one false positive}) = 1 - 0.95^{20} \\approx 0.64 and on average one of the 20 comes up significant by chance alone. Reporting only the one that \"worked\" turns noise into news. This is the multiple comparisons problem; deliberately trying analyses until one clears 0.05 is called p-hacking . One standard fix (not in the lessons) is the Bonferroni correction : with m tests, use \\alpha/m for each. Check yourself Three claims to critique Say what's wrong with each. (a) \" p = 0.18 , so there's an 18% chance H_0 is true.\" (b) \"We failed to reject, so the new server is not faster.\" (c) \"Our result is highly significant ( p = 10^{-9} ), so the new method is a big improvement.\" Show answer (a) The p-value assumes H_0 ; it is P(\\text{data this extreme} \\mid H_0) , not P(H_0) . It means: if H_0 were true, results at least this extreme would happen about 18% of the time, which is not unusual, so the result isn't significant at 0.05. (b) Failing to reject isn't evidence of no difference; the test may have lacked power. Say \"not enough evidence that it's faster\" and report the estimated difference with an interval. (c) A tiny p-value can come from a huge sample with a trivial effect. Look at the size of the improvement. 0.05 is a convention Nothing special happens between p = 0.049 and p = 0.051 . The threshold is a convention for making a yes-or-no call. Good practice is to report the p-value itself and the effect size, and to choose \\alpha before seeing the data. The rest of the tests (lesson 8.5, not on the exam) Lesson 8.5's point: every test is the same four steps; what changes is the kind of data and the assumptions . The instructor kept last year's detailed lessons as an optional appendix module and says that apart from the two tests above, these won't be on an exam . Test Data Example from lesson 8.5 One-proportion z-test one categorical variable, a claimed proportion Is support for a ballot measure different from 50%? Two-proportion z-test (appendix 1) a proportion in each of two groups Do version A and version B users click ads at different rates? One-sample t-test one quantitative variable, a claimed mean Is battery life different from the advertised value? Two-sample t-test (appendix 2) means of two groups Do students who attend review sessions score differently? ANOVA (appendix 5) means of three or more groups Do three algorithms have different average accuracy? Chi-squared tests (appendix 3) counts in categories Is political affiliation independent of age group? Regression inference (appendix 4) two quantitative variables Is study time associated with exam score? Lesson 8.5 also links a flowchart for choosing a test . Homework 8's iris problem uses the two-sample t-test : the same idea as the one-sample test, with the difference of two sample means divided by the standard error of that difference (SciPy's stats.ttest_ind ). The final and this week The final is Thu 12/10, 2:30–4:20 in B204 : cumulative with an emphasis on Weeks 8–10, about 6–8 questions, two handwritten sheets of notes, both sides , no calculator. For Week 8 the Final page says many practice problems need technology for the p-value, and on the exam you'll get to that point and stop : hypotheses, test statistic as an expression, the p-value as an expression like 2\\Phi(z) or 2*t.cdf(t, df) , and a conclusion in context. If you can say which side of 1.96 (or of a t-table cutoff) the statistic is on, you can still make the call. The Final page's seven Week 8 practice problems, and where each is covered here: Practice problem Covered in Posted solution Ad clicks, 104 of 200 against 60% \"Final Exam practice: the featured ad\" Checks out ( z \\approx -2.31 , p \\approx 0.021 ) Battery claim 40 h, n = 25 , \\bar x = 37.8 , s = 5.5 \"The 40-hour battery, and why the side matters\" Arithmetic right; it chooses one-sided ( < ), which the question doesn't state. Two-sided gives p \\approx 0.057 , fail to reject 16 heads in 20, exact binomial \"16 heads in 20 flips\" Checks out ( 6196/2^{20} \\approx 0.0059 ; 18 heads \\approx 0.0002 ) What p = 0.18 means \"A p-value is not the probability that H_0 is true\" Checks out H_0 vs H_A ; fail to reject vs accept; statistical vs practical \"The logic of a test\" and lesson 8.4's sections Checks out Type I and II for a disease test \"Which error is worse depends on the situation\" Checks out \" p = 0.03 means 97% chance H_A is true\" \"A p-value is not the probability…\" Checks out The lesson practice problems also check out: 8.1's poll ( z \\approx -2.14 , p \\approx 0.0324 ) and 8.2's laptops ( t \\approx -1.525 , p \\approx 0.171 ). Lesson 8.4's three problems have no posted solutions; the sections above answer them. Homework 8 at a glance The initial post was due Wed 11/18 (the 11/18 announcement said any time that week was fine), comments Fri 11/20 . The 11/30 announcement says Homework 8 solutions are posted, but no Homework 8 solutions page shows up in the modules or under the usual page name, so check with the instructor if you want them. AI help is limited to Python formatting, so this table points to tools, not answers: # Problem Where to look 1 z versus binomial on a proportion scenario you invent \"The one-proportion z-test\", \"The exact binomial test\" and the \"Exact versus z\" note; proportions_ztest with prop_var=value uses p_0 in the standard error, like the formula above 2 Iris setosa versus versicolor petal lengths Lesson 8.5's table (two-sample t-test, appendix 2) and \"Statistically significant is not the same as important\" for the size of the difference 3 Hybrid car mpg against a 52 mpg claim \"The one-sample t-test\" (decide the side from \"inflated\") and \"Tests and confidence intervals\" for the interval part 4 Your own test (2 bonus points for creativity) The four-step framework; lesson 8.5's table to pick the test 5 10.2 versus 10.0 minutes, p = 0.0001 \"Statistically significant is not the same as important\" Alternative hypothesis (H₁ or H_A) The claim you're looking for evidence of. It's two-sided ( \\ne ) or one-sided ( > or < ), set by the question's wording before seeing data. Bonferroni correction When running m tests, use significance level \\alpha/m for each so the chance of any false positive stays near \\alpha . Critical value The cutoff for the test statistic beyond which you reject, chosen so the tail area is \\alpha . Exact binomial test A test of a proportion that adds up Binomial( n, p_0 ) probabilities of outcomes at least as extreme as the observed count, with no normal approximation. Fail to reject The conclusion when the p-value exceeds \\alpha . It means the data aren't strong evidence against H_0 , not that H_0 is true. Multiple comparisons Running many tests at once, which makes some \"significant\" results likely by chance alone. Null hypothesis (H₀) The default claim being tested, with an equals sign, assumed true while computing the p-value. One-proportion z-test Tests a claimed population proportion with z = (\\hat p - p_0)/\\sqrt{p_0(1-p_0)/n} , using the normal approximation to the binomial. One-sample t-test Tests a claimed population mean when \\sigma is unknown, with t = (\\bar x - \\mu_0)/(s/\\sqrt n) and n - 1 degrees of freedom. p-hacking Trying many analyses or subgroups until one gives p < 0.05 , and reporting only that one. p-value The probability, assuming H_0 is true, of a test statistic at least as extreme as the one observed, in the direction(s) of the alternative. Power The probability that a test rejects H_0 when a specific alternative is true; 1 - \\beta . Practical significance Whether an effect is large enough to matter in the real world, separate from whether it's statistically significant. Significance level (α) The threshold for rejecting, chosen in advance; also the probability of a Type I error. Statistically significant A result with p-value at or below \\alpha , unlikely to be sampling luck if H_0 were true. It says nothing by itself about the size of the effect. Test statistic A number measuring how far the data are from H_0 , usually in standard-error units, whose distribution under H_0 is known. Type I error Rejecting H_0 when it's true: a false positive. Probability \\alpha . Type II error Failing to reject H_0 when it's false: a false negative. Probability \\beta .",
+ "sheetText": "Four steps: H_0 (equals sign, parameter) vs H_A / H_1 → model under H_0 → p-value → conclude in context. One- vs two-sided from the wording , chosen before the data. p-value = P(\\text{statistic at least as extreme} \\mid H_0) , in the direction(s) of H_A . Reject if p \\le \\alpha (usually 0.05). Fail to reject ≠ accept. One proportion: z = \\frac{\\hat p - p_0}{\\sqrt{p_0(1-p_0)/n}} ( p_0 in the SE); np_0, n(1-p_0) \\ge 5 or 10. Two-sided p = 2\\Phi(-|z|) ; right 1 - \\Phi(z) ; left \\Phi(z) . Critical z: two-sided 0.05 → ±1.96; one-sided 0.05 → 1.645; two-sided 0.01 → ±2.576. Exact binomial: X \\sim Bin( n, p_0 ); add P of outcomes ≥ as extreme. 16/20 fair: 6196/2^{20} \\approx 0.0059 ; 9/10: 11/1024 . One mean, σ unknown: t = \\frac{\\bar x - \\mu_0}{s/\\sqrt n} , df = n - 1 ; random sample, roughly normal or n \\gtrsim 30 . Bracket p with the t table. df = 7 : 1.415 / 1.895 / 2.365 (0.10 / 0.05 / 0.025 one tail). df = 24 : 1.711 / 2.064. Lessons: 93/150 vs 0.70: z = -2.14 , p = 0.032 , reject. Laptops \\bar x = 9.7375 , s = 0.487 , n = 8 : t = -1.525 , p = 0.171 , fail to reject; 95% CI (9.33, 10.14) contains 10. Final: 104/200 vs 0.6: z = -2.31 , p = 0.021 . Battery t = -2.00 , df 24: one-sided 0.028, two-sided 0.057. Test ⇔ CI: two-sided level α rejects iff \\mu_0 is outside the (1-\\alpha) CI. Errors: Type I = reject a true H_0 (false positive, probability α, you set it). Type II = miss a false H_0 (β). Power = 1 − β, up with n , effect size and α. Worse error depends on context. Reading p: not P(H_0) ; significant ≠ important (huge n ); smaller p ≠ bigger effect; 20 tests at 0.05 → 1 - 0.95^{20} \\approx 0.64 chance of a false positive (Bonferroni α/m). Not on the exam: two-proportion z, two-sample t, ANOVA, chi-squared, regression (lesson 8.5 appendix).",
+ "course": "st"
+}

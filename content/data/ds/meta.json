@@ -1,0 +1,321 @@
+{
+ "code": "CS 450",
+ "title": "Distributed Systems",
+ "instructor": "Dr. Torsten Grabs",
+ "tagline": "How many programs on many machines agree with each other while the network drops messages, machines fail, and clocks disagree. Follows van Steen &amp; Tanenbaum, <em>Distributed Systems</em>, 4th edition (v4.03).",
+ "refNote": "Final: 2 double-sided pages",
+ "refIntro": "Everything condensed. Both exams let you bring two sheets of notes, both sides, handwritten or printed. Use this as the raw material for yours: download the printable version, cut it down to what you actually forget, and write the rest from memory. Deciding what to leave off is half the studying.",
+ "printNote": "Exams allow 2 double-sided sheets of notes. Trim this down before you print.",
+ "intro": "<p><strong>Grading:</strong> five equal parts, 20% each: quizzes (Quizzes 1–9 plus 5.2), lab checkpoints (CP0–CP5, pass/fail, never late), lab assignments (Lab 1, Lab 2 and the written exercise; the Lab 2 performance report was dropped on 11/26, and submitting the course evaluation screenshot adds 35 bonus points to this group), the midterm, and the final.</p>\n<p><strong>Exams:</strong> on paper, in person. No devices, no AI, no books. You may bring <strong>two sheets of notes, both sides</strong>. The midterm was <strong>Mon Oct 26</strong> in R210 and covered Chapters 1–4, the Chapter 5 clocks part, CP0–CP1, quizzes 1–5 and the reflection questions (multiple choice, pseudo-code, conceptual and problem solving). The <strong>final (Wed Dec 9, 11:30–1:20, room B262)</strong> covers the whole course. A <strong>practice exam</strong> was due to be released Thu 12/3 and reviewed in the Mon 12/7 session; Tue 12/8 is student success day, with open office hours for questions. Quiz history pages on Canvas show your answers and the correct ones, so the chapter pages include the questions from Quizzes 1, 2 and 4 as practice.</p>\n<p><strong>Labs:</strong> one Java 21 system built in three passes, run in Docker Compose on your laptop: the harness (Lab 0), a key-value store over a TCP line protocol and then REST, made concurrent and benchmarked (Lab 1), and a replicated store with per-key locks and two-phase commit (Lab 2). The course repo&#39;s lab README is the authoritative handout.</p>\n<p><strong>AI policy:</strong> allowed for quizzes and labs if you cite it (what it helped with, how, what you asked). Not allowed on exams. You must be able to explain any code you submit.</p>\n",
+ "genRules": "Textbook: van Steen & Tanenbaum, Distributed Systems, 4th edition. Use its terminology (e.g., distribution transparency types, happened-before, vector clocks VC_i, succ(k), finger table FT_p[i], N_R/N_W quorums, 2PC states INIT/WAIT/READY/COMMIT/ABORT).\nExams are on paper with no devices, so favor problems that are traced, computed or explained by hand: timestamp traces, election traces, 2PC scenarios, quorum arithmetic, finger tables, NTP offset/delay, queueing (U, R = S/(1-U)), availability (MTTF/(MTTF+MTTR)).\nThe labs use Java 21 and Docker Compose; do not ask for lab solutions.\n",
+ "scopes": {
+  "Midterm (Ch. 1–4 + clocks, reflection questions)": [
+   "ds-ch1",
+   "ds-ch2",
+   "ds-ch3",
+   "ds-ch4",
+   "ds-ch5a",
+   "ds-mid"
+  ],
+  "After the midterm": [
+   "ds-ch5b",
+   "ds-ch6",
+   "ds-ch7",
+   "ds-ch8",
+   "ds-ch9"
+  ],
+  "Final (whole course)": [
+   "ds-ch1",
+   "ds-ch2",
+   "ds-ch3",
+   "ds-ch4",
+   "ds-ch5a",
+   "ds-ch5b",
+   "ds-ch6",
+   "ds-ch7",
+   "ds-ch8",
+   "ds-ch9"
+  ]
+ },
+ "weeks": [
+  {
+   "n": 1,
+   "start": "2026-09-21",
+   "sections": [
+    "ds-ch1"
+   ],
+   "label": "Week 1"
+  },
+  {
+   "n": 2,
+   "start": "2026-09-28",
+   "sections": [
+    "ds-ch2"
+   ],
+   "label": "Week 2"
+  },
+  {
+   "n": 3,
+   "start": "2026-10-05",
+   "sections": [
+    "ds-ch3"
+   ],
+   "label": "Week 3"
+  },
+  {
+   "n": 4,
+   "start": "2026-10-12",
+   "sections": [
+    "ds-ch4"
+   ],
+   "label": "Week 4"
+  },
+  {
+   "n": 5,
+   "start": "2026-10-19",
+   "sections": [
+    "ds-mid",
+    "ds-ch5a"
+   ],
+   "label": "Week 5",
+   "note": "Midterm next Monday (R210). Chapter 5 Part 1 (clocks) is in scope; Quiz 5 due Sunday."
+  },
+  {
+   "n": 6,
+   "start": "2026-10-26",
+   "sections": [
+    "ds-mid",
+    "ds-ch5b"
+   ],
+   "label": "Week 6",
+   "note": "Midterm Monday 10/26. Wednesday 10/28: Chapter 5 Part 2 (mutual exclusion, elections, gossip coordination). Lab 1 and CP2 extended to Sunday 11/1."
+  },
+  {
+   "n": 7,
+   "start": "2026-11-02",
+   "sections": [
+    "ds-ch6"
+   ],
+   "label": "Week 7",
+   "note": "Wednesday 11/4: Chapter 6 (naming). Friday 11/6: written exercise (logical clocks) and Quiz 5.2."
+  },
+  {
+   "n": 8,
+   "start": "2026-11-09",
+   "sections": [
+    "ds-ch6"
+   ],
+   "label": "Week 8",
+   "note": "No lecture (Veterans Day). Lab 2 released Monday 11/9. Quiz 6 (naming) due Tue 11/17."
+  },
+  {
+   "n": 9,
+   "start": "2026-11-16",
+   "sections": [
+    "ds-ch7"
+   ],
+   "label": "Week 9",
+   "note": "Wednesday 11/18: Chapter 7 (consistency and replication). CP3 due Fri 11/20. Quiz 7 due Tue 11/24."
+  },
+  {
+   "n": 10,
+   "start": "2026-11-23",
+   "sections": [
+    "ds-ch8"
+   ],
+   "label": "Week 10",
+   "note": "Monday 11/23 lab session: Chapter 7 consistency protocols and two-phase commit (CS450-Ch08.05.2PC.pdf). Wednesday 11/25: Chapter 8 (fault tolerance). CP4 due Wed 11/25. No class Thu–Fri (Thanksgiving)."
+  },
+  {
+   "n": 11,
+   "start": "2026-11-30",
+   "sections": [
+    "ds-ch9"
+   ],
+   "label": "Week 11",
+   "note": "Monday 11/30 lab: Quiz 7 answer key, CP3/CP4 walk-through, CP5 work. Quiz 8 due Tue 12/1. CP5 and Lab 2 due Wed 12/2. Wednesday 12/2: Chapter 9 (security) and Q&A. Practice exam due out Thu 12/3. Quiz 9 due Sun 12/6."
+  },
+  {
+   "n": 12,
+   "start": "2026-12-07",
+   "sections": [
+    "ds-ch8",
+    "ds-ch9"
+   ],
+   "label": "Finals week",
+   "note": "Monday 12/7: practice exam review. Tuesday 12/8: student success day, open office hours. Wednesday 12/9: final exam, 11:30–1:20, B262 (2 sheets of notes, no devices)."
+  }
+ ],
+ "due": [
+  {
+   "id": "ds-q1",
+   "date": "2026-09-27",
+   "title": "Quiz 1 (Ch. 1)",
+   "kind": "quiz"
+  },
+  {
+   "id": "ds-lab0setup",
+   "date": "2026-09-27",
+   "title": "Lab 0 repo set up, instructor added",
+   "kind": "lab"
+  },
+  {
+   "id": "ds-cp0",
+   "date": "2026-10-02",
+   "title": "CP0: Compose stack runs, 3 replicas",
+   "kind": "cp"
+  },
+  {
+   "id": "ds-q2",
+   "date": "2026-10-04",
+   "title": "Quiz 2 (Ch. 2)",
+   "kind": "quiz"
+  },
+  {
+   "id": "ds-q3",
+   "date": "2026-10-11",
+   "title": "Quiz 3 (Ch. 3)",
+   "kind": "quiz"
+  },
+  {
+   "id": "ds-cp1",
+   "date": "2026-10-16",
+   "title": "CP1: TCP server on 9090 (PUT, GET, DEL, KEYS, STATS)",
+   "kind": "cp"
+  },
+  {
+   "id": "ds-q4",
+   "date": "2026-10-18",
+   "title": "Quiz 4 (Ch. 4)",
+   "kind": "quiz"
+  },
+  {
+   "id": "ds-q5",
+   "date": "2026-10-25",
+   "title": "Quiz 5 (Ch. 5)",
+   "kind": "quiz"
+  },
+  {
+   "id": "ds-midterm",
+   "date": "2026-10-26",
+   "time": "11:30–1:20, R210",
+   "title": "Midterm (Ch. 1–4 + clocks, CP0–CP1, quizzes 1–5, reflection questions)",
+   "kind": "exam"
+  },
+  {
+   "id": "ds-cp2",
+   "date": "2026-11-01",
+   "time": "11:59pm",
+   "title": "CP2: REST on 8080, concurrent clients, bench.sh --multi (extended from 10/30)",
+   "kind": "cp"
+  },
+  {
+   "id": "ds-lab1",
+   "date": "2026-11-01",
+   "time": "11:59pm",
+   "title": "Lab 1 due: code + 1–2 page performance write-up (extended from 10/30)",
+   "kind": "lab"
+  },
+  {
+   "id": "ds-q5b",
+   "date": "2026-11-06",
+   "time": "11:59pm",
+   "title": "Quiz 5.2 (Ch. 5, Part 2)",
+   "kind": "quiz"
+  },
+  {
+   "id": "ds-wex",
+   "date": "2026-11-06",
+   "title": "Written exercise: logical clocks",
+   "kind": "lab",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-q6",
+   "date": "2026-11-17",
+   "title": "Quiz 6 (Ch. 6, Naming)",
+   "kind": "quiz",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-cp3",
+   "date": "2026-11-20",
+   "title": "CP3: membership file loads and reloads on 3 nodes",
+   "kind": "cp",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-q7",
+   "date": "2026-11-24",
+   "title": "Quiz 7 (Ch. 7, Replication and Consistency)",
+   "kind": "quiz",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-cp4",
+   "date": "2026-11-25",
+   "title": "CP4: distributed per-key lock, exactly one winner",
+   "kind": "cp",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-q8",
+   "date": "2026-12-01",
+   "title": "Quiz 8 (Ch. 8, Fault Tolerance)",
+   "kind": "quiz",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-cp5",
+   "date": "2026-12-02",
+   "title": "CP5 + Lab 2 due: 2PC on 3 nodes + 3-min screencast (Lab 2 at 11:59pm)",
+   "kind": "cp",
+   "time": "11:58pm"
+  },
+  {
+   "id": "ds-practice",
+   "date": "2026-12-03",
+   "title": "Practice exam released (per the 11/30 lab slides)",
+   "kind": "exam"
+  },
+  {
+   "id": "ds-perf",
+   "date": "2026-12-04",
+   "title": "Performance report dropped (11/26 announcement): nothing is due 12/4",
+   "kind": "lab"
+  },
+  {
+   "id": "ds-q9",
+   "date": "2026-12-06",
+   "title": "Quiz 9 (Ch. 9, Security)",
+   "kind": "quiz",
+   "time": "11:59pm"
+  },
+  {
+   "id": "ds-practice-review",
+   "date": "2026-12-07",
+   "title": "Practice exam review (Monday session)",
+   "kind": "exam"
+  },
+  {
+   "id": "ds-office",
+   "date": "2026-12-08",
+   "title": "Student success day: open office hours for questions",
+   "kind": "lab"
+  },
+  {
+   "id": "ds-final",
+   "date": "2026-12-09",
+   "time": "11:30–1:20, B262",
+   "title": "Final exam (whole course)",
+   "kind": "exam"
+  },
+  {
+   "id": "ds-eval",
+   "date": "2026-12-09",
+   "time": "11:59pm",
+   "title": "Bonus: course evaluation screenshot (35 lab points)",
+   "kind": "lab"
+  }
+ ]
+}

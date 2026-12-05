@@ -1,0 +1,1209 @@
+{
+ "id": "ds-ch2",
+ "week": 2,
+ "mark": "Ch 2",
+ "title": "Architectures",
+ "subtitle": "Architectural styles, middleware, and centralized vs decentralized organizations",
+ "dates": "Lecture Wed 9/30",
+ "book": "Book 2.1–2.5",
+ "exams": [
+  "Midterm",
+  "Final"
+ ],
+ "status": "Checked against the 9/30 lecture slides on 10/20",
+ "sheet": "<p><strong>Style</strong> = components + connectors + data exchanged + configuration.</p>\n<p><strong>Layered:</strong> pure, mixed, with <strong>upcalls</strong> (callbacks). Application levels: <abbr title=\"user interface\">UI</abbr> · processing · data.</p>\n<p><strong>Service-oriented:</strong> object-based (proxy = client stub, skeleton = server stub; Java <abbr title=\"Remote Method Invocation\">RMI</abbr>) · microservices · <strong><abbr title=\"Representational State Transfer\">REST</abbr></strong>: one naming scheme, same interface (slides: <strong>POST create, GET read, PUT modify, DELETE</strong>; the book swaps POST and PUT), self-described messages, stateless. PUT to a <abbr title=\"uniform resource identifier\">URI</abbr> you name is idempotent; POST is not.</p>\n<p><strong>Chord:</strong> key <span class=\"tex\">k</span> at <span class=\"tex\">\\text{succ}(k)</span> (first node ≥ <span class=\"tex\">k</span>, wrapping); finger <span class=\"tex\">i</span> = <span class=\"tex\">\\text{succ}(p + 2^{i-1})</span>; forward to the farthest finger not past <span class=\"tex\">k</span>. Book ring: lookup(3)@9 = 9→28→1→4; lookup(7)@18 = 18→4→9.</p>\n<p><strong>Coordination models:</strong></p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Temporal coupled</th>\n<th>Temporal decoupled</th>\n</tr>\n</thead><tbody><tr>\n<td>Referential coupled</td>\n<td>Direct</td>\n<td>Mailbox</td>\n</tr>\n<tr>\n<td>Referential decoupled</td>\n<td>Event-based</td>\n<td>Shared data space</td>\n</tr>\n</tbody></table></div>\n<p>Pub-sub: topic-based vs content-based (predicates, harder matching).</p>\n<p><strong>Middleware:</strong> wrappers/adapters, <span class=\"tex\">N(N-1)</span> point-to-point vs <span class=\"tex\">2N</span> with broker. Interceptors: request-level (replicate calls), message-level (fragment). Adaptive middleware.</p>\n<p><strong>Client–server:</strong> request–reply; retry safe only if <strong>idempotent</strong>. Two-tier splits (a)–(e) thin → fat. Three-tier: app server in the middle. <strong>Vertical</strong> = different layers on different machines; <strong>horizontal</strong> = equivalent replicas/shards/peers. <abbr title=\"Network File System\">NFS</abbr>: remote access model + <abbr title=\"virtual file system\">VFS</abbr> (access transparency) vs upload/download.</p>\n<p><strong><abbr title=\"peer-to-peer\">P2P</abbr>:</strong> overlay network. <strong>Structured</strong> (<abbr title=\"distributed hash table\">DHT</abbr>, deterministic topology, <span class=\"tex\">O(\\log N)</span> lookup; hypercube, Chord). <strong>Unstructured</strong> (random graph; flooding with <abbr title=\"time to live\">TTL</abbr> = many messages; random walk = fewer messages, slower). <strong>Super peers</strong> index/broker for weak peers. <strong>BitTorrent:</strong> tracker + swarm + chunks, tit-for-tat, choking (hybrid).</p>\n<p><strong>Hybrid:</strong> cloud IaaS/PaaS/SaaS; edge servers near users; blockchain = hash-chained append-only ledger; permissioned (known validators, <abbr title=\"Byzantine fault tolerance\">BFT</abbr>) vs permissionless (anyone, proof of work).</p>\n",
+ "overview": "<p>An <strong>architecture</strong> is how the pieces of a distributed system are split up and wired together. There are two levels:</p>\n<ul>\n<li><strong>Architectural style:</strong> the logical shape. Is it layered? Built from services? Do components talk directly or through a shared event channel?</li>\n<li><strong>System architecture:</strong> where the pieces actually run. Is there a central server, or do peers split the work evenly?</li>\n</ul>\n<p>The recurring trade-off is <strong>coupling</strong>. Tightly coupled pieces (a direct call to a known server that must be up) are simple but fragile. Loosely coupled pieces (publish an event, anyone interested picks it up later) are flexible but harder to reason about. <strong>Middleware</strong> sits in between and hides the plumbing.</p>\n",
+ "pitfalls": "<ul>\n<li>Mixing up the coupling table. Email is <strong>referentially coupled</strong> (you name the recipient) but <strong>temporally decoupled</strong> (they needn&#39;t be online), so it&#39;s a mailbox. A shared data space is decoupled on both axes.</li>\n<li>Mixing up POST and PUT. The <strong>lecture slides</strong> say POST creates and PUT modifies; the textbook&#39;s table swaps them. Go with the slides, and be able to say why: PUT targets a <abbr title=\"uniform resource identifier\">URI</abbr> (uniform resource identifier) you name (create or replace, idempotent), POST lets the server create (not idempotent).</li>\n<li>In a Chord lookup, jumping to a finger <strong>past</strong> the key, or forgetting that <abbr title=\"identifiers\">IDs</abbr> (identifiers) wrap around the ring.</li>\n<li>Treating vertical and horizontal distribution as big vs small. Vertical splits <em>different</em> functions; horizontal splits <em>copies</em> of the same function.</li>\n<li>Saying unstructured peer-to-peer &quot;guarantees&quot; finding an item. Flooding with a <abbr title=\"time to live\">TTL</abbr> (time to live) can miss rare items; random walks can take long.</li>\n<li>Forgetting that retrying a request is only safe for idempotent operations.</li>\n</ul>\n",
+ "connect": "<ul>\n<li><strong>Operating systems:</strong> layered architectures and upcalls are the <abbr title=\"operating system\">OS</abbr> (operating system) picture: system calls go down, signals and interrupt handlers come up. A <abbr title=\"virtual file system\">VFS</abbr> (virtual file system) layer (<abbr title=\"Network File System\">NFS</abbr> (Network File System)) is exactly the <abbr title=\"operating system\">OS</abbr>&#39;s virtual file system switch.</li>\n<li><strong>Chapter 4:</strong> the connectors (<abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), message-oriented middleware, multicast, gossip) are the details behind this chapter&#39;s arrows.</li>\n<li><strong>Chapter 6:</strong> Chord gets its full treatment in naming: finger-table maintenance, joins and failures.</li>\n<li><strong>Lab 1:</strong> the <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol is a procedure-call style (one verb per operation, a stateful connection). The <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) protocol is resource-based and stateless, which is why the proxy can send each <abbr title=\"Representational State Transfer\">REST</abbr> request to any replica, and why a <code>GET</code> can 404 on a replica that never saw your <code>PUT</code>.</li>\n</ul>\n",
+ "toc": [
+  {
+   "id": "t-what-an-architectural-style-is",
+   "l": 2,
+   "h": "What an architectural style is",
+   "t": "What an architectural style is"
+  },
+  {
+   "id": "t-layered-architectures",
+   "l": 2,
+   "h": "Layered architectures",
+   "t": "Layered architectures"
+  },
+  {
+   "id": "t-application-layering-the-three-logical-levels",
+   "l": 3,
+   "h": "Application layering: the three logical levels",
+   "t": "Application layering: the three logical levels"
+  },
+  {
+   "id": "t-service-oriented-architectures",
+   "l": 2,
+   "h": "Service-oriented architectures",
+   "t": "Service-oriented architectures"
+  },
+  {
+   "id": "t-publish-subscribe-and-coordination-models",
+   "l": 2,
+   "h": "Publish-subscribe and coordination models",
+   "t": "Publish-subscribe and coordination models"
+  },
+  {
+   "id": "t-middleware-organization",
+   "l": 2,
+   "h": "Middleware organization",
+   "t": "Middleware organization"
+  },
+  {
+   "id": "t-system-architectures-centralized",
+   "l": 2,
+   "h": "System architectures: centralized",
+   "t": "System architectures: centralized"
+  },
+  {
+   "id": "t-simple-client-server",
+   "l": 3,
+   "h": "Simple client–server",
+   "t": "Simple client–server"
+  },
+  {
+   "id": "t-multitiered-splitting-the-three-logical-levels",
+   "l": 3,
+   "h": "Multitiered: splitting the three logical levels",
+   "t": "Multitiered: splitting the three logical levels"
+  },
+  {
+   "id": "t-example-the-network-file-system-nfs",
+   "l": 3,
+   "h": "Example: the Network File System (NFS)",
+   "t": "Example: the Network File System (NFS)"
+  },
+  {
+   "id": "t-system-architectures-decentralized-peer-to-peer",
+   "l": 2,
+   "h": "System architectures: decentralized (peer-to-peer)",
+   "t": "System architectures: decentralized (peer-to-peer)"
+  },
+  {
+   "id": "t-structured-peer-to-peer",
+   "l": 3,
+   "h": "Structured peer-to-peer",
+   "t": "Structured peer-to-peer"
+  },
+  {
+   "id": "t-chord-as-the-chapter-2-slides-use-it",
+   "l": 3,
+   "h": "Chord, as the Chapter 2 slides use it",
+   "t": "Chord, as the Chapter 2 slides use it"
+  },
+  {
+   "id": "t-unstructured-peer-to-peer",
+   "l": 3,
+   "h": "Unstructured peer-to-peer",
+   "t": "Unstructured peer-to-peer"
+  },
+  {
+   "id": "t-hierarchical-super-peers",
+   "l": 3,
+   "h": "Hierarchical: super peers",
+   "t": "Hierarchical: super peers"
+  },
+  {
+   "id": "t-bittorrent",
+   "l": 3,
+   "h": "BitTorrent",
+   "t": "BitTorrent"
+  },
+  {
+   "id": "t-hybrid-architectures",
+   "l": 2,
+   "h": "Hybrid architectures",
+   "t": "Hybrid architectures"
+  }
+ ],
+ "body": "<h2 id=\"t-what-an-architectural-style-is\">What an architectural style is</h2>\n<p>A style is described by four things:</p>\n<ol>\n<li><strong>Components:</strong> replaceable parts with well-defined interfaces.</li>\n<li><strong>Connectors:</strong> how components are connected. A connector mediates communication, coordination or cooperation: an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), message passing, a data stream.</li>\n<li><strong>Data</strong> exchanged between components.</li>\n<li>How these are <strong>configured</strong> together into a system.</li>\n</ol>\n<p>The book&#39;s four main styles are <strong>layered</strong>, <strong>service-oriented</strong> (object-based, microservices, resource-based), <strong>publish-subscribe</strong>, and the event/data-space coordination models that go with it.</p>\n<h2 id=\"t-layered-architectures\">Layered architectures</h2>\n<p>Components are organized in layers. Layer <span class=\"tex\">L_i</span> may call down to <span class=\"tex\">L_{i-1}</span> and gets a response back up.</p>\n<ul>\n<li><strong>Pure layered:</strong> strictly one layer down at a time (network protocol stacks).</li>\n<li><strong>Mixed layered:</strong> a layer may skip down several layers (an application calling the <abbr title=\"operating system\">OS</abbr> (operating system) directly, bypassing a library).</li>\n<li><strong>Layered with upcalls:</strong> a lower layer calls <em>up</em> into a higher one, usually through a registered handler or callback. An <abbr title=\"operating system\">OS</abbr> delivering a signal, or a network library invoking your <code>onReceive</code>, are both upcalls.</li>\n</ul>\n<h3 id=\"t-application-layering-the-three-logical-levels\">Application layering: the three logical levels</h3>\n<p>Most client–server applications split into:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Level</th>\n<th>Contains</th>\n<th>Example (a web search engine)</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Application-interface</strong> (user interface)</td>\n<td>What the user interacts with</td>\n<td>The search page</td>\n</tr>\n<tr>\n<td><strong>Processing</strong></td>\n<td>The application logic</td>\n<td>Query generator, ranking algorithm, <abbr title=\"Hypertext Markup Language\">HTML</abbr> (Hypertext Markup Language) generator</td>\n</tr>\n<tr>\n<td><strong>Data</strong></td>\n<td>Persistent data</td>\n<td>The database of indexed web pages</td>\n</tr>\n</tbody></table></div>\n<p>These are <em>logical</em> layers. Where each one physically runs is a separate question, covered under system architectures below.</p>\n<h2 id=\"t-service-oriented-architectures\">Service-oriented architectures</h2>\n<p>The system is a collection of services, each a self-contained unit that encapsulates its own state and exposes an interface.</p>\n<p><strong>Object-based.</strong> Objects hold state and expose methods; the system is built from (remote) objects that call each other. A client uses a <strong>proxy</strong> (client-side stub) that looks like the object and turns a method call into a message. On the server a <strong>skeleton</strong> (server-side stub) unpacks the message and calls the real object. This is <strong>Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation)</strong>.</p>\n<p><strong>Microservices.</strong> Many small, independently deployable services, each doing one thing well, often one per container, talking over the network. Scaling and deploying independently is the benefit. The cost is many more network calls and many more partial failures.</p>\n<p><strong>Resource-based (<abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer)).</strong> The system is a collection of resources, each managed individually by a component. There are four characteristics:</p>\n<ol>\n<li>Resources are identified through <strong>one naming scheme</strong> (<abbr title=\"uniform resource identifiers\">URIs</abbr> (uniform resource identifiers)).</li>\n<li>All services offer the <strong>same interface</strong>, at most four operations.</li>\n<li>Messages to and from a service are <strong>fully self-described</strong>.</li>\n<li>After executing an operation, the component <strong>forgets everything about the caller</strong> (stateless execution).</li>\n</ol>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Operation</th>\n<th>Meaning (lecture slides)</th>\n</tr>\n</thead><tbody><tr>\n<td><code>POST</code></td>\n<td>Create a new resource</td>\n</tr>\n<tr>\n<td><code>GET</code></td>\n<td>Retrieve the state of a resource, in some representation</td>\n</tr>\n<tr>\n<td><code>DELETE</code></td>\n<td>Delete a resource</td>\n</tr>\n<tr>\n<td><code>PUT</code></td>\n<td>Modify a resource by transferring a new state</td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-conv\"><div class=\"call-label\">POST or PUT: the slides and the book disagree</div><p>The table above is the one on Dr. Grabs&#39;s slides: <strong>POST creates, PUT modifies</strong>. The textbook&#39;s own table swaps those two rows. Go with the slides, and know the rule underneath, which the Lab 1 handout spells out:</p>\n<ul>\n<li><strong>PUT</strong> goes to a <abbr title=\"uniform resource identifier\">URI</abbr> <strong>you</strong> name and means &quot;make this resource hold this.&quot; It creates the resource or replaces it, and it&#39;s <strong>idempotent</strong>: sending it five times has the same effect as once. <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Amazon Simple Storage Service) creates buckets and objects with <code>PUT</code>, and so does Lab 1 (<code>PUT /kv/&lt;key&gt;</code>).</li>\n<li><strong>POST</strong> goes to a collection and means &quot;create something new and tell me where you put it.&quot; The <strong>server</strong> picks the identifier, so repeating it creates duplicates. It is <strong>not</strong> idempotent.</li>\n</ul>\n</aside>\n\n\n\n<p>The slides&#39; example is Amazon <abbr title=\"Amazon Simple Storage Service\">S3</abbr>: buckets and objects named by <abbr title=\"uniform resource locators\">URLs</abbr> (uniform resource locators) like <code>https://bucket.s3.amazonaws.com/objectName</code>, created with <code>PUT</code>, listed and read with <code>GET</code>. The slides ask which <abbr title=\"Amazon Simple Storage Service\">S3</abbr> <abbr title=\"application programming interface\">API</abbr> (application programming interface) is better: a <abbr title=\"Simple Object Access Protocol\">SOAP</abbr> (Simple Object Access Protocol)-style <code>bucket.create(&quot;mybucket&quot;)</code> call (an <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) with its own operation names) or a RESTful <code>PUT https://mybucket.s3.amazonaws.com/</code>. <abbr title=\"Representational State Transfer\">REST</abbr> needs no client library and every resource works the same way; the <abbr title=\"Simple Object Access Protocol\">SOAP</abbr> version is type-checked and self-explanatory but adds a verb for every feature.</p>\n<aside class=\"call call-note\"><div class=\"call-label\">REST vs RPC interfaces</div><p>With <abbr title=\"Representational State Transfer\">REST</abbr> every service has the same tiny interface, and the <em>resource names</em> carry the meaning. With <abbr title=\"remote procedure call\">RPC</abbr> or object-based designs each service defines its own operations (<code>createAccount(...)</code>, <code>transfer(...)</code>). <abbr title=\"Representational State Transfer\">REST</abbr> is simpler to integrate; <abbr title=\"remote procedure call\">RPC</abbr>-style interfaces say more about what each operation does.</p>\n</aside>\n\n\n\n<h2 id=\"t-publish-subscribe-and-coordination-models\">Publish-subscribe and coordination models</h2>\n<p>To decouple processes, separate <em>computation</em> from <em>coordination</em>. The book classifies coordination along two dimensions:</p>\n<ul>\n<li><strong>Referential coupling:</strong> do you need to know <em>who</em> you&#39;re talking to (an explicit name or address)?</li>\n<li><strong>Temporal coupling:</strong> must both sides be <em>up at the same time</em>?</li>\n</ul>\n<div class=\"tablewrap\"><table><thead><tr>\n<th></th>\n<th>Temporally coupled</th>\n<th>Temporally decoupled</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>Referentially coupled</strong></td>\n<td><strong>Direct</strong> (a phone call; plain <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call) to a known server)</td>\n<td><strong>Mailbox</strong> (email: you know the address, the recipient needn&#39;t be online)</td>\n</tr>\n<tr>\n<td><strong>Referentially decoupled</strong></td>\n<td><strong>Event-based</strong> (publish an event; whoever is subscribed <em>now</em> gets it)</td>\n<td><strong>Shared data space</strong> (write a tuple into a shared space; anyone can read it later, e.g., Linda tuple spaces)</td>\n</tr>\n</tbody></table></div>\n<aside class=\"call call-note\"><div class=\"call-label\">Quiz 2: posting on X (Twitter)</div><p>Quiz 2 asked which coupling applies when you post on X. The graded answer: <strong>referentially decoupled</strong> and <strong>temporally decoupled</strong>. You don&#39;t name your readers, and they read the post whenever they next open the app, because the platform <strong>stores</strong> it. That makes it a shared data space, even though it feels like publish-subscribe. Compare the chat app&#39;s &quot;user X is typing&quot; notification: nobody stores it, so only people online right now see it. That one is event-based (temporally coupled).</p>\n</aside>\n\n<p><strong>Publish-subscribe</strong> systems match publications to subscriptions:</p>\n<ul>\n<li><strong>Topic-based:</strong> subscribe to a named topic (&quot;stocks/AAPL&quot;).</li>\n<li><strong>Content-based:</strong> subscribe with a predicate on attributes (&quot;price &gt; 200 AND symbol = AAPL&quot;). This is more expressive, and matching is harder to scale.</li>\n</ul>\n<p>The hard part of pub-sub at scale is <strong>matching</strong>: efficiently deciding which subscribers get each event, often across many brokers.</p>\n<h2 id=\"t-middleware-organization\">Middleware organization</h2>\n<p>Middleware offers the same kind of abstractions an <abbr title=\"operating system\">OS</abbr> (operating system) offers, but across machines. Two design patterns recur:</p>\n<p><strong>Wrappers (adapters).</strong> A wrapper gives a legacy component the interface a client expects. Integrating <span class=\"tex\">N</span> applications point-to-point needs up to <span class=\"tex\">N(N-1)</span> wrappers, one per ordered pair. Putting a <strong>broker</strong> in the middle means each application only needs an adapter to and from the broker: <span class=\"tex\">2N</span> wrappers, or <span class=\"tex\">O(N)</span> instead of <span class=\"tex\">O(N^2)</span>.</p>\n<p><strong>Interceptors.</strong> Code that breaks the usual flow of control to do something extra, transparently to the application:</p>\n<ul>\n<li><em>Request-level:</em> turn <code>B.doit(val)</code> into a call to each of B&#39;s <strong>replicas</strong>, for replication transparency.</li>\n<li><em>Message-level:</em> split a large message into fragments and reassemble it on the other side.</li>\n</ul>\n<p><strong>Modifiable (adaptive) middleware:</strong> because environments change (mobility, varying quality of service, failures), middleware should be adaptable at runtime, e.g., by swapping components on the fly.</p>\n<h2 id=\"t-system-architectures-centralized\">System architectures: centralized</h2>\n<h3 id=\"t-simple-client-server\">Simple client–server</h3>\n<p>A <strong>server</strong> implements a service; a <strong>client</strong> requests it and waits for the reply (<strong>request–reply</strong>). If the network is unreliable, the client can&#39;t tell whether a request that timed out was executed. Re-sending is only safe if the operation is <strong>idempotent</strong>, meaning doing it twice has the same effect as doing it once. (&quot;Set balance to 100&quot; is idempotent; &quot;add 10 to balance&quot; is not.) Chapter 8 comes back to this.</p>\n<h3 id=\"t-multitiered-splitting-the-three-logical-levels\">Multitiered: splitting the three logical levels</h3>\n<p><strong>Two-tiered</strong> client–server has five classic ways to divide the work, from thin client to fat client:</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Split</th>\n<th>Client machine has…</th>\n<th>Server machine has…</th>\n</tr>\n</thead><tbody><tr>\n<td>(a)</td>\n<td>Only terminal-dependent part of the <abbr title=\"user interface\">UI</abbr> (user interface)</td>\n<td>Rest of <abbr title=\"user interface\">UI</abbr>, application, data</td>\n</tr>\n<tr>\n<td>(b)</td>\n<td>Entire <abbr title=\"user interface\">UI</abbr></td>\n<td>Application, data</td>\n</tr>\n<tr>\n<td>(c)</td>\n<td><abbr title=\"user interface\">UI</abbr> + part of application (e.g., form validation)</td>\n<td>Rest of application, data</td>\n</tr>\n<tr>\n<td>(d)</td>\n<td><abbr title=\"user interface\">UI</abbr> + most of the application</td>\n<td>Data (e.g., database server)</td>\n</tr>\n<tr>\n<td>(e)</td>\n<td><abbr title=\"user interface\">UI</abbr> + application + part of the data (local cache)</td>\n<td>Data</td>\n</tr>\n</tbody></table></div>\n<p><strong>Three-tiered</strong> adds an <strong>application server</strong> in the middle, which acts as a client of the database server. That&#39;s the classic web architecture: browser → web/application server → database.</p>\n<aside class=\"call call-key\"><div class=\"call-label\">Vertical vs horizontal distribution</div><p><strong>Vertical distribution:</strong> place <em>different logical layers</em> on different machines (multitiered). <strong>Horizontal distribution:</strong> split a client or server into <em>equivalent parts</em>, each handling its own share of the data or load (replicas, shards, peers). Lab 0&#39;s <code>--scale kvnode=3</code> behind the nginx proxy is horizontal distribution. The proxy/node/client split is vertical.</p>\n</aside>\n\n\n\n<h3 id=\"t-example-the-network-file-system-nfs\">Example: the Network File System (NFS)</h3>\n<p>The <strong>remote access model</strong>: the file stays at the server and the client sends each operation (read, write) to it. The <strong>upload/download model</strong>: the client downloads the whole file, works on it locally, and uploads it back (like early <abbr title=\"File Transfer Protocol\">FTP</abbr> (File Transfer Protocol)). <abbr title=\"Network File System\">NFS</abbr> (Network File System) uses the remote access model behind a <strong>virtual file system (<abbr title=\"virtual file system\">VFS</abbr>)</strong> layer, which is <strong>access transparency</strong>: the same system calls work for local and remote files.</p>\n<h2 id=\"t-system-architectures-decentralized-peer-to-peer\">System architectures: decentralized (peer-to-peer)</h2>\n<p>In a <strong>symmetric</strong> architecture every node plays the same role: each is both client and server (a &quot;servent&quot;). Nodes form an <strong>overlay network</strong>, a logical network on top of the physical one where links are <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connections or just known addresses.</p>\n<p>Quiz 2&#39;s way of putting the difference from layered and service-oriented designs: in a pure symmetric design <strong>every node has the complete functionality</strong>, and processing is driven <strong>not by how the code is distributed but by how the data is distributed</strong> (which node holds which keys). It doesn&#39;t need a central index or wrappers.</p>\n\n<h3 id=\"t-structured-peer-to-peer\">Structured peer-to-peer</h3>\n<p>Nodes are organized in a specific, deterministic topology (a ring, a hypercube, a tree). Data items get a <strong>key</strong> by hashing, and the topology determines which node is responsible for a key. Lookup is deterministic and efficient, typically <span class=\"tex\">O(\\log N)</span> hops. This is a <strong>distributed hash table (<abbr title=\"distributed hash table\">DHT</abbr>)</strong>. The slides note that Amazon DynamoDB places data in a similar way.</p>\n<p>The book&#39;s hypercube example: 16 nodes as a 4-dimensional hypercube, each with a 4-bit <abbr title=\"identifier\">ID</abbr> (identifier). A key maps to a 4-bit node <abbr title=\"identifier\">ID</abbr>, and a request is forwarded to the neighbor whose <abbr title=\"identifier\">ID</abbr> is closer (differs in fewer bits) at each hop.</p>\n<h3 id=\"t-chord-as-the-chapter-2-slides-use-it\">Chord, as the Chapter 2 slides use it</h3>\n<p>Chord is on the midterm through this chapter: it was the 9/30 reflection question, and it was reviewed in class on 10/7. Chapter 6 adds the details.</p>\n<ul>\n<li>Nodes sit on a <strong>ring</strong> of <span class=\"tex\">2^m</span> positions, each with an <span class=\"tex\">m</span>-bit <abbr title=\"identifier\">ID</abbr>. Each data item is hashed to an <span class=\"tex\">m</span>-bit <strong>key</strong>.</li>\n<li>Key <span class=\"tex\">k</span> is stored at <span class=\"tex\">\\text{succ}(k)</span>, the <strong>first node with <abbr title=\"identifier\">ID</abbr> ≥ <span class=\"tex\">k</span></strong>, wrapping past the top of the ring to the smallest <abbr title=\"identifier\">ID</abbr>.</li>\n<li>Each node <span class=\"tex\">p</span> keeps a <strong>finger table</strong> of shortcuts: entry <span class=\"tex\">i</span> is <span class=\"tex\">\\text{succ}(p + 2^{i-1})</span> for <span class=\"tex\">i = 1 \\ldots m</span>.</li>\n<li>To look up <span class=\"tex\">k</span>, a node forwards the request to the <strong>farthest finger that does not pass <span class=\"tex\">k</span></strong>. When <span class=\"tex\">k</span> falls between the node and its immediate successor, that successor holds it.</li>\n</ul>\n<p>On the book&#39;s ring (<span class=\"tex\">m = 5</span>; nodes 1, 4, 9, 11, 14, 18, 20, 21, 28):</p>\n<ul>\n<li><strong>lookup(3)@9</strong> (the slides&#39; example): 9 → 28 → 1 → <strong>4</strong></li>\n<li><strong>lookup(7)@18</strong> (the reflection question): 18 → 4 → <strong>9</strong>. Node 18&#39;s fingers are 20, 20, 28, 28, 4. Finger 4 is the farthest that doesn&#39;t pass 7. At node 4, the key 7 lies between 4 and its successor 9, so node 9 holds it.</li>\n<li><strong>A new node joins at 25:</strong> it takes over keys 22–25 from node 28, the old successor of those keys. Node 21 is unaffected, and node 28 keeps keys 26–28.</li>\n</ul>\n<div class=\"tool-slot\" data-tool=\"chord\"></div>\n\n\n\n<h3 id=\"t-unstructured-peer-to-peer\">Unstructured peer-to-peer</h3>\n<p>Each node keeps a list of <strong>random</strong> neighbors, so the overlay looks like a random graph. With no mapping from key to node, you must <strong>search</strong>:</p>\n<ul>\n<li><strong>Flooding:</strong> send the query to all neighbors, each forwards to theirs, and so on. A <strong>time-to-live (<abbr title=\"time to live\">TTL</abbr>)</strong> limits the hops. Fast to find popular items, but very expensive in messages.</li>\n<li><strong>Random walk:</strong> forward the query to <em>one</em> random neighbor at a time. Far fewer messages, but a longer search. Several walkers in parallel help.</li>\n</ul>\n<h3 id=\"t-hierarchical-super-peers\">Hierarchical: super peers</h3>\n<p>Some better-resourced nodes become <strong>super peers</strong> that keep an index of, or broker for, a group of <strong>weak peers</strong>. Weak peers talk through their super peer. This improves search, at the cost of making super peers special (they need to be elected and replaced when they leave). Early Skype worked like this.</p>\n<h3 id=\"t-bittorrent\">BitTorrent</h3>\n<p>A file is split into <strong>chunks</strong>. A <code>.torrent</code> file names a <strong>tracker</strong>, which knows the <strong>swarm</strong> (peers currently active for that file). A new peer gets a list of peers from the tracker and exchanges chunks with them directly. The incentive is <strong>tit-for-tat</strong>: a peer preferentially uploads to peers that upload to it, and <strong>chokes</strong> (stops sending to) free-riders. The tracker is a centralized component inside an otherwise peer-to-peer system, so BitTorrent is really a <strong>hybrid</strong>.</p>\n<h2 id=\"t-hybrid-architectures\">Hybrid architectures</h2>\n<p><strong>Cloud computing</strong> in layers: hardware → infrastructure (virtual machines, storage) → platform (runtime environments) → application.</p>\n<div class=\"tablewrap\"><table><thead><tr>\n<th>Service model</th>\n<th>You get</th>\n<th>Example</th>\n</tr>\n</thead><tbody><tr>\n<td><strong>IaaS</strong> (infrastructure)</td>\n<td><abbr title=\"virtual machines\">VMs</abbr> (virtual machines), storage, networks</td>\n<td>Amazon <abbr title=\"Amazon Elastic Compute Cloud\">EC2</abbr> (Amazon Elastic Compute Cloud), <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Amazon Simple Storage Service)</td>\n</tr>\n<tr>\n<td><strong>PaaS</strong> (platform)</td>\n<td>A managed runtime to deploy code</td>\n<td>Google App Engine</td>\n</tr>\n<tr>\n<td><strong>SaaS</strong> (software)</td>\n<td>A finished application</td>\n<td>Gmail, Google Docs</td>\n</tr>\n</tbody></table></div>\n<p><strong>Edge-server architecture.</strong> Servers at the &quot;edge&quot; of the network, near users (internet service providers, cell towers, content delivery networks), cache content and run computation close to clients. That cuts latency and bandwidth to the core cloud. It&#39;s also called fog or edge computing, part of the cloud–edge continuum from Chapter 1.</p>\n<p>The slides are skeptical of the usual reasons. <strong>Latency and bandwidth</strong> are real for things like augmented reality, but people underestimate what the cloud already delivers. <strong>Reliability</strong> arguments assume the cloud link is flaky, which is often false. <strong>Security</strong> arguments assume nearby means safer, which is generally false. Running the edge brings its own problems: <strong>resource allocation</strong>, <strong>service placement</strong> (especially for mobile users) and <strong>edge selection</strong> (the closest edge isn&#39;t always the best one).</p>\n<p><strong>Blockchain architectures.</strong> An append-only, replicated ledger of <strong>blocks</strong> of transactions. Each block contains the hash of the previous one, so tampering with history is detectable. The distributed part is deciding <strong>who may append the next block</strong>:</p>\n<ul>\n<li><strong>Centralized:</strong> one entity decides who appends. Simple, but it defeats the purpose of a blockchain.</li>\n<li><strong>Permissioned:</strong> a small, known set of validators runs a consensus protocol (Byzantine fault-tolerant consensus, Ch 8). None has to be trusted as long as <strong>more than two-thirds</strong> behave correctly (fewer than one-third faulty, the Byzantine bound <span class=\"tex\">n \\ge 3f + 1</span>), and in practice only a few tens of servers can take part.</li>\n<li><strong>Permissionless:</strong> anyone may join. Participants run a large-scale <strong>leader election</strong>, often a lottery such as proof of work, and only the winner appends a block. Making that fair, robust and secure is far from trivial.</li>\n</ul>\n<aside class=\"call call-lab\"><div class=\"call-label\">Your lab stack, in this chapter's words</div><ul>\n<li><strong>Lab 0:</strong> <code>client</code> → <code>proxy</code> (nginx) → <code>kvnode</code> × 3. That&#39;s a multitiered (vertical) layout with horizontally distributed nodes. The proxy acts as a broker/load balancer, giving the client <strong>location</strong> and <strong>replication transparency</strong>.</li>\n<li><strong>Lab 1:</strong> a key-value store over a line-based <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol on port 9090 (a direct, request–reply client–server connector), then the <strong>same five operations over <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer)</strong> on the <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol) server at port 8080. The handout checks <abbr title=\"Representational State Transfer\">REST</abbr> against this chapter&#39;s four properties: the <abbr title=\"Transmission Control Protocol\">TCP</abbr> protocol fails two of them. Its verbs (<code>KEYS</code>, <code>STATS</code>) grow with every feature, and the connection carries state across requests.</li>\n<li><strong>Lab 2:</strong> three peers holding replicas, with membership and a coordinator for two-phase commit. It has symmetric elements (every node can serve) plus a centralized role per transaction.</li>\n</ul>\n</aside>\n\n\n\n\n\n\n\n\n\n\n",
+ "vocab": [
+  {
+   "term": "404 (Not Found)",
+   "def": "The reply code a web server sends back when it has nothing stored under the name you asked for.",
+   "eg": "In Lab 1, if the proxy sends your GET to a kvnode that never saw your earlier PUT, that node answers 404."
+  },
+  {
+   "term": "Access transparency",
+   "def": "Hiding whether something is local or remote, so you use it exactly the same way either way.",
+   "eg": "With <abbr title=\"Network File System\">NFS</abbr> (Network File System), a program reads a file on a server using the same calls it uses for a file on its own disk."
+  },
+  {
+   "term": "API (application programming interface)",
+   "def": "The set of operations a piece of software lets other programs call, plus the rules for calling them.",
+   "eg": "Lab 1&#39;s commands PUT, GET, DEL, KEYS and STATS make up the key-value store&#39;s <abbr title=\"application programming interface\">API</abbr> (application programming interface) over its <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection."
+  },
+  {
+   "term": "Application server",
+   "def": "The middle machine in a three-tier setup. It runs the program&#39;s logic, takes requests from clients, and in turn acts as a client of the database server.",
+   "eg": "A waiter who takes your order and then gets what&#39;s needed from the kitchen, so you never deal with the kitchen directly."
+  },
+  {
+   "term": "Application-interface level (user-interface level)",
+   "def": "The top logical level of an application, the part the user actually sees and interacts with.",
+   "eg": "For a web search engine, the search page with its text box."
+  },
+  {
+   "term": "Architectural style",
+   "def": "The logical shape of a system, described by its components, the connectors between them, the data they exchange, and how they&#39;re put together. It ignores which machines things run on.",
+   "eg": "Layered, service-oriented and publish-subscribe are the book&#39;s main styles."
+  },
+  {
+   "term": "Architecture",
+   "def": "How a distributed system is broken into pieces and how those pieces are wired together. It has two levels, the architectural style (the logical shape) and the system architecture (where things actually run).",
+   "eg": ""
+  },
+  {
+   "term": "Bandwidth",
+   "def": "How much data a link can carry per second. It&#39;s different from latency, which is how long one piece of data takes to arrive.",
+   "eg": "A highway&#39;s number of lanes is like its bandwidth; the time one car takes to drive it is like its latency."
+  },
+  {
+   "term": "BFT (Byzantine fault tolerance)",
+   "def": "The ability of a group of machines to keep agreeing correctly even when some of them lie, crash or send conflicting messages. It works only while more than two-thirds of the group behave correctly.",
+   "eg": "With 4 validators, <abbr title=\"Byzantine fault tolerance\">BFT</abbr> (Byzantine fault tolerance) survives 1 liar, because you need at least three machines per liar, plus one."
+  },
+  {
+   "term": "BitTorrent",
+   "def": "A file-sharing system where everyone downloading a file also uploads pieces of it to the others. A central tracker only helps peers find each other, which makes it a hybrid architecture.",
+   "eg": ""
+  },
+  {
+   "term": "Block",
+   "def": "One page of a blockchain, holding a batch of transactions plus the hash of the block before it.",
+   "eg": ""
+  },
+  {
+   "term": "Blockchain",
+   "def": "A shared record book of transactions that many machines each keep a copy of, where new pages (blocks) can only be added at the end and each one contains the hash of the one before, so tampering with history gets noticed. The distributed problem is deciding who may add the next block.",
+   "eg": ""
+  },
+  {
+   "term": "Broker",
+   "def": "A middleman that passes messages between programs, so each program only needs to know how to talk to the broker instead of to every other program.",
+   "eg": "The nginx proxy in Lab 0 acts as one: the client talks only to it, and it forwards each request to a kvnode."
+  },
+  {
+   "term": "Cache",
+   "def": "A nearby copy of data kept so you don&#39;t have to fetch it from far away again. It&#39;s fast, but it can go out of date.",
+   "eg": "Two-tier split (e) keeps a cache of some data on the client machine; edge servers cache content near users."
+  },
+  {
+   "term": "Centralized architecture",
+   "def": "A system organized around one special server, or a small group of them, that every client goes to for the service.",
+   "eg": "Lab 1, with one key-value server and clients that connect to it."
+  },
+  {
+   "term": "Choking",
+   "def": "In BitTorrent, a peer deliberately stops sending pieces to another peer, usually one that downloads but never uploads back (a free-rider).",
+   "eg": ""
+  },
+  {
+   "term": "Chord",
+   "def": "A structured peer-to-peer design that puts nodes on a numbered ring. Each key is stored at the first node clockwise whose number is at least the key, wrapping past the top back to the smallest node, and finger tables let lookups jump around the ring quickly.",
+   "eg": "On the book&#39;s ring (nodes 1, 4, 9, 11, 14, 18, 20, 21, 28), looking up key 3 starting at node 9 goes 9 → 28 → 1 → 4."
+  },
+  {
+   "term": "Chunk",
+   "def": "One piece of a file after it&#39;s been split up. BitTorrent splits files into chunks so you can download different pieces from different peers at the same time.",
+   "eg": ""
+  },
+  {
+   "term": "Client",
+   "def": "A program that asks a server for a service and waits for the reply.",
+   "eg": "The client container in your lab, which sends its requests to the nginx proxy."
+  },
+  {
+   "term": "Cloud computing",
+   "def": "Renting computing power, storage or finished software from a provider&#39;s data centers over the internet, instead of owning the machines. It comes in layers, from raw rented machines and storage up to finished applications.",
+   "eg": "Renting virtual machines from Amazon <abbr title=\"Amazon Elastic Compute Cloud\">EC2</abbr> (Elastic Compute Cloud), or simply using Gmail."
+  },
+  {
+   "term": "Component",
+   "def": "A replaceable part of a system that others use only through its clearly defined interface.",
+   "eg": "Each kvnode in your lab is a component; you could swap in a different program that speaks the same protocol."
+  },
+  {
+   "term": "Connector",
+   "def": "Whatever links components so they can communicate, coordinate or cooperate.",
+   "eg": "A remote procedure call, message passing, or a data stream. In Lab 1, the <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) connection on port 9090 is the connector."
+  },
+  {
+   "term": "Consistent hashing",
+   "def": "Hashing both keys and nodes onto the same ring, so each key belongs to the first node at or after it. When a node joins or leaves, only the keys next to it move, roughly 1/N of them.",
+   "eg": "When node 25 joins the book&#39;s Chord ring, only keys 22 to 25 move, all from node 28."
+  },
+  {
+   "term": "Container",
+   "def": "A lightweight, sealed-off box that runs one program with everything it needs, while sharing the host computer&#39;s operating system with other containers.",
+   "eg": "In your Docker Compose setup, the client, the nginx proxy and each kvnode run in their own container."
+  },
+  {
+   "term": "Content-based publish-subscribe",
+   "def": "Subscribing with a condition on a message&#39;s contents and receiving every message that meets it. It&#39;s more flexible than topic-based, but deciding who gets each message is harder at scale.",
+   "eg": "A cook asking for &quot;every order over 50 dollars from table 7&quot; instead of &quot;all dessert orders.&quot;"
+  },
+  {
+   "term": "Coordination model",
+   "def": "A way to classify how processes work together by asking two questions. Must they know who they&#39;re talking to (referential coupling)? Must they be running at the same time (temporal coupling)?",
+   "eg": "The four combinations are direct, mailbox, event-based and shared data space coordination."
+  },
+  {
+   "term": "Coupling",
+   "def": "How much two parts depend on each other. Tightly coupled parts must know each other and run at the same time; loosely coupled parts don&#39;t, which makes them flexible but harder to reason about.",
+   "eg": ""
+  },
+  {
+   "term": "Data level",
+   "def": "The bottom logical level of an application, where data that must last (persistent data) is stored.",
+   "eg": "For a web search engine, the database of indexed web pages."
+  },
+  {
+   "term": "Deploy",
+   "def": "To install a version of a program on the machines where it will run and start it up.",
+   "eg": "With microservices you can deploy a new version of one service without touching the others."
+  },
+  {
+   "term": "DHT (distributed hash table)",
+   "def": "A key-value lookup table spread across many peers. Hashing a key tells you exactly which peer is responsible for it, and you can reach that peer in a few hops (about log N for N peers).",
+   "eg": "Chord is a <abbr title=\"distributed hash table\">DHT</abbr> (distributed hash table)."
+  },
+  {
+   "term": "Direct coordination",
+   "def": "Both sides know each other by name or address and must both be running at the same moment.",
+   "eg": "A phone call, or the Lab 1 client connecting straight to the server on port 9090."
+  },
+  {
+   "term": "EC2 (Amazon Elastic Compute Cloud)",
+   "def": "Amazon&#39;s service for renting virtual machines by the hour, a standard example of infrastructure as a service.",
+   "eg": ""
+  },
+  {
+   "term": "Edge selection",
+   "def": "Choosing which edge server a user should use. The closest one isn&#39;t always the best, since it may be overloaded or lack the right service.",
+   "eg": ""
+  },
+  {
+   "term": "Edge server",
+   "def": "A server placed near its users, for example at an internet provider, a cell tower or a content delivery network, that caches content and does computation close to them. It cuts latency and traffic to the far-away cloud; the idea is also called fog or edge computing.",
+   "eg": "A content delivery network keeps copies of a popular video on servers in many cities, so you stream it from one nearby."
+  },
+  {
+   "term": "Event-based coordination",
+   "def": "Senders announce events without naming who should get them, and whoever is subscribed and running at that moment receives them. Anyone offline misses the event.",
+   "eg": "A group chat&#39;s &quot;someone is typing&quot; notice. If you&#39;re offline, you never see it."
+  },
+  {
+   "term": "Fat client",
+   "def": "A client machine that does a lot of the work itself, such as the user interface, much of the program logic, and maybe a local copy of data.",
+   "eg": "Two-tier split (e), the fattest of the five."
+  },
+  {
+   "term": "Finger table",
+   "def": "A Chord node&#39;s list of shortcuts. Entry i points to the first node at or past 1, 2, 4, 8, ... positions ahead (doubling each time), so a lookup can jump far instead of stepping node by node.",
+   "eg": "On the book&#39;s ring, node 18&#39;s fingers are 20, 20, 28, 28, 4."
+  },
+  {
+   "term": "Flooding",
+   "def": "Searching by sending a query to all your neighbors, who forward it to all of theirs, and so on until a hop limit (the <abbr title=\"time to live\">TTL</abbr>, time-to-live) runs out. It finds popular items fast but sends a huge number of messages and can miss rare items.",
+   "eg": ""
+  },
+  {
+   "term": "FTP (File Transfer Protocol)",
+   "def": "An old, standard way to copy whole files between computers, and the chapter&#39;s example of the upload/download model.",
+   "eg": ""
+  },
+  {
+   "term": "Hash (hashing)",
+   "def": "Running data through a function that turns it into a fixed-size number that looks random. The same input always gives the same number, and even a tiny change gives a completely different one.",
+   "eg": "Chord hashes each data item to get its key; each blockchain block stores the hash of the block before it."
+  },
+  {
+   "term": "Hop",
+   "def": "One step of a message traveling from one node to the next.",
+   "eg": "Looking up key 7 from node 18 on the book&#39;s Chord ring goes 18 → 4 → 9, which is two hops."
+  },
+  {
+   "term": "Horizontal distribution",
+   "def": "Splitting one tier into several equivalent copies or pieces, each handling its own share of the data or the load.",
+   "eg": "Lab 0&#39;s three kvnode containers behind the nginx proxy, started with --scale kvnode=3."
+  },
+  {
+   "term": "HTML (HyperText Markup Language)",
+   "def": "The text format web pages are written in. A browser reads it and draws the page.",
+   "eg": ""
+  },
+  {
+   "term": "HTTP (Hypertext Transfer Protocol)",
+   "def": "The rules web browsers and web servers use to send requests and replies. <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) services usually run on top of it.",
+   "eg": "Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) server listens for <abbr title=\"Hypertext Transfer Protocol\">HTTP</abbr> (Hypertext Transfer Protocol) requests on port 8080."
+  },
+  {
+   "term": "Hybrid architecture",
+   "def": "A system that mixes centralized parts with decentralized, peer-to-peer parts.",
+   "eg": "BitTorrent, where a central tracker helps peers find each other but the file pieces travel directly between peers."
+  },
+  {
+   "term": "Hypercube",
+   "def": "A way to link nodes where each node has a binary number and is connected to every node whose number differs from its own in exactly one bit.",
+   "eg": "The book&#39;s 16 nodes have 4-bit numbers; node 0110 links to 1110, 0010, 0100 and 0111."
+  },
+  {
+   "term": "IaaS (infrastructure as a service)",
+   "def": "Renting raw computing building blocks, such as virtual machines, storage and networks, and setting up everything else yourself.",
+   "eg": "Amazon <abbr title=\"Amazon Elastic Compute Cloud\">EC2</abbr> (Elastic Compute Cloud) and <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Simple Storage Service)."
+  },
+  {
+   "term": "ID (identifier)",
+   "def": "A number or name that uniquely labels one node or data item.",
+   "eg": "In Chord, each node&#39;s <abbr title=\"identifier\">ID</abbr> (identifier) is its position on the ring, like node 18."
+  },
+  {
+   "term": "Idempotent",
+   "def": "An operation is idempotent if doing it twice has the same effect as doing it once. That makes it safe to simply resend after a timeout, when you can&#39;t tell whether the first try went through.",
+   "eg": "&quot;Set balance to 100&quot; is idempotent; &quot;add 10 to balance&quot; is not. In Lab 1, PUT /kv/<key> is idempotent."
+  },
+  {
+   "term": "Interceptor",
+   "def": "Code slipped into the normal path of a call or message that quietly does extra work without the application knowing.",
+   "eg": "A request-level interceptor turns one call into a call to every replica; a message-level one splits a big message into pieces and reassembles them on the other side."
+  },
+  {
+   "term": "Interface",
+   "def": "The list of operations a part offers and how to call them, without revealing how it works inside, much like a Java interface.",
+   "eg": "A restaurant menu. You order from the list without seeing how the kitchen works."
+  },
+  {
+   "term": "Key",
+   "def": "The name you look up data by; the value is the data stored under it. In structured peer-to-peer systems, a data item&#39;s key comes from hashing it.",
+   "eg": "In Lab 1&#39;s PUT /kv/apple (kv is short for key-value), the key is apple."
+  },
+  {
+   "term": "Latency",
+   "def": "The delay between sending something and it arriving, or between asking and getting the answer.",
+   "eg": "Edge servers cut latency by being physically closer to users than a far-away data center."
+  },
+  {
+   "term": "Layered architecture",
+   "def": "Parts stacked in levels, where each level calls the one below it and gets answers passed back up.",
+   "eg": "A network protocol stack, where your program sits on <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol), which sits on the layers below it."
+  },
+  {
+   "term": "Leader election",
+   "def": "Picking one machine from a group to be in charge for now. In a permissionless blockchain, the winner gets to add the next block.",
+   "eg": ""
+  },
+  {
+   "term": "Load balancer",
+   "def": "A middleman that spreads incoming requests across several identical servers so no single one gets overloaded.",
+   "eg": "The nginx proxy in Lab 0 spreads requests across the three kvnode containers."
+  },
+  {
+   "term": "Location transparency",
+   "def": "Hiding where a resource actually lives, so the client doesn&#39;t need to know which machine serves it.",
+   "eg": "In Lab 0 the client only knows the proxy&#39;s address, never which kvnode answered."
+  },
+  {
+   "term": "Mailbox coordination",
+   "def": "You name the recipient, but they don&#39;t need to be running when you send; the message waits until they pick it up.",
+   "eg": "Email. You need the address, but the recipient can be offline."
+  },
+  {
+   "term": "Matching",
+   "def": "In publish-subscribe, deciding for each published event which subscribers should get it. It&#39;s the hard part at large scale, especially when the work is spread over many brokers.",
+   "eg": ""
+  },
+  {
+   "term": "Message passing",
+   "def": "Processes cooperating by sending each other messages over the network instead of sharing memory.",
+   "eg": "Waiters passing written order tickets to the kitchen instead of everyone reading one shared notepad."
+  },
+  {
+   "term": "Microservices",
+   "def": "Building an application from many small services that each do one job, run separately (often one per container) and talk over the network. Each can be scaled and deployed on its own, at the cost of many more network calls and partial failures.",
+   "eg": ""
+  },
+  {
+   "term": "Middleware",
+   "def": "Software that sits between applications and the network and hides the plumbing of talking to other machines, much as an operating system hides hardware details on one machine.",
+   "eg": "Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (remote method invocation) is middleware, turning a method call into network messages for you."
+  },
+  {
+   "term": "Mixed layered",
+   "def": "A layered design where a layer may skip over the layers right below it and call a lower one directly.",
+   "eg": "An application calling the <abbr title=\"operating system\">OS</abbr> (operating system) directly instead of going through a library."
+  },
+  {
+   "term": "Modifiable (adaptive) middleware",
+   "def": "Middleware that can change or swap its own parts while running, to cope with changing conditions such as moving users, varying network quality or failures.",
+   "eg": ""
+  },
+  {
+   "term": "NFS (Network File System)",
+   "def": "A system that lets a computer use files stored on a server as if they were on its own disk. It uses the remote access model, sending each read or write to the server.",
+   "eg": ""
+  },
+  {
+   "term": "Node",
+   "def": "One computer, or one running program, that takes part in a distributed system. It has its own memory and can only reach the others by sending messages.",
+   "eg": "Each of the three kvnode containers in your lab is a node."
+  },
+  {
+   "term": "Object-based architecture",
+   "def": "A system built from objects (data plus methods) that can live in different programs or on different machines and call each other&#39;s methods remotely.",
+   "eg": "Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (remote method invocation)."
+  },
+  {
+   "term": "OS (operating system)",
+   "def": "The core software that runs a computer and lets programs use its processor, memory, files and network.",
+   "eg": ""
+  },
+  {
+   "term": "Overlay network",
+   "def": "A network built on top of the real one out of who knows whom. Each node keeps a list of other nodes it can contact, and messages travel along those links.",
+   "eg": "Chord&#39;s ring is an overlay. Node 18&#39;s neighbors are the nodes in its finger table, not the machines physically near it."
+  },
+  {
+   "term": "P2P (peer-to-peer)",
+   "def": "A decentralized design where every node is an equal (a peer) that both asks for and provides service, instead of everyone relying on one central server.",
+   "eg": "Lab 2&#39;s three peers, where any node can serve requests."
+  },
+  {
+   "term": "PaaS (platform as a service)",
+   "def": "Renting a ready-made place to run your code. You upload the program; the provider handles the machines, the operating system and the software it runs on.",
+   "eg": "Google App Engine."
+  },
+  {
+   "term": "Partial failure",
+   "def": "When some parts of a distributed system break while the rest keep running, so a request may half-succeed and the caller can&#39;t always tell what happened.",
+   "eg": ""
+  },
+  {
+   "term": "Permissioned blockchain",
+   "def": "A blockchain where only a small, known group of approved machines (validators) may add blocks. They decide using an agreement (consensus) protocol that still works while fewer than one-third of them misbehave, and in practice only a few tens of machines can take part.",
+   "eg": ""
+  },
+  {
+   "term": "Permissionless blockchain",
+   "def": "A blockchain anyone may join. Participants run a big lottery (often proof of work) to elect who adds the next block, and making that fair, robust and secure is hard.",
+   "eg": ""
+  },
+  {
+   "term": "Port",
+   "def": "A number that tells a machine which running program should receive incoming network traffic.",
+   "eg": "In Lab 1, the <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) server listens on port 9090 and the <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) server on port 8080."
+  },
+  {
+   "term": "POST",
+   "def": "In <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer), the operation that creates a new resource, per the lecture slides. You send it to a collection and the server picks the new item&#39;s name, so repeating it makes duplicates (not idempotent). The textbook&#39;s table swaps POST and PUT; go with the slides.",
+   "eg": "Like handing the kitchen a new order ticket. Hand it over twice and you get two meals."
+  },
+  {
+   "term": "Processing level",
+   "def": "The middle logical level of an application, holding its actual logic, which decides what to do with the user&#39;s request.",
+   "eg": "For a web search engine, the query generator, the ranking algorithm and the code that builds the results page."
+  },
+  {
+   "term": "Proof of work",
+   "def": "A lottery for permissionless blockchains in which machines race to solve a deliberately expensive guessing puzzle; the first to solve it wins the right to add the next block.",
+   "eg": ""
+  },
+  {
+   "term": "Protocol",
+   "def": "The agreed rules for a conversation between programs, covering what messages look like, in what order they&#39;re sent, and what each one means.",
+   "eg": "Lab 1&#39;s line-based protocol over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) on port 9090, with commands PUT, GET, DEL, KEYS and STATS."
+  },
+  {
+   "term": "Proxy (client-side stub)",
+   "def": "In object-based systems, a stand-in on the client that looks like the real remote object. Calling one of its methods turns the call into a message sent to the server.",
+   "eg": "In Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (remote method invocation), the client calls methods on a proxy object. Unlike the nginx proxy in your lab, this proxy is code inside the client program."
+  },
+  {
+   "term": "Publish-subscribe (pub-sub)",
+   "def": "A style where senders publish messages without naming receivers, and the system delivers each message to everyone who has subscribed to that kind of message.",
+   "eg": "A group chat channel. You post once, and everyone in the channel gets it."
+  },
+  {
+   "term": "Pure layered",
+   "def": "A layered design where each layer may only call the layer directly beneath it.",
+   "eg": "Network protocol stacks."
+  },
+  {
+   "term": "PUT",
+   "def": "In <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer), the operation that modifies a resource by sending its new contents, per the lecture slides. It goes to a name you choose and means &quot;make this hold that,&quot; so it can create or replace, and repeating it changes nothing more (idempotent). The textbook&#39;s table swaps POST and PUT; go with the slides.",
+   "eg": "In Lab 1, PUT /kv/apple sets the value of key apple; sending it five times has the same effect as sending it once."
+  },
+  {
+   "term": "Random walk",
+   "def": "Searching an unstructured peer-to-peer network by passing the query to one randomly chosen neighbor at a time. It uses far fewer messages than flooding but takes longer, and running several walks at once helps.",
+   "eg": ""
+  },
+  {
+   "term": "Referential coupling",
+   "def": "Needing to know exactly who you&#39;re talking to, by an explicit name or address.",
+   "eg": "Email is referentially coupled, because you must type the recipient&#39;s address."
+  },
+  {
+   "term": "Remote access model",
+   "def": "The file stays on the server, and the client sends each operation, such as a read or a write, over to it.",
+   "eg": "<abbr title=\"Network File System\">NFS</abbr> (Network File System) works this way."
+  },
+  {
+   "term": "Replica",
+   "def": "One of several identical copies of the same data or service, kept on different machines so the system survives if one fails.",
+   "eg": "Lab 2&#39;s three peers each hold a replica of the data."
+  },
+  {
+   "term": "Replication transparency",
+   "def": "Hiding the fact that there are several copies, so the client acts as if there&#39;s just one.",
+   "eg": "In Lab 0 the client sees one store, not the three kvnode replicas behind the proxy."
+  },
+  {
+   "term": "Request–reply",
+   "def": "A client sends a request and waits for the server&#39;s answer. If the network is unreliable and no reply comes, the client can&#39;t tell whether the request was carried out.",
+   "eg": ""
+  },
+  {
+   "term": "Resource allocation",
+   "def": "Deciding how much of an edge server&#39;s limited computing power and storage each service or user gets.",
+   "eg": ""
+  },
+  {
+   "term": "REST (representational state transfer)",
+   "def": "A resource-based style where everything is a named resource, every service offers the same few operations, each message carries everything needed to understand it, and the server forgets the caller after each request (stateless). Resources are named with <abbr title=\"uniform resource identifiers\">URIs</abbr> (uniform resource identifiers).",
+   "eg": "Lab 1&#39;s server on port 8080, where PUT /kv/apple stores a value under the key apple."
+  },
+  {
+   "term": "RMI (remote method invocation)",
+   "def": "Java&#39;s built-in way to call a method on an object living in another program, possibly on another machine, as if it were local. It uses a proxy on the client and a skeleton on the server.",
+   "eg": ""
+  },
+  {
+   "term": "RPC (remote procedure call)",
+   "def": "Calling a function that actually runs on another machine, written like an ordinary local call. The library ships the arguments over and brings the result back.",
+   "eg": "The slides&#39; <abbr title=\"Simple Object Access Protocol\">SOAP</abbr>-style (Simple Object Access Protocol) call bucket.create(&quot;mybucket&quot;) to Amazon <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Simple Storage Service)."
+  },
+  {
+   "term": "S3 (Amazon Simple Storage Service)",
+   "def": "Amazon&#39;s online storage service. You keep files (objects) in named folders (buckets), each reachable by a web address.",
+   "eg": "PUT <a href=\"https://mybucket.s3.amazonaws.com/\">https://mybucket.s3.amazonaws.com/</a> creates a bucket named mybucket."
+  },
+  {
+   "term": "SaaS (software as a service)",
+   "def": "Using a finished application over the internet while the provider runs everything behind it.",
+   "eg": "Gmail or Google Docs."
+  },
+  {
+   "term": "Server",
+   "def": "A program, or the machine running it, that provides a service and answers requests from clients.",
+   "eg": "Each kvnode in your lab is a server for key-value requests."
+  },
+  {
+   "term": "Service placement",
+   "def": "Deciding which edge server should run a given service, which is especially hard when users move around.",
+   "eg": ""
+  },
+  {
+   "term": "Service-oriented architecture",
+   "def": "A system made of services, each a self-contained unit that keeps its own data and offers operations to others through an interface. Object-based systems, microservices and <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) are all kinds of it.",
+   "eg": ""
+  },
+  {
+   "term": "Shard",
+   "def": "One slice of a dataset that has been split across machines, with each machine holding a different part. Unlike replicas, shards are not copies of each other.",
+   "eg": "Keys starting with a to m on one node and n to z on another."
+  },
+  {
+   "term": "Shared data space",
+   "def": "Processes leave data in a common place that anyone can read later, so nobody needs to know who else exists or be running at the same time.",
+   "eg": "A kitchen whiteboard. Anyone writes a note, and whoever comes by later reads it without knowing who wrote it."
+  },
+  {
+   "term": "Skeleton (server-side stub)",
+   "def": "Code on the server that receives a call message, unpacks it, calls the real object&#39;s method, and sends the result back.",
+   "eg": ""
+  },
+  {
+   "term": "SOAP (Simple Object Access Protocol)",
+   "def": "An older style of web service where each service defines its own named operations, called like remote functions. It&#39;s type-checked and self-explanatory, but needs a new operation for every feature.",
+   "eg": "bucket.create(&quot;mybucket&quot;) in the slides&#39; comparison with a RESTful (representational state transfer) PUT to Amazon <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Simple Storage Service)."
+  },
+  {
+   "term": "Stateless",
+   "def": "The server keeps no memory of earlier requests from a client, so each request must carry everything needed to handle it.",
+   "eg": "Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) interface is stateless, so the proxy can send each request to any kvnode. Its <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) protocol is not, because the connection carries state across requests."
+  },
+  {
+   "term": "Structured peer-to-peer",
+   "def": "Peers arranged in a fixed, rule-based shape (a ring, a hypercube, a tree), where hashing a key tells you exactly which node holds it. Lookups take about log N hops.",
+   "eg": "Chord."
+  },
+  {
+   "term": "succ(k) (successor of k)",
+   "def": "In Chord, the first node whose number is at least k, going clockwise and wrapping past the top of the ring to the smallest node. Key k is stored there.",
+   "eg": "On the book&#39;s ring (nodes 1, 4, 9, 11, 14, 18, 20, 21, 28), succ(7) is 9 and succ(30) wraps around to 1."
+  },
+  {
+   "term": "Super peer",
+   "def": "A better-equipped peer that keeps an index for, or relays traffic for, a group of weaker peers, which talk only through it. This speeds up search, but super peers must be chosen and replaced when they leave.",
+   "eg": "Early Skype worked this way."
+  },
+  {
+   "term": "Swarm",
+   "def": "In BitTorrent, all the peers currently sharing or downloading one particular file.",
+   "eg": ""
+  },
+  {
+   "term": "Symmetric architecture",
+   "def": "An architecture where every node plays the same role, acting as both client and server (sometimes called a servent). It&#39;s another name for a decentralized, peer-to-peer design.",
+   "eg": ""
+  },
+  {
+   "term": "System architecture",
+   "def": "Where the pieces of a system actually run, for example on one central server or spread evenly across equal peers.",
+   "eg": ""
+  },
+  {
+   "term": "TCP (Transmission Control Protocol)",
+   "def": "The internet&#39;s standard way to send a reliable, in-order stream of bytes between two programs over a connection.",
+   "eg": "Lab 1&#39;s line-based protocol runs over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol) on port 9090."
+  },
+  {
+   "term": "Temporal coupling",
+   "def": "Both sides must be running at the same time for communication to work.",
+   "eg": "A phone call is temporally coupled; email is not."
+  },
+  {
+   "term": "Thin client",
+   "def": "A client machine that does very little itself, mostly just showing the screen, while the server does the real work.",
+   "eg": "Two-tier split (a), the thinnest of the five."
+  },
+  {
+   "term": "Three-tiered architecture",
+   "def": "Splitting an application across three kinds of machines, namely the user&#39;s client, an application server running the logic, and a database server holding the data.",
+   "eg": "The classic web setup of browser, then web/application server, then database."
+  },
+  {
+   "term": "Tit-for-tat",
+   "def": "BitTorrent&#39;s fairness rule. A peer uploads mostly to the peers that upload to it, and chokes those that don&#39;t.",
+   "eg": ""
+  },
+  {
+   "term": "Topic-based publish-subscribe",
+   "def": "Subscribing to a named topic and receiving everything published under it.",
+   "eg": "Joining a group chat channel and getting every message posted there."
+  },
+  {
+   "term": "Topology",
+   "def": "The shape of how nodes are linked to each other, such as a ring, a tree or a random web.",
+   "eg": ""
+  },
+  {
+   "term": "Tracker",
+   "def": "The central server in BitTorrent. It keeps the list of peers in each swarm so newcomers can find them, and the .torrent file tells you which tracker to ask.",
+   "eg": ""
+  },
+  {
+   "term": "TTL (time-to-live)",
+   "def": "A counter on a message that goes down by one at each hop. When it hits zero the message is dropped, which keeps a flood from spreading forever.",
+   "eg": ""
+  },
+  {
+   "term": "Tuple space (Linda)",
+   "def": "A shared pool where programs drop small records (tuples) and other programs later pull out the ones matching a pattern, without knowing who wrote them. Linda is the classic system built this way.",
+   "eg": ""
+  },
+  {
+   "term": "Two-phase commit",
+   "def": "A protocol where a coordinator first asks every participant whether it can commit a change, and tells them all to go ahead only if every one says yes; otherwise everyone cancels.",
+   "eg": "Lab 2 uses a coordinator running two-phase commit across its three peers."
+  },
+  {
+   "term": "Two-tiered architecture",
+   "def": "An application split between just two kinds of machines, a client and a server. The five classic splits, (a) to (e), range from a thin client to a fat client.",
+   "eg": ""
+  },
+  {
+   "term": "UDP (User Datagram Protocol)",
+   "def": "A bare-bones way to send single, independent messages (datagrams) over the internet with no connection. Messages can be lost, duplicated or arrive out of order, so you handle reliability yourself.",
+   "eg": ""
+  },
+  {
+   "term": "UI (user interface)",
+   "def": "The part of a program a person sees and interacts with, like screens, buttons and forms.",
+   "eg": ""
+  },
+  {
+   "term": "Unstructured peer-to-peer",
+   "def": "Each peer keeps a list of random neighbors, so no rule says which node holds which key. You have to search, by flooding or random walks, and you might not find rare items.",
+   "eg": ""
+  },
+  {
+   "term": "Upcall",
+   "def": "A lower layer calling up into a higher one, usually through a function the higher layer registered earlier (a callback or handler).",
+   "eg": "The operating system delivering a signal to your program, or a network library calling your onReceive method."
+  },
+  {
+   "term": "Upload/download model",
+   "def": "The client copies the whole file from the server, works on it locally, then sends it back.",
+   "eg": "How files were edited with early <abbr title=\"File Transfer Protocol\">FTP</abbr> (File Transfer Protocol)."
+  },
+  {
+   "term": "URI (uniform resource identifier)",
+   "def": "A standard text name that identifies a resource. <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) names everything with one scheme of <abbr title=\"uniform resource identifiers\">URIs</abbr> (uniform resource identifiers).",
+   "eg": "/kv/apple in Lab 1&#39;s <abbr title=\"Representational State Transfer\">REST</abbr> (representational state transfer) protocol."
+  },
+  {
+   "term": "URL (uniform resource locator)",
+   "def": "A <abbr title=\"uniform resource identifier\">URI</abbr> (uniform resource identifier) that also says where and how to reach the thing, like a full web address.",
+   "eg": "<a href=\"https://mybucket.s3.amazonaws.com/\">https://mybucket.s3.amazonaws.com/</a>"
+  },
+  {
+   "term": "Vertical distribution",
+   "def": "Placing different logical layers (user interface, processing, data) on different machines.",
+   "eg": "Lab 0&#39;s split into client, proxy and kvnode, each doing a different job."
+  },
+  {
+   "term": "VFS (virtual file system)",
+   "def": "A layer in the operating system that offers one set of file calls (open, read, write) and routes each call to the right real file system, whether a local disk or a remote server.",
+   "eg": "<abbr title=\"Network File System\">NFS</abbr> (Network File System) plugs in underneath the <abbr title=\"virtual file system\">VFS</abbr> (virtual file system), which is why programs can&#39;t tell remote files from local ones."
+  },
+  {
+   "term": "VM (virtual machine)",
+   "def": "A pretend computer simulated in software on a real one, with its own operating system. One physical machine can run many.",
+   "eg": ""
+  },
+  {
+   "term": "Wrapper (adapter)",
+   "def": "A small piece of code that gives an older component you can&#39;t change (legacy software) the interface a client expects, translating between the two.",
+   "eg": "Like a travel plug adapter. Linking 10 applications directly can need 90 wrappers; with a broker in the middle, only 20."
+  }
+ ],
+ "cards": [
+  {
+   "id": "ds-ch2:5Zj5RYws",
+   "q": "<p>Four ingredients of an architectural <strong>style</strong>?</p>\n",
+   "a": "<p>Components (with interfaces), connectors (how they&#39;re connected), data exchanged, and how they&#39;re configured into a system.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch2:W5LvVgQD",
+   "q": "<p>What is a <strong>connector</strong>?</p>\n",
+   "a": "<p>A mechanism that mediates communication, coordination or cooperation among components, e.g., <abbr title=\"remote procedure call\">RPC</abbr> (remote procedure call), message passing, streaming.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch2:xj6cFMIu",
+   "q": "<p>What is an <strong>upcall</strong> in a layered architecture?</p>\n",
+   "a": "<p>A lower layer calling <em>up</em> into a higher layer, typically through a registered handler or callback (signals, <code>onReceive</code> handlers).</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch2:P2_v65B5",
+   "q": "<p>The three logical application levels?</p>\n",
+   "a": "<p>User-interface (application-interface), processing, data.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch2:apK1hDwS",
+   "q": "<p>Proxy vs skeleton in object-based systems?</p>\n",
+   "a": "<p>Proxy = client-side stub: looks like the object and turns calls into messages. Skeleton = server-side stub: unpacks messages and invokes the real object.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:PajI7D-s",
+   "q": "<p>Four characteristics of <strong><abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer)</strong>?</p>\n",
+   "a": "<p>(1) Resources identified by a single naming scheme; (2) all services offer the same interface; (3) messages are fully self-described; (4) stateless execution: the service forgets the caller after each operation.</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch2:cBF5ZhvS",
+   "q": "<p><abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer)&#39;s four operations and their meaning (lecture slides)?</p>\n",
+   "a": "<p>POST = create a resource; GET = retrieve its state; DELETE = delete it; PUT = modify it by transferring new state. (The textbook&#39;s table swaps POST and PUT.)</p>\n",
+   "tag": "list"
+  },
+  {
+   "id": "ds-ch2:gqtWAzFh",
+   "q": "<p>Why is PUT idempotent but POST not?</p>\n",
+   "a": "<p>PUT targets a <abbr title=\"uniform resource identifier\">URI</abbr> (uniform resource identifier) the client names and sets its state, so repeating it changes nothing. POST asks the server to create a new resource, so each repeat creates another.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch2:jXxF0Uml",
+   "q": "<p>In Chord, where is key <span class=\"tex\">k</span> stored?</p>\n",
+   "a": "<p>At <span class=\"tex\">\\text{succ}(k)</span>, the first node whose <abbr title=\"identifier\">ID</abbr> (identifier) is ≥ <span class=\"tex\">k</span>, wrapping around the ring.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch2:lWD0rEOF",
+   "q": "<p>Chord finger table entry <span class=\"tex\">i</span> of node <span class=\"tex\">p</span>?</p>\n",
+   "a": "<p><span class=\"tex\">\\text{succ}(p + 2^{i-1})</span>, for <span class=\"tex\">i = 1, \\ldots, m</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch2:3b2Lafy5",
+   "q": "<p>Coordination model that is referentially coupled but temporally decoupled?</p>\n",
+   "a": "<p>Mailbox coordination (like email).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch2:4tIlCZpr",
+   "q": "<p>Coordination model that is decoupled both referentially and temporally?</p>\n",
+   "a": "<p>Shared data space (e.g., Linda tuple spaces).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch2:kf5jMRr_",
+   "q": "<p>Event-based coordination is coupled/decoupled how?</p>\n",
+   "a": "<p>Referentially <strong>decoupled</strong> (publish without naming receivers), temporally <strong>coupled</strong> (subscribers must be up when the event is published).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch2:aDOjxmA-",
+   "q": "<p>Topic-based vs content-based publish-subscribe?</p>\n",
+   "a": "<p>Topic-based: subscribe to named topics. Content-based: subscribe with predicates over attributes. More expressive, harder to match efficiently.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:MshZ4Z9A",
+   "q": "<p>How many wrappers to integrate <span class=\"tex\">N</span> applications point-to-point vs with a broker?</p>\n",
+   "a": "<p>Point-to-point: <span class=\"tex\">N(N-1)</span>, or <span class=\"tex\">O(N^2)</span>. With a broker: <span class=\"tex\">2N</span>, or <span class=\"tex\">O(N)</span>.</p>\n",
+   "tag": "formula"
+  },
+  {
+   "id": "ds-ch2:XFYEwj-I",
+   "q": "<p>Request-level vs message-level interceptor?</p>\n",
+   "a": "<p>Request-level: intercepts an invocation, e.g., to send it to all replicas. Message-level: intercepts the message itself, e.g., to fragment and reassemble large messages.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:dYJlQ3nJ",
+   "q": "<p>When is it safe for a client to simply re-send a request after a timeout?</p>\n",
+   "a": "<p>When the operation is <strong>idempotent</strong> (executing it twice has the same effect as once).</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch2:cNt0rP2L",
+   "q": "<p>Thin client vs fat client?</p>\n",
+   "a": "<p>Thin: client runs little more than the (terminal part of the) <abbr title=\"user interface\">UI</abbr> (user interface). Fat: client runs <abbr title=\"user interface\">UI</abbr>, much of the application, maybe a data cache. The five two-tier splits (a)–(e) go from thin to fat.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:VVBss8Ij",
+   "q": "<p>Three-tiered architecture?</p>\n",
+   "a": "<p>Client (<abbr title=\"user interface\">UI</abbr> (user interface)) → application server (processing, which is itself a client of…) → database server (data). The classic web setup.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch2:v9J4k4Lo",
+   "q": "<p>Vertical vs horizontal distribution?</p>\n",
+   "a": "<p>Vertical: different logical layers on different machines (multitier). Horizontal: a client or server split into equivalent parts (replicas, shards, peers).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:ZGSjSYD2",
+   "q": "<p>Remote access model vs upload/download model (file systems)?</p>\n",
+   "a": "<p>Remote access: the file stays at the server; each operation is sent there (<abbr title=\"Network File System\">NFS</abbr> (Network File System)). Upload/download: copy the whole file to the client, work locally, send it back.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:0hW1Ipak",
+   "q": "<p>Structured vs unstructured peer-to-peer?</p>\n",
+   "a": "<p>Structured: deterministic topology (ring, hypercube), keys map to responsible nodes (<abbr title=\"distributed hash table\">DHT</abbr> (distributed hash table)), <span class=\"tex\">O(\\log N)</span> lookup. Unstructured: random neighbor lists; must search by flooding or random walks.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:72VV0h4C",
+   "q": "<p>Flooding vs random walk search?</p>\n",
+   "a": "<p>Flooding: send to all neighbors, limited by <abbr title=\"time to live\">TTL</abbr> (time to live). Fast, but huge message cost. Random walk: forward to one random neighbor at a time. Few messages, slower.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:RXVQ6FgD",
+   "q": "<p>What is a super peer?</p>\n",
+   "a": "<p>A well-resourced node that maintains an index or acts as broker for a group of weak peers, making the overlay hierarchical.</p>\n",
+   "tag": "definition"
+  },
+  {
+   "id": "ds-ch2:rRysLQ2L",
+   "q": "<p>How does BitTorrent work, in one breath?</p>\n",
+   "a": "<p>The file is split into chunks; the .torrent names a tracker that knows the swarm; peers swap chunks directly; tit-for-tat rewards uploaders and chokes free-riders.</p>\n",
+   "tag": "concept"
+  },
+  {
+   "id": "ds-ch2:XSJRPdaX",
+   "q": "<p>IaaS vs PaaS vs SaaS?</p>\n",
+   "a": "<p>IaaS: <abbr title=\"virtual machines\">VMs</abbr> (virtual machines) and storage (<abbr title=\"Amazon Elastic Compute Cloud\">EC2</abbr> (Amazon Elastic Compute Cloud), <abbr title=\"Amazon Simple Storage Service\">S3</abbr> (Amazon Simple Storage Service)). PaaS: a managed platform to deploy code (App Engine). SaaS: a finished application (Gmail).</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:WX7ww0BN",
+   "q": "<p>Permissioned vs permissionless blockchain?</p>\n",
+   "a": "<p>Permissioned: a small, known set of validators agree via a consensus protocol. Permissionless: anyone can join; the leader is picked by a lottery like proof of work.</p>\n",
+   "tag": "compare"
+  },
+  {
+   "id": "ds-ch2:fWqzvPZk",
+   "q": "<p>Why do edge servers exist?</p>\n",
+   "a": "<p>To bring caching and computation physically closer to users, cutting latency and core-network bandwidth.</p>\n",
+   "tag": "concept"
+  }
+ ],
+ "practice": [
+  {
+   "id": "ds-ch2:1e2mqO0T",
+   "type": "mc",
+   "q": "<p>A sensor writes readings into a shared tuple space. An analytics job, started hours later, reads whatever readings are there without knowing which sensors produced them. Which coordination model is this?</p>\n",
+   "level": 1,
+   "solution": "<p>Neither side names the other (<strong>referentially decoupled</strong>) and they don&#39;t need to run at the same time (<strong>temporally decoupled</strong>). That&#39;s a shared data space.</p>\n",
+   "choices": [
+    "Direct",
+    "Mailbox",
+    "Event-based",
+    "Shared data space"
+   ],
+   "answer": 3,
+   "qText": "A sensor writes readings into a shared tuple space. An analytics job, started hours later, reads whatever readings are there without knowing which sensors produced them. Which coordination model is this?"
+  },
+  {
+   "id": "ds-ch2:y0xWCKh9",
+   "type": "mc",
+   "q": "<p>A chat server pushes &quot;user X is typing&quot; notifications to whichever clients are currently subscribed to a room. Clients that are offline never see them. Which model?</p>\n",
+   "level": 1,
+   "solution": "<p>The publisher doesn&#39;t name receivers (referentially decoupled), but only subscribers online <em>now</em> get the event (temporally coupled): <strong>event-based</strong>.</p>\n",
+   "choices": [
+    "Direct",
+    "Mailbox",
+    "Event-based",
+    "Shared data space"
+   ],
+   "answer": 2,
+   "qText": "A chat server pushes \"user X is typing\" notifications to whichever clients are currently subscribed to a room. Clients that are offline never see them. Which model?"
+  },
+  {
+   "id": "ds-ch2:E_wJMNXl",
+   "type": "num",
+   "q": "<p>A company wants 10 legacy applications to exchange data. How many wrappers does point-to-point integration need, in the worst case?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">N(N-1) = 10 \\times 9 = 90</span>. With a message broker it drops to <span class=\"tex\">2N = 20</span>.</p>\n",
+   "answer": "90",
+   "value": 90,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "90",
+   "qText": "A company wants 10 legacy applications to exchange data. How many wrappers does point-to-point integration need, in the worst case?"
+  },
+  {
+   "id": "ds-ch2:iUqIgWmy",
+   "type": "num",
+   "q": "<p>Same 10 applications, but now through a message broker. How many wrappers?</p>\n",
+   "level": 1,
+   "solution": "<p><span class=\"tex\">2N = 20</span>: each application needs an adapter to the broker and one from it.</p>\n",
+   "answer": "20",
+   "value": 20,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "20",
+   "qText": "Same 10 applications, but now through a message broker. How many wrappers?"
+  },
+  {
+   "id": "ds-ch2:TcPsbEYA",
+   "type": "mc",
+   "q": "<p>Which request is NOT safe to blindly retry after a timeout?</p>\n",
+   "level": 2,
+   "solution": "<p>A deposit of 10 applied twice adds 20, so it isn&#39;t <strong>idempotent</strong>. Reading, setting a value to 100, and deleting all have the same effect when repeated.</p>\n",
+   "choices": [
+    "GET /accounts/42",
+    "PUT /accounts/42/balance with body 100",
+    "DELETE /carts/7",
+    "POST /accounts/42/deposit with body 10"
+   ],
+   "answer": 3,
+   "qText": "Which request is NOT safe to blindly retry after a timeout?"
+  },
+  {
+   "id": "ds-ch2:ejlHaeY3",
+   "type": "mc",
+   "q": "<p>A web shop adds four more identical application servers behind a load balancer to handle Black Friday traffic. This is…</p>\n",
+   "level": 2,
+   "solution": "<p>Adding <strong>equivalent</strong> copies of the same tier is horizontal distribution. Vertical distribution places <em>different</em> logical layers on different machines.</p>\n",
+   "choices": [
+    "Vertical distribution",
+    "Horizontal distribution",
+    "Moving to a thin client",
+    "A three-tier to two-tier migration"
+   ],
+   "answer": 1,
+   "qText": "A web shop adds four more identical application servers behind a load balancer to handle Black Friday traffic. This is…"
+  },
+  {
+   "id": "ds-ch2:GCP1ezxY",
+   "type": "free",
+   "q": "<p>Give the two-tier split you&#39;d pick for a mobile banking app, and justify it in 2–3 sentences.</p>\n",
+   "level": 2,
+   "solution": "<p>Any split works if you explain the trade-off. Thin clients are simpler and safer; fat clients are faster and work offline, but get stale and are harder to secure.</p>\n",
+   "answer": "<p>Something like split (c): the full <abbr title=\"user interface\">UI</abbr> (user interface) plus light application logic (input validation, formatting) on the phone, with all account logic and data on the server. The server must be the authority on balances for security and consistency. Local validation gives quick feedback without a round trip. Caching data on the client (split e) is risky for sensitive, fast-changing data, and it would need careful invalidation.</p>\n",
+   "qText": "Give the two-tier split you'd pick for a mobile banking app, and justify it in 2–3 sentences."
+  },
+  {
+   "id": "ds-ch2:88mcErI4",
+   "type": "mc",
+   "q": "<p>In an unstructured peer-to-peer overlay, which statement is true?</p>\n",
+   "level": 2,
+   "solution": "<p>Unstructured overlays have no key→node mapping (that&#39;s structured). A <abbr title=\"time to live\">TTL</abbr> can stop flooding before it reaches a rare item. Random walks trade speed for far fewer messages.</p>\n",
+   "choices": [
+    "A key&#39;s location is determined by hashing it onto the topology",
+    "Flooding with a <abbr title=\"time to live\">TTL</abbr> (time to live) always finds an item if it exists anywhere",
+    "A random walk uses fewer messages than flooding but typically takes longer",
+    "Every node must know every other node"
+   ],
+   "answer": 2,
+   "qText": "In an unstructured peer-to-peer overlay, which statement is true?"
+  },
+  {
+   "id": "ds-ch2:Q6k6cXME",
+   "type": "free",
+   "q": "<p>Why is BitTorrent often described as a hybrid rather than a pure peer-to-peer system?</p>\n",
+   "level": 2,
+   "solution": "<p>Modern variants replace the tracker with a <abbr title=\"distributed hash table\">DHT</abbr> (distributed hash table), making it more decentralized.</p>\n",
+   "answer": "<p>Chunk exchange is peer-to-peer: peers upload to and download from each other directly. But finding the swarm relies on a centralized <strong>tracker</strong> (plus the .torrent file). So it combines a centralized component with a decentralized data exchange.</p>\n",
+   "qText": "Why is BitTorrent often described as a hybrid rather than a pure peer-to-peer system?"
+  },
+  {
+   "id": "ds-ch2:AD6aQe5-",
+   "type": "mc",
+   "q": "<p>Which <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer) operation, as listed in the lecture slides, modifies a resource by transferring a new state?</p>\n",
+   "level": 1,
+   "solution": "<p>The slides&#39; table: POST creates, GET retrieves, DELETE deletes, <strong>PUT modifies by transferring a new state</strong>. The textbook&#39;s table swaps POST and PUT, which is why this trips people up.</p>\n",
+   "choices": [
+    "PUT",
+    "GET",
+    "POST",
+    "DELETE"
+   ],
+   "answer": 0,
+   "qText": "Which REST operation, as listed in the lecture slides, modifies a resource by transferring a new state?"
+  },
+  {
+   "id": "ds-ch2:chord718",
+   "type": "free",
+   "q": "<p>Chord ring with <span class=\"tex\">m = 5</span> and nodes 1, 4, 9, 11, 14, 18, 20, 21, 28. Trace <strong>lookup(7)@18</strong>: give node 18&#39;s finger table and the path.</p>\n",
+   "level": 2,
+   "solution": "<p>Going clockwise from 18, the fingers 20, 28 and 4 all come before 7; 4 is the farthest. A finger past 7 (like 9 or 11, if node 18 had them) would overshoot.</p>\n",
+   "answer": "<p>Node 18&#39;s fingers: <span class=\"tex\">\\text{succ}(19) = 20</span>, <span class=\"tex\">\\text{succ}(20) = 20</span>, <span class=\"tex\">\\text{succ}(22) = 28</span>, <span class=\"tex\">\\text{succ}(26) = 28</span>, <span class=\"tex\">\\text{succ}(34 \\bmod 32 = 2) = 4</span>.\nKey 7 is not between 18 and its successor 20, so forward to the farthest finger that doesn&#39;t pass 7: <strong>4</strong>. At node 4, 7 lies between 4 and its successor 9, so <strong>node 9</strong> holds key 7. Path: <strong>18 → 4 → 9</strong>.</p>\n",
+   "qText": "Chord ring with m = 5 and nodes 1, 4, 9, 11, 14, 18, 20, 21, 28. Trace lookup(7)@18 : give node 18's finger table and the path."
+  },
+  {
+   "id": "ds-ch2:chord39",
+   "type": "mc",
+   "q": "<p>Same ring. What path does <strong>lookup(3)@9</strong> take?</p>\n",
+   "level": 2,
+   "solution": "<p>Node 9&#39;s fingers are 11, 11, 14, 18, 28. The farthest that doesn&#39;t pass 3 is 28. Node 28&#39;s fingers are 1, 1, 1, 4, 14; the farthest not past 3 is 1. Node 1&#39;s successor is 4, and 3 lies in (1, 4], so node 4 holds key 3.</p>\n",
+   "choices": [
+    "9 → 1 → 4",
+    "9 → 28 → 1 → 4",
+    "9 → 11 → 14 → 4",
+    "9 → 18 → 28 → 1"
+   ],
+   "answer": 1,
+   "qText": "Same ring. What path does lookup(3)@9 take?"
+  },
+  {
+   "id": "ds-ch2:chord25",
+   "type": "free",
+   "q": "<p>Same ring. A new node joins at position 25. Which keys move, and from where?</p>\n",
+   "level": 2,
+   "solution": "<p>Only the new node&#39;s successor gives anything up. That locality is why consistent hashing scales: a join or leave moves about <span class=\"tex\">1/N</span> of the keys.</p>\n",
+   "answer": "<p>Keys <strong>22–25</strong> move from node 28 (their old successor) to node 25. Node 28 keeps keys 26–28; node 21 and everyone else are unaffected.</p>\n",
+   "qText": "Same ring. A new node joins at position 25. Which keys move, and from where?"
+  },
+  {
+   "id": "ds-ch2:I-RvfRs_",
+   "type": "free",
+   "q": "<p>Suppose a key-value store could expose either Java <abbr title=\"Remote Method Invocation\">RMI</abbr> (Remote Method Invocation) or plain <abbr title=\"User Datagram Protocol\">UDP</abbr> (User Datagram Protocol) messages as a second protocol. (Lab 1 actually uses <abbr title=\"Representational State Transfer\">REST</abbr> (Representational State Transfer).) Compare the two in terms of architectural style, coupling, and failure behavior.</p>\n",
+   "level": 3,
+   "solution": "<p>This is the kind of compare-and-contrast answer the performance write-up and exams reward. Name the style, the coupling, and what can go wrong.</p>\n",
+   "answer": "<ul>\n<li><strong><abbr title=\"Remote Method Invocation\">RMI</abbr></strong> is the object-based style. The client calls methods on a proxy (stub) as if the store were local, and a skeleton invokes the real object. It&#39;s <strong>referentially and temporally coupled</strong>: you need a reference from the registry, and the server must be up. It runs over <abbr title=\"Transmission Control Protocol\">TCP</abbr> (Transmission Control Protocol), so delivery is reliable and ordered, but a remote call can still fail with a <code>RemoteException</code> and you won&#39;t know whether it executed.</li>\n<li><strong><abbr title=\"User Datagram Protocol\">UDP</abbr></strong> is plain message passing. There is no connection, and each datagram is independent. Datagrams can be <strong>lost, duplicated or reordered</strong>, so you need your own timeouts, retries and idempotence (or request <abbr title=\"identifiers\">IDs</abbr> (identifiers) to detect duplicates).</li>\n<li><abbr title=\"Remote Method Invocation\">RMI</abbr> hides more (access transparency) but costs more per call and ties you to Java. <abbr title=\"User Datagram Protocol\">UDP</abbr> is lighter and language-neutral, but you write the reliability yourself.</li>\n</ul>\n",
+   "qText": "Suppose a key-value store could expose either Java RMI or plain UDP messages as a second protocol. (Lab 1 actually uses REST.) Compare the two in terms of architectural style, coupling, and failure behavior."
+  },
+  {
+   "id": "ds-ch2:hS1t1rQa",
+   "type": "mc",
+   "q": "<p>(Quiz 2) Which coupling applies when you post on X (formerly Twitter)?</p>\n",
+   "level": 1,
+   "solution": "<p>You don&#39;t address readers (referentially decoupled), and they read later because the post is stored (temporally decoupled). This was a pick-all question; choosing &quot;temporally coupled&quot; lost the points.</p>\n",
+   "choices": [
+    "Referentially coupled, temporally coupled",
+    "Referentially coupled, temporally decoupled",
+    "Referentially decoupled, temporally coupled",
+    "Referentially decoupled, temporally decoupled"
+   ],
+   "answer": 3,
+   "qText": "(Quiz 2) Which coupling applies when you post on X (formerly Twitter)?"
+  },
+  {
+   "id": "ds-ch2:LAwuls2p",
+   "type": "mc",
+   "q": "<p>(Quiz 2) In a traditional three-tier information system, the processing (application) layer acts…</p>\n",
+   "level": 1,
+   "solution": "<p>It&#39;s a server to the user-interface tier and a client of the data tier.</p>\n",
+   "choices": [
+    "only as a client, because it uses the database",
+    "both as a client and as a server",
+    "only as a server, because the <abbr title=\"user interface\">UI</abbr> (user interface) sends it requests"
+   ],
+   "answer": 1,
+   "qText": "(Quiz 2) In a traditional three-tier information system, the processing (application) layer acts…"
+  },
+  {
+   "id": "ds-ch2:q2broker",
+   "type": "num",
+   "q": "<p>(Quiz 2) Seven legacy applications must be integrated through wrappers. In the worst case, how many wrappers are needed with a broker?</p>\n",
+   "level": 1,
+   "solution": "<p>With a broker each application needs a wrapper in and out: <span class=\"tex\">2N = 14</span>. Connecting them one-to-one needs <span class=\"tex\">N(N-1) = 42</span>. (On the quiz, 7 was the tempting wrong answer.)</p>\n",
+   "answer": "14",
+   "value": 14,
+   "tol": 0.005,
+   "unit": "",
+   "answerHtml": "14",
+   "qText": "(Quiz 2) Seven legacy applications must be integrated through wrappers. In the worst case, how many wrappers are needed with a broker?"
+  },
+  {
+   "id": "ds-ch2:QshStAkS",
+   "type": "mc",
+   "q": "<p>(Quiz 2) A blockchain has several dedicated nodes whose job is to validate blocks. This is an example of…</p>\n",
+   "level": 1,
+   "solution": "<p>A few well-resourced nodes take on a special role for everyone else: super peers. Chapter 5 Part 2 shows how permissionless chains <em>choose</em> them (proof of work, proof of stake).</p>\n",
+   "choices": [
+    "gossip protocols",
+    "super peers",
+    "structured peer-to-peer",
+    "a centralized system",
+    "horizontal layering"
+   ],
+   "answer": 1,
+   "qText": "(Quiz 2) A blockchain has several dedicated nodes whose job is to validate blocks. This is an example of…"
+  },
+  {
+   "id": "ds-ch2:ErrW5Ae2",
+   "type": "mc",
+   "q": "<p>(Quiz 2) What distinguishes pure symmetric architectures from layered or service-oriented ones? (Quiz 2 had two correct answers; one is listed.)</p>\n",
+   "level": 2,
+   "solution": "<p>The other correct answer was: processing is driven by how the <em>data</em> is distributed, not how the code is. Unstructured peer-to-peer gets by without any index, and wrappers belong to middleware integration.</p>\n",
+   "choices": [
+    "They require a central index to locate data",
+    "Components need wrappers to communicate",
+    "Every node has the complete functionality",
+    "Only coupled strategies are viable"
+   ],
+   "answer": 2,
+   "qText": "(Quiz 2) What distinguishes pure symmetric architectures from layered or service-oriented ones? (Quiz 2 had two correct answers; one is listed.)"
+  }
+ ],
+ "text": "An architecture is how the pieces of a distributed system are split up and wired together. There are two levels: Architectural style: the logical shape. Is it layered? Built from services? Do components talk directly or through a shared event channel? System architecture: where the pieces actually run. Is there a central server, or do peers split the work evenly? The recurring trade-off is coupling . Tightly coupled pieces (a direct call to a known server that must be up) are simple but fragile. Loosely coupled pieces (publish an event, anyone interested picks it up later) are flexible but harder to reason about. Middleware sits in between and hides the plumbing. What an architectural style is A style is described by four things: Components: replaceable parts with well-defined interfaces. Connectors: how components are connected. A connector mediates communication, coordination or cooperation: an RPC, message passing, a data stream. Data exchanged between components. How these are configured together into a system. The book's four main styles are layered , service-oriented (object-based, microservices, resource-based), publish-subscribe , and the event/data-space coordination models that go with it. Layered architectures Components are organized in layers. Layer L_i may call down to L_{i-1} and gets a response back up. Pure layered: strictly one layer down at a time (network protocol stacks). Mixed layered: a layer may skip down several layers (an application calling the OS directly, bypassing a library). Layered with upcalls: a lower layer calls up into a higher one, usually through a registered handler or callback. An OS delivering a signal, or a network library invoking your onReceive , are both upcalls. Application layering: the three logical levels Most client–server applications split into: Level Contains Example (a web search engine) Application-interface (user interface) What the user interacts with The search page Processing The application logic Query generator, ranking algorithm, HTML generator Data Persistent data The database of indexed web pages These are logical layers. Where each one physically runs is a separate question, covered under system architectures below. Service-oriented architectures The system is a collection of services, each a self-contained unit that encapsulates its own state and exposes an interface. Object-based. Objects hold state and expose methods; the system is built from (remote) objects that call each other. A client uses a proxy (client-side stub) that looks like the object and turns a method call into a message. On the server a skeleton (server-side stub) unpacks the message and calls the real object. This is Java RMI . Microservices. Many small, independently deployable services, each doing one thing well, often one per container, talking over the network. Scaling and deploying independently is the benefit. The cost is many more network calls and many more partial failures. Resource-based (REST). The system is a collection of resources, each managed individually by a component. There are four characteristics: Resources are identified through one naming scheme (URIs). All services offer the same interface , at most four operations. Messages to and from a service are fully self-described . After executing an operation, the component forgets everything about the caller (stateless execution). Operation Meaning (lecture slides) POST Create a new resource GET Retrieve the state of a resource, in some representation DELETE Delete a resource PUT Modify a resource by transferring a new state POST or PUT: the slides and the book disagree The table above is the one on Dr. Grabs's slides: POST creates, PUT modifies . The textbook's own table swaps those two rows. Go with the slides, and know the rule underneath, which the Lab 1 handout spells out: PUT goes to a URI you name and means \"make this resource hold this.\" It creates the resource or replaces it, and it's idempotent : sending it five times has the same effect as once. S3 creates buckets and objects with PUT , and so does Lab 1 ( PUT /kv/<key> ). POST goes to a collection and means \"create something new and tell me where you put it.\" The server picks the identifier, so repeating it creates duplicates. It is not idempotent. The slides' example is Amazon S3: buckets and objects named by URLs like https://bucket.s3.amazonaws.com/objectName , created with PUT , listed and read with GET . The slides ask which S3 API is better: a SOAP-style bucket.create(\"mybucket\") call (an RPC with its own operation names) or a RESTful PUT https://mybucket.s3.amazonaws.com/ . REST needs no client library and every resource works the same way; the SOAP version is type-checked and self-explanatory but adds a verb for every feature. REST vs RPC interfaces With REST every service has the same tiny interface, and the resource names carry the meaning. With RPC or object-based designs each service defines its own operations ( createAccount(...) , transfer(...) ). REST is simpler to integrate; RPC-style interfaces say more about what each operation does. Publish-subscribe and coordination models To decouple processes, separate computation from coordination . The book classifies coordination along two dimensions: Referential coupling: do you need to know who you're talking to (an explicit name or address)? Temporal coupling: must both sides be up at the same time ? Temporally coupled Temporally decoupled Referentially coupled Direct (a phone call; plain RPC to a known server) Mailbox (email: you know the address, the recipient needn't be online) Referentially decoupled Event-based (publish an event; whoever is subscribed now gets it) Shared data space (write a tuple into a shared space; anyone can read it later, e.g., Linda tuple spaces) Publish-subscribe systems match publications to subscriptions: Topic-based: subscribe to a named topic (\"stocks/AAPL\"). Content-based: subscribe with a predicate on attributes (\"price > 200 AND symbol = AAPL\"). This is more expressive, and matching is harder to scale. The hard part of pub-sub at scale is matching : efficiently deciding which subscribers get each event, often across many brokers. Middleware organization Middleware offers the same kind of abstractions an OS offers, but across machines. Two design patterns recur: Wrappers (adapters). A wrapper gives a legacy component the interface a client expects. Integrating N applications point-to-point needs up to N(N-1) wrappers, one per ordered pair. Putting a broker in the middle means each application only needs an adapter to and from the broker: 2N wrappers, or O(N) instead of O(N^2) . Interceptors. Code that breaks the usual flow of control to do something extra, transparently to the application: Request-level: turn B.doit(val) into a call to each of B's replicas , for replication transparency. Message-level: split a large message into fragments and reassemble it on the other side. Modifiable (adaptive) middleware: because environments change (mobility, varying quality of service, failures), middleware should be adaptable at runtime, e.g., by swapping components on the fly. System architectures: centralized Simple client–server A server implements a service; a client requests it and waits for the reply ( request–reply ). If the network is unreliable, the client can't tell whether a request that timed out was executed. Re-sending is only safe if the operation is idempotent , meaning doing it twice has the same effect as doing it once. (\"Set balance to 100\" is idempotent; \"add 10 to balance\" is not.) Chapter 8 comes back to this. Multitiered: splitting the three logical levels Two-tiered client–server has five classic ways to divide the work, from thin client to fat client: Split Client machine has… Server machine has… (a) Only terminal-dependent part of the UI Rest of UI, application, data (b) Entire UI Application, data (c) UI + part of application (e.g., form validation) Rest of application, data (d) UI + most of the application Data (e.g., database server) (e) UI + application + part of the data (local cache) Data Three-tiered adds an application server in the middle, which acts as a client of the database server. That's the classic web architecture: browser → web/application server → database. Vertical vs horizontal distribution Vertical distribution: place different logical layers on different machines (multitiered). Horizontal distribution: split a client or server into equivalent parts , each handling its own share of the data or load (replicas, shards, peers). Lab 0's --scale kvnode=3 behind the nginx proxy is horizontal distribution. The proxy/node/client split is vertical. Example: the Network File System (NFS) The remote access model : the file stays at the server and the client sends each operation (read, write) to it. The upload/download model : the client downloads the whole file, works on it locally, and uploads it back (like early FTP). NFS uses the remote access model behind a virtual file system (VFS) layer, which is access transparency : the same system calls work for local and remote files. System architectures: decentralized (peer-to-peer) In a symmetric architecture every node plays the same role: each is both client and server (a \"servent\"). Nodes form an overlay network , a logical network on top of the physical one where links are TCP connections or just known addresses. Structured peer-to-peer Nodes are organized in a specific, deterministic topology (a ring, a hypercube, a tree). Data items get a key by hashing, and the topology determines which node is responsible for a key. Lookup is deterministic and efficient, typically O(\\log N) hops. This is a distributed hash table (DHT) . The slides note that Amazon DynamoDB places data in a similar way. The book's hypercube example: 16 nodes as a 4-dimensional hypercube, each with a 4-bit ID. A key maps to a 4-bit node ID, and a request is forwarded to the neighbor whose ID is closer (differs in fewer bits) at each hop. Chord, as the Chapter 2 slides use it Chord is on the midterm through this chapter: it was the 9/30 reflection question, and it was reviewed in class on 10/7. Chapter 6 adds the details. Nodes sit on a ring of 2^m positions, each with an m -bit ID. Each data item is hashed to an m -bit key . Key k is stored at \\text{succ}(k) , the first node with ID ≥ k , wrapping past the top of the ring to the smallest ID. Each node p keeps a finger table of shortcuts: entry i is \\text{succ}(p + 2^{i-1}) for i = 1 \\ldots m . To look up k , a node forwards the request to the farthest finger that does not pass k . When k falls between the node and its immediate successor, that successor holds it. On the book's ring ( m = 5 ; nodes 1, 4, 9, 11, 14, 18, 20, 21, 28): lookup(3)@9 (the slides' example): 9 → 28 → 1 → 4 lookup(7)@18 (the reflection question): 18 → 4 → 9 . Node 18's fingers are 20, 20, 28, 28, 4. Finger 4 is the farthest that doesn't pass 7. At node 4, the key 7 lies between 4 and its successor 9, so node 9 holds it. A new node joins at 25: it takes over keys 22–25 from node 28, the old successor of those keys. Node 21 is unaffected, and node 28 keeps keys 26–28. Unstructured peer-to-peer Each node keeps a list of random neighbors, so the overlay looks like a random graph. With no mapping from key to node, you must search : Flooding: send the query to all neighbors, each forwards to theirs, and so on. A time-to-live (TTL) limits the hops. Fast to find popular items, but very expensive in messages. Random walk: forward the query to one random neighbor at a time. Far fewer messages, but a longer search. Several walkers in parallel help. Hierarchical: super peers Some better-resourced nodes become super peers that keep an index of, or broker for, a group of weak peers . Weak peers talk through their super peer. This improves search, at the cost of making super peers special (they need to be elected and replaced when they leave). Early Skype worked like this. BitTorrent A file is split into chunks . A .torrent file names a tracker , which knows the swarm (peers currently active for that file). A new peer gets a list of peers from the tracker and exchanges chunks with them directly. The incentive is tit-for-tat : a peer preferentially uploads to peers that upload to it, and chokes (stops sending to) free-riders. The tracker is a centralized component inside an otherwise peer-to-peer system, so BitTorrent is really a hybrid . Hybrid architectures Cloud computing in layers: hardware → infrastructure (virtual machines, storage) → platform (runtime environments) → application. Service model You get Example IaaS (infrastructure) VMs, storage, networks Amazon EC2, S3 PaaS (platform) A managed runtime to deploy code Google App Engine SaaS (software) A finished application Gmail, Google Docs Edge-server architecture. Servers at the \"edge\" of the network, near users (internet service providers, cell towers, content delivery networks), cache content and run computation close to clients. That cuts latency and bandwidth to the core cloud. It's also called fog or edge computing, part of the cloud–edge continuum from Chapter 1. The slides are skeptical of the usual reasons. Latency and bandwidth are real for things like augmented reality, but people underestimate what the cloud already delivers. Reliability arguments assume the cloud link is flaky, which is often false. Security arguments assume nearby means safer, which is generally false. Running the edge brings its own problems: resource allocation , service placement (especially for mobile users) and edge selection (the closest edge isn't always the best one). Blockchain architectures. An append-only, replicated ledger of blocks of transactions. Each block contains the hash of the previous one, so tampering with history is detectable. The distributed part is deciding who may append the next block : Centralized: one entity decides who appends. Simple, but it defeats the purpose of a blockchain. Permissioned: a small, known set of validators runs a consensus protocol (Byzantine fault-tolerant consensus, Ch 8). None has to be trusted as long as more than two-thirds behave correctly (fewer than one-third faulty, the Byzantine bound n \\ge 3f + 1 ), and in practice only a few tens of servers can take part. Permissionless: anyone may join. Participants run a large-scale leader election , often a lottery such as proof of work, and only the winner appends a block. Making that fair, robust and secure is far from trivial. Your lab stack, in this chapter's words Lab 0: client → proxy (nginx) → kvnode × 3. That's a multitiered (vertical) layout with horizontally distributed nodes. The proxy acts as a broker/load balancer, giving the client location and replication transparency . Lab 1: a key-value store over a line-based TCP protocol on port 9090 (a direct, request–reply client–server connector), then the same five operations over REST on the HTTP server at port 8080. The handout checks REST against this chapter's four properties: the TCP protocol fails two of them. Its verbs ( KEYS , STATS ) grow with every feature, and the connection carries state across requests. Lab 2: three peers holding replicas, with membership and a coordinator for two-phase commit. It has symmetric elements (every node can serve) plus a centralized role per transaction. 404 (Not Found) The reply code a web server sends back when it has nothing stored under the name you asked for. Access transparency Hiding whether something is local or remote, so you use it exactly the same way either way. API (application programming interface) The set of operations a piece of software lets other programs call, plus the rules for calling them. Application server The middle machine in a three-tier setup. It runs the program's logic, takes requests from clients, and in turn acts as a client of the database server. Application-interface level (user-interface level) The top logical level of an application, the part the user actually sees and interacts with. Architectural style The logical shape of a system, described by its components, the connectors between them, the data they exchange, and how they're put together. It ignores which machines things run on. Architecture How a distributed system is broken into pieces and how those pieces are wired together. It has two levels, the architectural style (the logical shape) and the system architecture (where things actually run). Bandwidth How much data a link can carry per second. It's different from latency, which is how long one piece of data takes to arrive. BFT (Byzantine fault tolerance) The ability of a group of machines to keep agreeing correctly even when some of them lie, crash or send conflicting messages. It works only while more than two-thirds of the group behave correctly. BitTorrent A file-sharing system where everyone downloading a file also uploads pieces of it to the others. A central tracker only helps peers find each other, which makes it a hybrid architecture. Block One page of a blockchain, holding a batch of transactions plus the hash of the block before it. Blockchain A shared record book of transactions that many machines each keep a copy of, where new pages (blocks) can only be added at the end and each one contains the hash of the one before, so tampering with history gets noticed. The distributed problem is deciding who may add the next block. Broker A middleman that passes messages between programs, so each program only needs to know how to talk to the broker instead of to every other program. Cache A nearby copy of data kept so you don't have to fetch it from far away again. It's fast, but it can go out of date. Centralized architecture A system organized around one special server, or a small group of them, that every client goes to for the service. Choking In BitTorrent, a peer deliberately stops sending pieces to another peer, usually one that downloads but never uploads back (a free-rider). Chord A structured peer-to-peer design that puts nodes on a numbered ring. Each key is stored at the first node clockwise whose number is at least the key, wrapping past the top back to the smallest node, and finger tables let lookups jump around the ring quickly. Chunk One piece of a file after it's been split up. BitTorrent splits files into chunks so you can download different pieces from different peers at the same time. Client A program that asks a server for a service and waits for the reply. Cloud computing Renting computing power, storage or finished software from a provider's data centers over the internet, instead of owning the machines. It comes in layers, from raw rented machines and storage up to finished applications. Component A replaceable part of a system that others use only through its clearly defined interface. Connector Whatever links components so they can communicate, coordinate or cooperate. Consistent hashing Hashing both keys and nodes onto the same ring, so each key belongs to the first node at or after it. When a node joins or leaves, only the keys next to it move, roughly 1/N of them. Container A lightweight, sealed-off box that runs one program with everything it needs, while sharing the host computer's operating system with other containers. Content-based publish-subscribe Subscribing with a condition on a message's contents and receiving every message that meets it. It's more flexible than topic-based, but deciding who gets each message is harder at scale. Coordination model A way to classify how processes work together by asking two questions. Must they know who they're talking to (referential coupling)? Must they be running at the same time (temporal coupling)? Coupling How much two parts depend on each other. Tightly coupled parts must know each other and run at the same time; loosely coupled parts don't, which makes them flexible but harder to reason about. Data level The bottom logical level of an application, where data that must last (persistent data) is stored. Deploy To install a version of a program on the machines where it will run and start it up. DHT (distributed hash table) A key-value lookup table spread across many peers. Hashing a key tells you exactly which peer is responsible for it, and you can reach that peer in a few hops (about log N for N peers). Direct coordination Both sides know each other by name or address and must both be running at the same moment. EC2 (Amazon Elastic Compute Cloud) Amazon's service for renting virtual machines by the hour, a standard example of infrastructure as a service. Edge selection Choosing which edge server a user should use. The closest one isn't always the best, since it may be overloaded or lack the right service. Edge server A server placed near its users, for example at an internet provider, a cell tower or a content delivery network, that caches content and does computation close to them. It cuts latency and traffic to the far-away cloud; the idea is also called fog or edge computing. Event-based coordination Senders announce events without naming who should get them, and whoever is subscribed and running at that moment receives them. Anyone offline misses the event. Fat client A client machine that does a lot of the work itself, such as the user interface, much of the program logic, and maybe a local copy of data. Finger table A Chord node's list of shortcuts. Entry i points to the first node at or past 1, 2, 4, 8, ... positions ahead (doubling each time), so a lookup can jump far instead of stepping node by node. Flooding Searching by sending a query to all your neighbors, who forward it to all of theirs, and so on until a hop limit (the TTL , time-to-live) runs out. It finds popular items fast but sends a huge number of messages and can miss rare items. FTP (File Transfer Protocol) An old, standard way to copy whole files between computers, and the chapter's example of the upload/download model. Hash (hashing) Running data through a function that turns it into a fixed-size number that looks random. The same input always gives the same number, and even a tiny change gives a completely different one. Hop One step of a message traveling from one node to the next. Horizontal distribution Splitting one tier into several equivalent copies or pieces, each handling its own share of the data or the load. HTML (HyperText Markup Language) The text format web pages are written in. A browser reads it and draws the page. HTTP (Hypertext Transfer Protocol) The rules web browsers and web servers use to send requests and replies. REST (representational state transfer) services usually run on top of it. Hybrid architecture A system that mixes centralized parts with decentralized, peer-to-peer parts. Hypercube A way to link nodes where each node has a binary number and is connected to every node whose number differs from its own in exactly one bit. IaaS (infrastructure as a service) Renting raw computing building blocks, such as virtual machines, storage and networks, and setting up everything else yourself. ID (identifier) A number or name that uniquely labels one node or data item. Idempotent An operation is idempotent if doing it twice has the same effect as doing it once. That makes it safe to simply resend after a timeout, when you can't tell whether the first try went through. Interceptor Code slipped into the normal path of a call or message that quietly does extra work without the application knowing. Interface The list of operations a part offers and how to call them, without revealing how it works inside, much like a Java interface. Key The name you look up data by; the value is the data stored under it. In structured peer-to-peer systems, a data item's key comes from hashing it. Latency The delay between sending something and it arriving, or between asking and getting the answer. Layered architecture Parts stacked in levels, where each level calls the one below it and gets answers passed back up. Leader election Picking one machine from a group to be in charge for now. In a permissionless blockchain, the winner gets to add the next block. Load balancer A middleman that spreads incoming requests across several identical servers so no single one gets overloaded. Location transparency Hiding where a resource actually lives, so the client doesn't need to know which machine serves it. Mailbox coordination You name the recipient, but they don't need to be running when you send; the message waits until they pick it up. Matching In publish-subscribe, deciding for each published event which subscribers should get it. It's the hard part at large scale, especially when the work is spread over many brokers. Message passing Processes cooperating by sending each other messages over the network instead of sharing memory. Microservices Building an application from many small services that each do one job, run separately (often one per container) and talk over the network. Each can be scaled and deployed on its own, at the cost of many more network calls and partial failures. Middleware Software that sits between applications and the network and hides the plumbing of talking to other machines, much as an operating system hides hardware details on one machine. Mixed layered A layered design where a layer may skip over the layers right below it and call a lower one directly. Modifiable (adaptive) middleware Middleware that can change or swap its own parts while running, to cope with changing conditions such as moving users, varying network quality or failures. NFS (Network File System) A system that lets a computer use files stored on a server as if they were on its own disk. It uses the remote access model, sending each read or write to the server. Node One computer, or one running program, that takes part in a distributed system. It has its own memory and can only reach the others by sending messages. Object-based architecture A system built from objects (data plus methods) that can live in different programs or on different machines and call each other's methods remotely. OS (operating system) The core software that runs a computer and lets programs use its processor, memory, files and network. Overlay network A network built on top of the real one out of who knows whom. Each node keeps a list of other nodes it can contact, and messages travel along those links. P2P (peer-to-peer) A decentralized design where every node is an equal (a peer) that both asks for and provides service, instead of everyone relying on one central server. PaaS (platform as a service) Renting a ready-made place to run your code. You upload the program; the provider handles the machines, the operating system and the software it runs on. Partial failure When some parts of a distributed system break while the rest keep running, so a request may half-succeed and the caller can't always tell what happened. Permissioned blockchain A blockchain where only a small, known group of approved machines (validators) may add blocks. They decide using an agreement (consensus) protocol that still works while fewer than one-third of them misbehave, and in practice only a few tens of machines can take part. Permissionless blockchain A blockchain anyone may join. Participants run a big lottery (often proof of work) to elect who adds the next block, and making that fair, robust and secure is hard. Port A number that tells a machine which running program should receive incoming network traffic. POST In REST (representational state transfer), the operation that creates a new resource, per the lecture slides. You send it to a collection and the server picks the new item's name, so repeating it makes duplicates (not idempotent). The textbook's table swaps POST and PUT; go with the slides. Processing level The middle logical level of an application, holding its actual logic, which decides what to do with the user's request. Proof of work A lottery for permissionless blockchains in which machines race to solve a deliberately expensive guessing puzzle; the first to solve it wins the right to add the next block. Protocol The agreed rules for a conversation between programs, covering what messages look like, in what order they're sent, and what each one means. Proxy (client-side stub) In object-based systems, a stand-in on the client that looks like the real remote object. Calling one of its methods turns the call into a message sent to the server. Publish-subscribe (pub-sub) A style where senders publish messages without naming receivers, and the system delivers each message to everyone who has subscribed to that kind of message. Pure layered A layered design where each layer may only call the layer directly beneath it. PUT In REST (representational state transfer), the operation that modifies a resource by sending its new contents, per the lecture slides. It goes to a name you choose and means \"make this hold that,\" so it can create or replace, and repeating it changes nothing more (idempotent). The textbook's table swaps POST and PUT; go with the slides. Random walk Searching an unstructured peer-to-peer network by passing the query to one randomly chosen neighbor at a time. It uses far fewer messages than flooding but takes longer, and running several walks at once helps. Referential coupling Needing to know exactly who you're talking to, by an explicit name or address. Remote access model The file stays on the server, and the client sends each operation, such as a read or a write, over to it. Replica One of several identical copies of the same data or service, kept on different machines so the system survives if one fails. Replication transparency Hiding the fact that there are several copies, so the client acts as if there's just one. Request–reply A client sends a request and waits for the server's answer. If the network is unreliable and no reply comes, the client can't tell whether the request was carried out. Resource allocation Deciding how much of an edge server's limited computing power and storage each service or user gets. REST (representational state transfer) A resource-based style where everything is a named resource, every service offers the same few operations, each message carries everything needed to understand it, and the server forgets the caller after each request (stateless). Resources are named with URIs (uniform resource identifiers). RMI (remote method invocation) Java's built-in way to call a method on an object living in another program, possibly on another machine, as if it were local. It uses a proxy on the client and a skeleton on the server. RPC (remote procedure call) Calling a function that actually runs on another machine, written like an ordinary local call. The library ships the arguments over and brings the result back. S3 (Amazon Simple Storage Service) Amazon's online storage service. You keep files (objects) in named folders (buckets), each reachable by a web address. SaaS (software as a service) Using a finished application over the internet while the provider runs everything behind it. Server A program, or the machine running it, that provides a service and answers requests from clients. Service placement Deciding which edge server should run a given service, which is especially hard when users move around. Service-oriented architecture A system made of services, each a self-contained unit that keeps its own data and offers operations to others through an interface. Object-based systems, microservices and REST (representational state transfer) are all kinds of it. Shard One slice of a dataset that has been split across machines, with each machine holding a different part. Unlike replicas, shards are not copies of each other. Shared data space Processes leave data in a common place that anyone can read later, so nobody needs to know who else exists or be running at the same time. Skeleton (server-side stub) Code on the server that receives a call message, unpacks it, calls the real object's method, and sends the result back. SOAP (Simple Object Access Protocol) An older style of web service where each service defines its own named operations, called like remote functions. It's type-checked and self-explanatory, but needs a new operation for every feature. Stateless The server keeps no memory of earlier requests from a client, so each request must carry everything needed to handle it. Structured peer-to-peer Peers arranged in a fixed, rule-based shape (a ring, a hypercube, a tree), where hashing a key tells you exactly which node holds it. Lookups take about log N hops. succ(k) (successor of k) In Chord, the first node whose number is at least k, going clockwise and wrapping past the top of the ring to the smallest node. Key k is stored there. Super peer A better-equipped peer that keeps an index for, or relays traffic for, a group of weaker peers, which talk only through it. This speeds up search, but super peers must be chosen and replaced when they leave. Swarm In BitTorrent, all the peers currently sharing or downloading one particular file. Symmetric architecture An architecture where every node plays the same role, acting as both client and server (sometimes called a servent). It's another name for a decentralized, peer-to-peer design. System architecture Where the pieces of a system actually run, for example on one central server or spread evenly across equal peers. TCP (Transmission Control Protocol) The internet's standard way to send a reliable, in-order stream of bytes between two programs over a connection. Temporal coupling Both sides must be running at the same time for communication to work. Thin client A client machine that does very little itself, mostly just showing the screen, while the server does the real work. Three-tiered architecture Splitting an application across three kinds of machines, namely the user's client, an application server running the logic, and a database server holding the data. Tit-for-tat BitTorrent's fairness rule. A peer uploads mostly to the peers that upload to it, and chokes those that don't. Topic-based publish-subscribe Subscribing to a named topic and receiving everything published under it. Topology The shape of how nodes are linked to each other, such as a ring, a tree or a random web. Tracker The central server in BitTorrent. It keeps the list of peers in each swarm so newcomers can find them, and the .torrent file tells you which tracker to ask. TTL (time-to-live) A counter on a message that goes down by one at each hop. When it hits zero the message is dropped, which keeps a flood from spreading forever. Tuple space (Linda) A shared pool where programs drop small records (tuples) and other programs later pull out the ones matching a pattern, without knowing who wrote them. Linda is the classic system built this way. Two-phase commit A protocol where a coordinator first asks every participant whether it can commit a change, and tells them all to go ahead only if every one says yes; otherwise everyone cancels. Two-tiered architecture An application split between just two kinds of machines, a client and a server. The five classic splits, (a) to (e), range from a thin client to a fat client. UDP (User Datagram Protocol) A bare-bones way to send single, independent messages (datagrams) over the internet with no connection. Messages can be lost, duplicated or arrive out of order, so you handle reliability yourself. UI (user interface) The part of a program a person sees and interacts with, like screens, buttons and forms. Unstructured peer-to-peer Each peer keeps a list of random neighbors, so no rule says which node holds which key. You have to search, by flooding or random walks, and you might not find rare items. Upcall A lower layer calling up into a higher one, usually through a function the higher layer registered earlier (a callback or handler). Upload/download model The client copies the whole file from the server, works on it locally, then sends it back. URI (uniform resource identifier) A standard text name that identifies a resource. REST (representational state transfer) names everything with one scheme of URIs (uniform resource identifiers). URL (uniform resource locator) A URI (uniform resource identifier) that also says where and how to reach the thing, like a full web address. Vertical distribution Placing different logical layers (user interface, processing, data) on different machines. VFS (virtual file system) A layer in the operating system that offers one set of file calls (open, read, write) and routes each call to the right real file system, whether a local disk or a remote server. VM (virtual machine) A pretend computer simulated in software on a real one, with its own operating system. One physical machine can run many. Wrapper (adapter) A small piece of code that gives an older component you can't change (legacy software) the interface a client expects, translating between the two. Quiz 2: posting on X (Twitter) Quiz 2 asked which coupling applies when you post on X. The graded answer: referentially decoupled and temporally decoupled . You don't name your readers, and they read the post whenever they next open the app, because the platform stores it. That makes it a shared data space, even though it feels like publish-subscribe. Compare the chat app's \"user X is typing\" notification: nobody stores it, so only people online right now see it. That one is event-based (temporally coupled). Quiz 2's way of putting the difference from layered and service-oriented designs: in a pure symmetric design every node has the complete functionality , and processing is driven not by how the code is distributed but by how the data is distributed (which node holds which keys). It doesn't need a central index or wrappers.",
+ "sheetText": "Style = components + connectors + data exchanged + configuration. Layered: pure, mixed, with upcalls (callbacks). Application levels: UI · processing · data. Service-oriented: object-based (proxy = client stub, skeleton = server stub; Java RMI ) · microservices · REST : one naming scheme, same interface (slides: POST create, GET read, PUT modify, DELETE ; the book swaps POST and PUT), self-described messages, stateless. PUT to a URI you name is idempotent; POST is not. Chord: key k at \\text{succ}(k) (first node ≥ k , wrapping); finger i = \\text{succ}(p + 2^{i-1}) ; forward to the farthest finger not past k . Book ring: lookup(3)@9 = 9→28→1→4; lookup(7)@18 = 18→4→9. Coordination models: Temporal coupled Temporal decoupled Referential coupled Direct Mailbox Referential decoupled Event-based Shared data space Pub-sub: topic-based vs content-based (predicates, harder matching). Middleware: wrappers/adapters, N(N-1) point-to-point vs 2N with broker. Interceptors: request-level (replicate calls), message-level (fragment). Adaptive middleware. Client–server: request–reply; retry safe only if idempotent . Two-tier splits (a)–(e) thin → fat. Three-tier: app server in the middle. Vertical = different layers on different machines; horizontal = equivalent replicas/shards/peers. NFS : remote access model + VFS (access transparency) vs upload/download. P2P : overlay network. Structured ( DHT , deterministic topology, O(\\log N) lookup; hypercube, Chord). Unstructured (random graph; flooding with TTL = many messages; random walk = fewer messages, slower). Super peers index/broker for weak peers. BitTorrent: tracker + swarm + chunks, tit-for-tat, choking (hybrid). Hybrid: cloud IaaS/PaaS/SaaS; edge servers near users; blockchain = hash-chained append-only ledger; permissioned (known validators, BFT ) vs permissionless (anyone, proof of work).",
+ "course": "ds"
+}

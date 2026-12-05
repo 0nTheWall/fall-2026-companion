@@ -1,0 +1,254 @@
+# Figures for the CS 450 Chapter 8 (Fault tolerance) teaching page.
+# Run: python3 ch8-figs.py  -> writes ch8-figs.out, one figure per line (key<TAB>figure); paste a line into 08-ds-ch8.md.
+# Keep acronyms (ACK, RPC, ID, KDC...) out of SVG <text>: the page's acronym pass would wrap them in <abbr>, which SVG does not render.
+import math, re
+SVG = 'width:100%;height:auto;display:block;fill:none;stroke:none;stroke-width:0;font-family:inherit'
+TXT = 'fill:var(--muted);font-size:13px'
+INK = 'fill:var(--body);font-size:13px'
+INKB = 'fill:var(--ink);font-size:13px;font-weight:700'
+ACC = 'fill:var(--ds-ink);font-size:13px;font-weight:700'
+MONO = 'fill:var(--ink);font-size:12.5px;font-family:var(--f-mono)'
+MONOA = 'fill:var(--ds-ink);font-size:12.5px;font-family:var(--f-mono);font-weight:700'
+GOOD = 'fill:var(--good);font-size:13px;font-weight:700'
+BAD = 'fill:var(--bad);font-size:13px;font-weight:700'
+def f(x): return f'{x:.1f}'
+
+def sub(t):
+    """K_{A,B} -> K with lowered A,B; g^{xy} -> raised xy. Only braced forms, so VOTE_REQUEST stays as it is."""
+    t = re.sub(r'_\{([^}]*)\}', lambda m: f'<tspan dy="4" style="font-size:10px">{m.group(1)}</tspan><tspan dy="-4">​</tspan>', t)
+    t = re.sub(r'\^\{([^}]*)\}', lambda m: f'<tspan dy="-5" style="font-size:10px">{m.group(1)}</tspan><tspan dy="5">​</tspan>', t)
+    return t
+
+def text(x, y, t, st=INK, anchor='start'):
+    a = '' if anchor == 'start' else f' text-anchor="{anchor}"'
+    return f'<text x="{f(x)}" y="{f(y)}"{a} style="{st}">{sub(t)}</text>'
+
+def marker(mid, color):
+    return (f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            f'<path d="M0,1 L10,5 L0,9 Z" style="fill:{color}"/></marker>')
+
+def box(x, y, w, h, lines, kind='plain', rx=8):
+    st = {'plain': 'fill:var(--surface);stroke:var(--rule);stroke-width:1.2',
+          'acc': 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.4',
+          'sunk': 'fill:var(--raise);stroke:var(--rule);stroke-width:1',
+          'bad': 'fill:var(--surface);stroke:var(--bad);stroke-width:1.4;stroke-dasharray:4 3'}[kind]
+    out = f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" rx="{rx}" style="{st}"/>'
+    n = len(lines); cy = y + h / 2 - (n - 1) * 8.5
+    for i, (t, s) in enumerate(lines):
+        out += f'<text x="{f(x + w / 2)}" y="{f(cy + i * 17 + 4.5)}" text-anchor="middle" style="{s}">{sub(t)}</text>'
+    return out
+
+def arrow(x1, y1, x2, y2, mid, color='var(--ds)', w=1.8, dash=None, curve=0):
+    d = f' stroke-dasharray:{dash};' if dash else ''
+    if curve:
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1
+        cx, cy = mx - dy / L * curve, my + dx / L * curve
+        return f'<path d="M{f(x1)},{f(y1)} Q{f(cx)},{f(cy)} {f(x2)},{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}fill:none"/>'
+    return f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" marker-end="url(#{mid})" style="stroke:{color};stroke-width:{w};{d}"/>'
+
+def lost(x1, y1, x2, y2, color='var(--muted)'):
+    # a message that never arrives: line ending in a short perpendicular bar
+    dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1
+    px, py = -dy / L * 6, dx / L * 6
+    return (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" style="stroke:{color};stroke-width:1.5;stroke-dasharray:4 3"/>'
+            f'<line x1="{f(x2 - px)}" y1="{f(y2 - py)}" x2="{f(x2 + px)}" y2="{f(y2 + py)}" style="stroke:{color};stroke-width:1.8"/>')
+
+def crash(x, y):
+    s = ''
+    for a in range(0, 360, 45):
+        r1, r2 = (11, 5) if a % 90 == 0 else (8, 5)
+        s += f'<line x1="{f(x + r2 * math.cos(math.radians(a)))}" y1="{f(y + r2 * math.sin(math.radians(a)))}" x2="{f(x + r1 * math.cos(math.radians(a)))}" y2="{f(y + r1 * math.sin(math.radians(a)))}" style="stroke:var(--bad);stroke-width:2"/>'
+    return s
+
+def exec_box(x, y, label=''):
+    s = f'<rect x="{f(x - 7)}" y="{f(y - 7)}" width="14" height="14" rx="2" style="fill:var(--raise);stroke:var(--body);stroke-width:1.2"/>'
+    if label: s += text(x, y + 24, label, MONO, 'middle')
+    return s
+
+def figure(svg, cap, label, vb):
+    return (f'<figure class="fig" style="margin:22px 0"><svg viewBox="{vb}" role="img" aria-label="{label}" style="{SVG}">{svg}</svg>'
+            f'<figcaption style="font-size:13px;color:var(--muted);margin-top:6px">{cap}</figcaption></figure>')
+
+figs = {}
+
+# ---------- Figure 1: how big must a group be ----------
+s = '<defs>' + marker('c8f1a', 'var(--ds)') + '</defs>'
+s += text(140, 20, 'Halting failures: k + 1', INKB, 'middle') + text(140, 38, 'k = 2, so 3 members', TXT, 'middle')
+for i in range(3):
+    x = 30 + i * 80
+    if i < 2:
+        s += box(x, 60, 64, 44, [('crashed', BAD)], 'bad', 6)
+    else:
+        s += box(x, 60, 64, 44, [('answers', INKB), ('a', MONOA)], 'acc', 6)
+s += arrow(222, 106, 160, 150, 'c8f1a')
+s += box(80, 152, 120, 36, [('client takes a', INKB)], 'plain', 6)
+s += text(140, 210, 'a silent member never gives a wrong answer,', TXT, 'middle')
+s += text(140, 226, 'so any one survivor is enough', TXT, 'middle')
+s += '<line x1="300" y1="10" x2="300" y2="226" style="stroke:var(--rule);stroke-width:1"/>'
+s += text(450, 20, 'Arbitrary failures, voting: 2k + 1', INKB, 'middle') + text(450, 38, 'k = 2, so 5 members', TXT, 'middle')
+vals = ['a', 'a', 'a', 'b', 'c']
+for i, v in enumerate(vals):
+    x = 318 + i * 54
+    if i < 3:
+        s += box(x, 60, 46, 44, [(v, MONOA)], 'acc', 6)
+    else:
+        s += box(x, 60, 46, 44, [(v, MONO), ('wrong', BAD)], 'bad', 6)
+s += arrow(450, 106, 450, 150, 'c8f1a')
+s += box(370, 152, 160, 36, [('vote: a wins 3 to 2', INKB)], 'plain', 6)
+s += text(450, 210, 'the k + 1 correct members outvote', TXT, 'middle')
+s += text(450, 226, 'the k faulty ones, whatever they say', TXT, 'middle')
+figs['f1'] = figure(s, 'How big a k-fault-tolerant group must be, for k = 2. If members can only stop (crash, omission, timing), a member that does answer answers correctly, so k + 1 members leave at least one answer. If members can answer wrongly, you need a majority of correct answers: 2k + 1. Both counts assume every member is identical and processes the same commands in the same order.',
+                    'Left: three members, two crashed, one answers a, and the client takes a. Right: five members answer a, a, a, b, c; the vote picks a by 3 to 2.', '0 0 600 236')
+
+# ---------- Figure 2: flooding consensus ----------
+s = '<defs>' + marker('c8f2a', 'var(--ds)') + marker('c8f2b', 'var(--muted)') + '</defs>'
+ys = {1: 52, 2: 100, 3: 148, 4: 196}
+x0, x1 = 48, 460
+s += f'<rect x="62" y="24" width="190" height="188" rx="6" style="fill:var(--raise);opacity:0.5"/>'
+s += f'<rect x="262" y="24" width="190" height="188" rx="6" style="fill:var(--raise);opacity:0.5"/>'
+s += text(157, 18, 'round 1', TXT, 'middle') + text(357, 18, 'round 2', TXT, 'middle')
+for p, y in ys.items():
+    s += text(14, y + 4.5, f'P{p}', INKB)
+    if p == 1:
+        s += f'<line x1="{x0}" y1="{y}" x2="132" y2="{y}" style="stroke:var(--body);stroke-width:1.5"/>'
+        s += f'<line x1="132" y1="{y}" x2="{x1}" y2="{y}" style="stroke:var(--rule);stroke-width:1.2;stroke-dasharray:5 4"/>'
+    else:
+        s += f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" style="stroke:var(--body);stroke-width:1.5"/>'
+# P1 sends to P2 only, then crashes
+s += arrow(80, 52, 150, 98, 'c8f2a', 'var(--ds)', 1.6)
+s += lost(90, 52, 132, 120)
+s += crash(132, 52)
+s += text(146, 44, 'P1 crashes mid-multicast', BAD)
+# P2, P3, P4 flood each other in round 1
+for a in (2, 3, 4):
+    for b in (2, 3, 4):
+        if a != b:
+            xa = 90 + (a - 2) * 22
+            s += arrow(xa, ys[a], xa + 120, ys[b] + (-3 if b < a else 3), 'c8f2b', 'var(--muted)', 1.1)
+s += exec_box(300, 100) + text(300, 126, 'decide', ACC, 'middle')
+# round 2
+for b in (3, 4):
+    s += arrow(318, 100, 426, ys[b] - 3, 'c8f2a', 'var(--ds)', 1.4)
+s += exec_box(440, 148) + text(440, 174, 'decide', ACC, 'middle')
+s += exec_box(440, 196) + text(440, 222, 'decide', ACC, 'middle')
+s += text(472, 92, 'P2 heard from', INK) + text(472, 108, 'everyone: it decides', INK) + text(472, 124, 'after round 1', INK)
+s += text(472, 156, 'P3 and P4 can\u2019t tell', INK) + text(472, 172, 'what P2 got from P1,', INK) + text(472, 188, 'so one more round', INK)
+figs['f2'] = figure(s, 'Flooding-based consensus, the slides\u2019 example. In each round every process multicasts the commands it knows; at the end of the round it merges what arrived and, once it is sure it has the same set as everyone else, applies a shared deterministic select() to pick the command. P1 crashes after its command reached only P2. P2 heard from everyone, so it can decide. P3 and P4 detected the crash but cannot know whether P2 got P1\u2019s command, so they wait another round, receive P2\u2019s set, and then decide the same command.',
+                    'Four process timelines. In round 1, P1 sends to P2 and crashes; P2, P3 and P4 multicast to each other. P2 decides after round 1. In round 2, P2 multicasts its set to P3 and P4, and they decide.', '0 0 600 232')
+
+# ---------- Figure 3: Raft log replication ----------
+s = ''
+ents = [('t1', 'x←3'), ('t1', 'y←1'), ('t2', 'x←7'), ('t2', 'z←4'), ('t2', 'y←9')]
+have = {'A (leader)': 5, 'B': 5, 'C': 4, 'D': 2, 'E': 3}
+cw, ch = 84, 30; lx = 110; top = 46
+for i in range(5):
+    s += text(lx + i * cw + cw / 2, top - 10, f'index {i + 1}', TXT, 'middle')
+for r, (name, n) in enumerate(have.items()):
+    y = top + r * (ch + 8)
+    s += text(lx - 12, y + 19.5, name, INKB if r == 0 else INK, 'end')
+    for i in range(5):
+        x = lx + i * cw
+        if i < n:
+            committed = i < 4
+            st = 'fill:var(--ds-soft);stroke:var(--ds);stroke-width:1.2' if committed else 'fill:var(--surface);stroke:var(--body);stroke-width:1.2;stroke-dasharray:4 3'
+            s += f'<rect x="{f(x + 2)}" y="{f(y)}" width="{cw - 4}" height="{ch}" rx="4" style="{st}"/>'
+            t, op = ents[i]
+            s += text(x + cw / 2, y + 19.5, f'{t} · {op}', MONO, 'middle')
+        else:
+            s += f'<rect x="{f(x + 2)}" y="{f(y)}" width="{cw - 4}" height="{ch}" rx="4" style="fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:2 3"/>'
+cx = lx + 4 * cw
+s += f'<line x1="{f(cx)}" y1="{top - 4}" x2="{f(cx)}" y2="{top + 5 * (ch + 8)}" style="stroke:var(--ds);stroke-width:2"/>'
+s += text(cx - 6, top + 5 * (ch + 8) + 14, 'committed up to here', ACC, 'end')
+s += text(cx + 8, top + 5 * (ch + 8) + 14, 'entry 5: on 2 of 5', TXT)
+figs['f3'] = figure(s, 'Raft’s logs on five servers (t1, t2 are terms). The leader appends each client operation as ⟨o, t, n + 1⟩: the operation, the current term and its position. It sends the new entries to the followers, and an entry is committed once a majority (3 of 5) holds it, so entries 1–4 are committed and entry 5, held only by A and B, is not yet. A follower that missed entries (D, E) is brought up to date by the leader. If A crashes, only a server whose log is at least as up to date can win the election, so the new leader holds every committed entry.',
+                    'Five rows of log cells, one per server. Entries 1 to 4 are on at least three servers and marked committed; entry 5 is only on A and B. D has two entries and E three.', '0 0 600 260')
+
+# ---------- Figure 4: Paxos, two servers and one crash ----------
+s = '<defs>' + marker('c8f4a', 'var(--ds)') + marker('c8f4b', 'var(--muted)') + '</defs>'
+Y = {'C1': 40, 'S1': 96, 'S2': 152, 'C2': 208}
+for k, y in Y.items():
+    s += text(12, y + 4.5, k, INKB)
+    if k == 'S1':
+        s += f'<line x1="46" y1="{y}" x2="300" y2="{y}" style="stroke:var(--ink);stroke-width:2.4"/>'
+        s += f'<line x1="300" y1="{y}" x2="590" y2="{y}" style="stroke:var(--rule);stroke-width:1.2;stroke-dasharray:5 4"/>'
+    elif k == 'S2':
+        s += f'<line x1="46" y1="{y}" x2="360" y2="{y}" style="stroke:var(--body);stroke-width:1.4"/>'
+        s += f'<line x1="360" y1="{y}" x2="590" y2="{y}" style="stroke:var(--ink);stroke-width:2.4"/>'
+    else:
+        s += f'<line x1="46" y1="{y}" x2="590" y2="{y}" style="stroke:var(--body);stroke-width:1.4"/>'
+s += text(50, 118, 'leader', TXT) + text(364, 174, 'leader', TXT)
+# clients send their operations to both servers
+s += arrow(60, 40, 92, 94, 'c8f4b', 'var(--muted)', 1.2) + arrow(64, 40, 112, 150, 'c8f4b', 'var(--muted)', 1.2)
+s += arrow(60, 208, 92, 98, 'c8f4b', 'var(--muted)', 1.2) + arrow(64, 208, 112, 154, 'c8f4b', 'var(--muted)', 1.2)
+s += text(70, 30, 'o1', MONO) + text(70, 226, 'o2', MONO)
+# accept message lost
+s += lost(150, 96, 200, 146)
+s += text(140, 86, 'ACCEPT(o1, 1)', MONOA)
+s += exec_box(230, 96, 'o1')
+s += arrow(246, 92, 286, 44, 'c8f4a', 'var(--ds)', 1.5) + text(292, 34, 'reply: o1 ran as #1', INK)
+s += crash(300, 96)
+s += text(372, 142, 'ACCEPT(o2, 1)', MONOA)
+s += exec_box(470, 152, 'o2')
+s += arrow(486, 156, 526, 204, 'c8f4a', 'var(--ds)', 1.5) + text(430, 236, 'reply: o2 ran as #1', INK)
+figs['f4'] = figure(s, 'Why Paxos never executes too early (the slides’ two-server problem). The leader S1 numbers o1 as operation 1 and sends ACCEPT(o1, 1), but that message is lost. S1 executes o1 and tells C1, then crashes before retransmitting. S2 takes over, has never heard of o1, and numbers o2 as operation 1. C1 and C2 now hold contradictory histories. The fix: a server may not execute an operation until it knows the other nonfaulty servers have learned it (their LEARN messages), which with three servers becomes “at least one other LEARN,” so a majority has it.',
+                    'Timelines for C1, S1, S2, C2. S1 sends ACCEPT(o1, 1) which is lost, executes o1, replies to C1 and crashes. S2 becomes leader, sends ACCEPT(o2, 1), executes o2 and replies to C2.', '0 0 600 244')
+
+# ---------- Figure 5: 2PC state machines ----------
+s = '<defs>' + marker('c8f5a', 'var(--ds)') + '</defs>'
+SM = 'fill:var(--ink);font-size:11.5px;font-family:var(--f-mono)'
+def st(x, y, name, kind='plain', w=96):
+    return box(x - w / 2, y - 17, w, 34, [(name, INKB)], kind, 17)
+def badge(x, y, n):
+    return (f'<circle cx="{f(x)}" cy="{f(y)}" r="9" style="fill:var(--ds)"/>'
+            f'<text x="{f(x)}" y="{f(y + 4.3)}" text-anchor="middle" style="fill:var(--surface);font-size:11.5px;font-weight:700">{n}</text>')
+s += text(150, 18, 'Coordinator', INKB, 'middle')
+s += st(150, 50, 'INIT') + st(150, 140, 'WAIT', 'acc') + st(70, 240, 'ABORT') + st(230, 240, 'COMMIT')
+s += arrow(150, 67, 150, 121, 'c8f5a') + badge(150, 94, 1)
+s += arrow(132, 157, 86, 221, 'c8f5a') + badge(109, 189, 2)
+s += arrow(168, 157, 214, 221, 'c8f5a') + badge(191, 189, 3)
+ly = 288
+for i, t in enumerate(['1  commit \u2192 VOTE_REQUEST', '2  a VOTE_ABORT or timeout \u2192 GLOBAL_ABORT', '3  all VOTE_COMMIT \u2192 GLOBAL_COMMIT']):
+    s += text(10, ly + i * 18, t, SM)
+s += '<line x1="306" y1="10" x2="306" y2="360" style="stroke:var(--rule);stroke-width:1"/>'
+s += text(455, 18, 'Participant', INKB, 'middle')
+s += st(455, 50, 'INIT') + st(455, 140, 'READY', 'acc') + st(375, 240, 'ABORT') + st(535, 240, 'COMMIT')
+s += arrow(455, 67, 455, 121, 'c8f5a') + badge(455, 94, 1)
+s += arrow(414, 62, 366, 221, 'c8f5a') + badge(392, 130, 2)
+s += arrow(437, 157, 391, 221, 'c8f5a') + badge(414, 189, 3)
+s += arrow(473, 157, 519, 221, 'c8f5a') + badge(496, 189, 4)
+for i, t in enumerate(['1  VOTE_REQUEST \u2192 VOTE_COMMIT', '2  VOTE_REQUEST or timeout \u2192 VOTE_ABORT', '3  GLOBAL_ABORT \u2192 ack', '4  GLOBAL_COMMIT \u2192 ack']):
+    s += text(318, ly + i * 18, t, SM)
+s += text(150, 350, 'WAIT times out: decide abort', TXT, 'middle')
+s += text(455, 366, 'READY times out: ask the others; may block', TXT, 'middle')
+figs['f5'] = figure(s, 'Two-phase commit as two state machines. Each numbered arrow is listed below its diagram as \u201cmessage received \u2192 message sent\u201d. The coordinator moves INIT \u2192 WAIT when it sends VOTE_REQUEST and leaves WAIT only with every vote in, or on a timeout. A participant that votes VOTE_ABORT goes straight to ABORT; one that votes VOTE_COMMIT enters READY and gives up the right to decide alone. The shaded states are where a timeout matters, and READY is the one where it can block.',
+                    'Coordinator: INIT to WAIT on commit, sending VOTE_REQUEST; WAIT to ABORT on a VOTE_ABORT or timeout, sending GLOBAL_ABORT; WAIT to COMMIT on all VOTE_COMMIT, sending GLOBAL_COMMIT. Participant: INIT to READY on VOTE_REQUEST, sending VOTE_COMMIT; INIT to ABORT on VOTE_REQUEST or timeout, sending VOTE_ABORT; READY to ABORT on GLOBAL_ABORT; READY to COMMIT on GLOBAL_COMMIT.', '0 0 600 374')
+
+# ---------- Figure 6: recovery line vs inconsistent cut ----------
+s = '<defs>' + marker('c8f6a', 'var(--ds)') + '</defs>'
+P1, P2 = 70, 170
+for name, y in (('P1', P1), ('P2', P2)):
+    s += text(12, y + 4.5, name, INKB)
+    s += f'<line x1="44" y1="{y}" x2="{560 if name == "P1" else 520}" y2="{y}" style="stroke:var(--body);stroke-width:1.5"/>'
+def cp(x, y): return f'<rect x="{f(x - 6)}" y="{f(y - 6)}" width="12" height="12" style="fill:var(--ink)"/>'
+for x in (60, 150, 300, 470): s += cp(x, P1)
+for x in (60, 200, 420): s += cp(x, P2)
+s += text(60, P1 - 14, 'initial state', TXT, 'middle')
+# messages
+s += arrow(110, P1, 175, P2 - 4, 'c8f6a', 'var(--ds)', 1.5) + text(148, 112, 'm1', MONOA)
+s += arrow(240, P2, 270, P1 + 4, 'c8f6a', 'var(--ds)', 1.5) + text(262, 128, 'm2', MONOA)
+s += arrow(340, P1, 395, P2 - 4, 'c8f6a', 'var(--ds)', 1.5) + text(372, 112, 'm3', MONOA)
+s += crash(520, P2) + text(520, P2 + 26, 'P2 fails', BAD, 'middle')
+# recovery line (consistent) P1@470 -- P2@420
+s += f'<path d="M470,{P1 - 18} Q452,120 420,{P2 + 18}" style="stroke:var(--good);stroke-width:2.2;fill:none"/>'
+s += text(476, 40, 'recovery line', GOOD) + text(476, 56, 'consistent', TXT)
+# inconsistent cut P1@300 -- P2@420
+s += f'<path d="M300,{P1 - 18} Q350,120 420,{P2 + 22}" style="stroke:var(--bad);stroke-width:2;stroke-dasharray:6 4;fill:none"/>'
+s += text(150, 36, 'inconsistent cut', BAD) + text(150, 52, 'm3 received, not sent', TXT)
+figs['f6'] = figure(s, 'Black squares are checkpoints. A set of checkpoints, one per process, is a consistent cut when every message it records as received is also recorded as sent; a message sent but not yet received is fine (it is in transit, or will be resent). Pairing P1’s checkpoint at 300 with P2’s at 420 is inconsistent: P2’s state includes m3, but P1’s doesn’t include sending it. When P2 fails, the recovery line is the most recent consistent cut, here P1’s last checkpoint with P2’s last.',
+                    'Two process timelines with checkpoints. Messages m1 from P1 to P2, m2 from P2 to P1, m3 from P1 to P2. A green curve joins P1 at its last checkpoint and P2 at its last checkpoint, labeled recovery line. A dashed red curve joins P1 at its third checkpoint and P2 at its last, labeled inconsistent cut, m3 received but not sent.', '0 0 600 210')
+
+with open('ch8-figs.out', 'w') as fo:
+    for k, v in figs.items():
+        fo.write(k + '\t' + v + '\n')
+print('wrote', len(figs), 'figures')
