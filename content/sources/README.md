@@ -8,8 +8,9 @@ Since then the page itself is the source of truth: its data lives in the `<scrip
   recovered Chapter 5b source reproduced the published HTML exactly (except three legacy practice ids), and on 12/3
   re-rendering and merging `07-ds-ch7.md` reproduced the published Chapter 7 section byte for byte.
   It needs `marked@12`, `js-yaml` and `highlight.js`.
-- `acronyms.yaml` is the acronym dictionary used for first-use expansions. Overrides per section: `ds-ch5b` (CS) and,
-  since 12/3, `ds-ch9` (TP = true positive, SIEM, PBFT; the course-wide TP means transaction processing).
+- `acronyms.yaml` is the acronym dictionary used for first-use expansions. Overrides per section: `ds-ch5b` (CS),
+  since 12/3 `ds-ch9` (TP = true positive, SIEM, PBFT; the course-wide TP means transaction processing), and since
+  12/5 `ds-fin` (PEKS).
 - `05-ch5b.md` is the full source of the Chapter 5 Part 2 page as of the 10/29 sync.
 - `06-w6.md` is the Math Week 6 teaching page. Its body, overview, pitfalls, connections and vocabulary
   re-render exactly, but it does NOT contain that page's reference sheet or its 14 older flashcards and
@@ -128,3 +129,28 @@ has no posted solution; lesson 2.4's posted solution describes specificity with 
 730/880 is right); the Homework 2 #5 solution works 53 people while the problem says 36; Homework 3 #6's last part
 answers P(sum ≥ 8) instead of P(sum = 8); Homework 4 #4's last line is missing parentheses (0.8125 is right); Homework 4
 #5's long image description disagrees with the posted answers in places; Homework 4 #8 has no posted solution.
+
+CS 450 final review (12/5): `ds-fin.md` is the `ds-fin` section ("Final exam review", mark Fin, week 12, order 9.5),
+complete on its own (no older items). Checked 12/5 on Canvas (course 2732453, read through the owner's signed-in Chrome)
+against the practice exam CS450Fall2026FinalPractice.pdf (11 pages, posted with the Fri 12/4 noon announcement), the
+Final exam assignment page, the announcements, CS450-Ch05-Part3.pdf (23 slides, uploaded the evening of Mon 11/2) and
+slide 57 of the Chapter 3 slides; the Lab 2 description comes from `lab2/README.md` in the owner's lab-repo clone. The
+practice-exam answers are worked on the page, not taken from an instructor key (none was posted as of 12/5); questions
+are paraphrased, never copied. The Chapter 5 Part 3 section is the companion's only coverage of event matching and
+location systems. The ten-question mock final and its five problems are original and aimed at what the practice exam
+leaves out. Three figures are inline SVG from `ds-fin-figs.py` (writes `ds-fin-figs.out`, one `key<TAB>figure` per
+line; paste a line over the old `<figure>` line, then delete the .out file). Every `data-focus` link was checked
+against the chapter pages' heading ids. In check 1(h) and the at-a-glance table, CAP is written `<abbr>CAP</abbr>` (no
+title) so the acronym pass does not print the answer in the question.
+**It is not in `#guide-data`** either: it lives in `data/ds-fin.js`, loaded after `data/st-w1-4.js`. That file is
+generated: edit `ds-fin.md`, then run `node tools/render-ds-fin.js` and `npm run build`. Its hook inserts the section
+after `ds-ch9`, adds `ds-fin` to the "Final (whole course)" preset and the week 11 and finals-week lists, and adds a
+Final review link after "open office hours for questions." in the course intro.
+Flagged on Canvas as of 12/5: practice-exam Question 4's parts (a)–(c) refer to steps ①–⑧, but the posted figure has no
+step markers and no HTTP request (the page gives the numbering that fits); the "Logical Positioning: Vivaldi" slide
+writes step 5 as x_i ← x_i + δ·u instead of δ·F_ij (= δ·e·u), which moves a node away from P_j even when it is
+already too far. Also found: the Chapter 3 page lacks the four code-mobility paradigms of slide 57 (the final review
+covers them for practice 1(a)); the CS 450 meta said the practice exam was due out Thu 12/3 (the 11/30 lab slides'
+date), corrected to Fri 12/4; `ds-ch4.json` expanded RDP (relative delay penalty) as Remote Desktop Protocol, now fixed
+in that one place (the course dictionary still maps RDP to Remote Desktop Protocol, so write "relative delay penalty"
+in full in new CS 450 text).

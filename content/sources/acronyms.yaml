@@ -158,6 +158,8 @@ st:
 overrides:
   ds-ch5b:
     CS: critical section
+  ds-fin:
+    PEKS: public-key encryption with keyword search
   ds-ch9:
     TP: [true positive, true positives]
     SIEM: security information and event management

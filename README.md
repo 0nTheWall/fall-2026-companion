@@ -53,10 +53,12 @@ directly. Strings are HTML; keep `<abbr title="...">` expansions consistent with
 
 ### Side files
 
-Two sections are not in `content/data` but in JavaScript files the page loads before the app starts, because the
+Some sections are not in `content/data` but in JavaScript files the page loads before the app starts, because the
 artifact's `index.html` had grown past the 4 MiB limit for reading it back:
 
 - `site/files/data/st-fin.js`: the Math 270 final review page (`st-fin`) plus its presets and links.
+- `site/files/data/ds-fin.js`: the CS 450 final review page (`ds-fin`) plus its preset and links. Generated: edit
+  `content/sources/ds-fin.md`, then run `node tools/render-ds-fin.js`.
 - `site/files/data/st-w1-4.js`: the rewritten Math Weeks 1–4 (`st-w1`…`st-w4`); it replaces the older copies that are still
   in `content/data/st/sections/` (unused).
 

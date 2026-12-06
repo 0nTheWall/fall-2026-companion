@@ -15,6 +15,18 @@ the build; `content/sources/README.md` has the history of every page and what wa
 - Homework forbids AI answers, so homework guides give approaches only, never worked answers to the assigned problems.
 - Teaching-page format: the Week 6 style (what the page connects to from earlier weeks, and how it leads into the next).
 
+## Where the course material lives
+
+- **CS 450 Canvas:** https://bc.instructure.com/courses/2732453/modules (course 2732453): slides, quizzes, announcements,
+  the practice exam.
+- **Math 270 Canvas:** https://bc.instructure.com/courses/2737084/modules (course 2737084): lessons, homework, solutions,
+  the Final Exam Information page (`/pages/final-exam-information`).
+- Canvas needs a signed-in browser. A plain web fetch only gets the login page, so read it through Claude in Chrome (the
+  owner's signed-in Chrome), or ask the owner to download the file.
+- **CS 450 lab handouts:** the instructor's lab READMEs are in the owner's clone of the lab repo,
+  `~/CS450/cs450-fall26-labs` (upstream `torsten-grabs-bc/cs450-fall26-labs`): `lab0/`, `lab1/`, `lab2/README.md` and
+  the `DEBUGGING.md` files. The meta calls the lab README the authoritative handout. Never put lab solutions in the page.
+
 ## Dates that matter
 
 - CS 450 final: Wed 12/9, 11:30–1:20, B262, two double-sided sheets of notes, no devices.

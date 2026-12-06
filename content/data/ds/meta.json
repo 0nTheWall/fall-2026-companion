@@ -6,7 +6,7 @@
  "refNote": "Final: 2 double-sided pages",
  "refIntro": "Everything condensed. Both exams let you bring two sheets of notes, both sides, handwritten or printed. Use this as the raw material for yours: download the printable version, cut it down to what you actually forget, and write the rest from memory. Deciding what to leave off is half the studying.",
  "printNote": "Exams allow 2 double-sided sheets of notes. Trim this down before you print.",
- "intro": "<p><strong>Grading:</strong> five equal parts, 20% each: quizzes (Quizzes 1–9 plus 5.2), lab checkpoints (CP0–CP5, pass/fail, never late), lab assignments (Lab 1, Lab 2 and the written exercise; the Lab 2 performance report was dropped on 11/26, and submitting the course evaluation screenshot adds 35 bonus points to this group), the midterm, and the final.</p>\n<p><strong>Exams:</strong> on paper, in person. No devices, no AI, no books. You may bring <strong>two sheets of notes, both sides</strong>. The midterm was <strong>Mon Oct 26</strong> in R210 and covered Chapters 1–4, the Chapter 5 clocks part, CP0–CP1, quizzes 1–5 and the reflection questions (multiple choice, pseudo-code, conceptual and problem solving). The <strong>final (Wed Dec 9, 11:30–1:20, room B262)</strong> covers the whole course. A <strong>practice exam</strong> was due to be released Thu 12/3 and reviewed in the Mon 12/7 session; Tue 12/8 is student success day, with open office hours for questions. Quiz history pages on Canvas show your answers and the correct ones, so the chapter pages include the questions from Quizzes 1, 2 and 4 as practice.</p>\n<p><strong>Labs:</strong> one Java 21 system built in three passes, run in Docker Compose on your laptop: the harness (Lab 0), a key-value store over a TCP line protocol and then REST, made concurrent and benchmarked (Lab 1), and a replicated store with per-key locks and two-phase commit (Lab 2). The course repo&#39;s lab README is the authoritative handout.</p>\n<p><strong>AI policy:</strong> allowed for quizzes and labs if you cite it (what it helped with, how, what you asked). Not allowed on exams. You must be able to explain any code you submit.</p>\n",
+ "intro": "<p><strong>Grading:</strong> five equal parts, 20% each: quizzes (Quizzes 1–9 plus 5.2), lab checkpoints (CP0–CP5, pass/fail, never late), lab assignments (Lab 1, Lab 2 and the written exercise; the Lab 2 performance report was dropped on 11/26, and submitting the course evaluation screenshot adds 35 bonus points to this group), the midterm, and the final.</p>\n<p><strong>Exams:</strong> on paper, in person. No devices, no AI, no books. You may bring <strong>two sheets of notes, both sides</strong>. The midterm was <strong>Mon Oct 26</strong> in R210 and covered Chapters 1–4, the Chapter 5 clocks part, CP0–CP1, quizzes 1–5 and the reflection questions (multiple choice, pseudo-code, conceptual and problem solving). The <strong>final (Wed Dec 9, 11:30–1:20, room B262)</strong> covers the whole course. A <strong>practice exam</strong> was posted Fri 12/4 (the 11/30 lab slides had said Thu 12/3) and is reviewed in the Mon 12/7 session; Tue 12/8 is student success day, with open office hours for questions. Quiz history pages on Canvas show your answers and the correct ones, so the chapter pages include the questions from Quizzes 1, 2 and 4 as practice.</p>\n<p><strong>Labs:</strong> one Java 21 system built in three passes, run in Docker Compose on your laptop: the harness (Lab 0), a key-value store over a TCP line protocol and then REST, made concurrent and benchmarked (Lab 1), and a replicated store with per-key locks and two-phase commit (Lab 2). The course repo&#39;s lab README is the authoritative handout.</p>\n<p><strong>AI policy:</strong> allowed for quizzes and labs if you cite it (what it helped with, how, what you asked). Not allowed on exams. You must be able to explain any code you submit.</p>\n",
  "genRules": "Textbook: van Steen & Tanenbaum, Distributed Systems, 4th edition. Use its terminology (e.g., distribution transparency types, happened-before, vector clocks VC_i, succ(k), finger table FT_p[i], N_R/N_W quorums, 2PC states INIT/WAIT/READY/COMMIT/ABORT).\nExams are on paper with no devices, so favor problems that are traced, computed or explained by hand: timestamp traces, election traces, 2PC scenarios, quorum arithmetic, finger tables, NTP offset/delay, queueing (U, R = S/(1-U)), availability (MTTF/(MTTF+MTTR)).\nThe labs use Java 21 and Docker Compose; do not ask for lab solutions.\n",
  "scopes": {
   "Midterm (Ch. 1–4 + clocks, reflection questions)": [
@@ -133,7 +133,7 @@
     "ds-ch9"
    ],
    "label": "Week 11",
-   "note": "Monday 11/30 lab: Quiz 7 answer key, CP3/CP4 walk-through, CP5 work. Quiz 8 due Tue 12/1. CP5 and Lab 2 due Wed 12/2. Wednesday 12/2: Chapter 9 (security) and Q&A. Practice exam due out Thu 12/3. Quiz 9 due Sun 12/6."
+   "note": "Monday 11/30 lab: Quiz 7 answer key, CP3/CP4 walk-through, CP5 work. Quiz 8 due Tue 12/1. CP5 and Lab 2 due Wed 12/2. Wednesday 12/2: Chapter 9 (security) and Q&A. Practice exam posted Fri 12/4. Quiz 9 due Sun 12/6."
   },
   {
    "n": 12,
@@ -274,8 +274,8 @@
   },
   {
    "id": "ds-practice",
-   "date": "2026-12-03",
-   "title": "Practice exam released (per the 11/30 lab slides)",
+   "date": "2026-12-04",
+   "title": "Practice exam posted (12/4 announcement; the 11/30 lab slides had said 12/3)",
    "kind": "exam"
   },
   {
