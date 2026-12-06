@@ -68,6 +68,19 @@ To change one: edit its source (`fin.md`, `01-w1.md`…), render it with `parseF
 `npm run render` refuses these on purpose. Folding them back into `content/data` is a sensible clean-up now that the
 repo, not a download, is the working copy, but do it after the finals: it changes how the page boots.
 
+## Exporting the question log
+
+Questions asked through "Ask Claude" are saved in the artifact's database (for the owner, the document
+`progress/qlog`), not in the repo. To get them as Markdown, one file per chapter, ask Claude (a session with the
+artifact tools) to read that document with `db_get`, save its data to a file, and run:
+
+```bash
+node tools/export-qlog.js path/to/qlog.json   # -> questions/<chapter id>.md + questions/qlog.json
+```
+
+`questions/` is git-ignored on purpose: the repo and the artifact's `src/` are public. Each export merges into
+`questions/qlog.json` by id, so questions the page has dropped (it keeps the latest 200) stay in the export.
+
 ## Make your own copy
 
 Your copy gets its own artifact, so anything the page stores (such as a question log, if it ever gets one) stays
