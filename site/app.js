@@ -1194,6 +1194,7 @@ for (const c of Object.values(C)) for (const s of c.sections.concat(c.appendices
 
 let route = { c: 'home', v: 'home' };
 let CAP = { sample: null, downloads: null };
+let askHooks = null; // set by the Ask module below
 
 // ================= routing =================
 function routeToHash(r) {
@@ -1474,6 +1475,7 @@ function render(opts = {}) {
   mountToolSlots(page);
   wireCopy(page);
   refreshSide();
+  if (askHooks) askHooks.onRoute();
   if (opts.focus) { const el = document.getElementById(opts.focus); if (el) { scrollToTarget(el, false); return; } }
   if (opts.keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
   updateActiveTopic();
@@ -1756,7 +1758,7 @@ function flashcardsPanel(cards, opts) {
     stage.append(card, grades);
     renderMath(card);
     fcKeyHandler = e => {
-      if (e.target.closest('input, textarea, select')) return;
+      if (e.target.closest('input, textarea, select, .ask-panel')) return;
       if ((e.key === ' ' || e.key === 'Enter') && !flipped) { e.preventDefault(); flip(); }
       else if (flipped && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); grade(+e.key - 1); }
     };
@@ -2169,6 +2171,194 @@ function viewSearch() {
   return page;
 }
 
+// ================= ask Claude (chat box + highlight to ask) =================
+// Only shown when the viewer can ask Claude (CAP.sample). Nothing is saved: the thread lives in this tab until it is
+// cleared or the page reloads. Each question carries the page it was asked on, so answers stay grounded in the notes.
+const Ask = (() => {
+  const MAX_TURNS = 10, QUOTE_MAX = 1500, EXCERPT = 14000;
+  let enabled = false, open = false, ctl = null, thread = [], quote = '', lastPage = null;
+  const chatIcon = () => { const svg = s('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }); svg.append(s('path', { d: 'M3.5 4.5h13v9h-7l-4 3v-3h-2z' })); return svg; };
+
+  const fab = h('button', { class: 'ask-fab', type: 'button', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'ask-panel' }, chatIcon(), h('span', null, 'Ask Claude'));
+  const pill = h('button', { class: 'ask-pill', type: 'button', hidden: true }, chatIcon(), h('span', null, 'Ask about this'));
+  const where = h('p', { class: 'ask-where' });
+  const log = h('div', { class: 'ask-log', 'aria-live': 'polite' });
+  const quoteBox = h('div', { class: 'ask-quote', hidden: true });
+  const quick = h('div', { class: 'ask-quick', hidden: true });
+  const ta = h('textarea', { class: 'inp', id: 'ask-input', rows: 2, placeholder: 'Ask about this page…', 'aria-label': 'Your question' });
+  const send = h('button', { class: 'btn primary', type: 'submit' }, 'Ask');
+  const clearBtn = h('button', { class: 'btn ghost small', type: 'button' }, 'Clear');
+  const closeBtn = h('button', { class: 'btn ghost small ask-x', type: 'button', 'aria-label': 'Close' }, '✕');
+  const form = h('form', { class: 'ask-form' }, ta, send);
+  const panel = h('aside', { class: 'ask-panel', id: 'ask-panel', hidden: true, 'aria-label': 'Ask Claude' },
+    h('div', { class: 'ask-head' }, h('div', null, h('h2', null, 'Ask Claude'), where), h('div', { class: 'ask-tools' }, clearBtn, closeBtn)),
+    log, quoteBox, quick, form,
+    h('p', { class: 'ask-note' }, 'Nothing is saved: clearing or reloading forgets the chat. Uses your Claude usage. Answers can be wrong, so check them against the notes. For homework it explains the approach, not the answer.'));
+  shellEl.append(fab, pill, panel);
+
+  // ----- what page is this, and what material goes with the question -----
+  function pageInfo() {
+    const r = route;
+    const sec = (r.v === 'sec' || r.v === 'app') && SEC[r.id] ? SEC[r.id] : null;
+    const cid = sec ? sec.course || r.c : (r.c === 'ds' || r.c === 'st') ? r.c : null;
+    const h1 = $('h1', main);
+    return { key: routeToHash(r), sec, cid, title: sec ? sec.title : (h1 ? h1.textContent.trim() : 'Fall 2026 Companion') };
+  }
+  const norm = t => String(t || '').replace(/\s+/g, ' ').trim();
+  function excerpt(full, anchor) {
+    if (full.length <= EXCERPT) return full;
+    let at = -1;
+    if (anchor) { at = full.indexOf(anchor.slice(0, 80)); if (at < 0) at = full.indexOf(anchor.slice(0, 30)); }
+    if (at < 0) return full.slice(0, EXCERPT) + ' […]';
+    const from = clamp(at - EXCERPT / 2, 0, full.length - EXCERPT);
+    return (from > 0 ? '[…] ' : '') + full.slice(from, from + EXCERPT) + (from + EXCERPT < full.length ? ' […]' : '');
+  }
+  function contextBlock(info, q) {
+    const full = norm(info.sec ? (info.sec.text || plainText(info.sec.body || '')) : main.innerText);
+    const heading = activeTopic && document.getElementById(activeTopic);
+    const anchor = q ? norm(q) : heading ? norm(heading.textContent) : '';
+    const meta = info.cid ? C[info.cid].meta : null;
+    return [
+      `PAGE: ${info.title}${info.sec && info.sec.subtitle ? ' (' + info.sec.subtitle + ')' : ''}${meta ? ' — ' + meta.code + ', ' + COURSE_NAMES[info.cid] : ''}`,
+      info.sec && info.sec.sheetText ? `SECTION SUMMARY:\n${info.sec.sheetText.slice(0, 4000)}` : '',
+      `MATERIAL ON THIS PAGE (excerpt):\n${excerpt(full, anchor)}`,
+      meta && meta.genRules ? `COURSE CONVENTIONS:\n${meta.genRules}` : '',
+    ].filter(Boolean).join('\n\n');
+  }
+  function instructions() {
+    return `You are a study helper built into a student's companion site for CS 450 (Distributed Systems) and Math 270 (Probability & Stats), Fall 2026. Answer their questions about the course material. Each question comes with the page it was asked on.\n` +
+      `- Ground every answer in the page material given with the question, using its terms and notation. If you go beyond it, say so in a few words. If you are unsure, say so.\n` +
+      `- Spell out every acronym the first time you use it, e.g. "two-phase commit (2PC)".\n` +
+      `- Math 270 exams allow no calculator: for Math 270, show arithmetic that can be done by hand and leave exact forms such as 2Φ(−1.8) or e^{-2}.\n` +
+      `- The courses forbid AI-written homework and lab answers. If a question is, or looks like, an assigned homework problem or lab task, explain the idea and the approach and point to the relevant part of the material, but do not work out its final answer or write its solution code.\n` +
+      `- Be direct: under 200 words unless the student asks for more. Markdown only: **bold**, lists, \`code\`, $...$ for inline math and $$...$$ for display math. No headings.`;
+  }
+
+  // ----- rendering -----
+  function msgEl(role, text, q) {
+    if (role === 'user') return h('div', { class: 'ask-msg user' }, q ? h('blockquote', null, q.length > 280 ? q.slice(0, 280) + '…' : q) : null, h('p', null, text));
+    const el = h('div', { class: 'ask-msg claude' }); el.innerHTML = mdLite(text); renderMath(el); return el;
+  }
+  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  function setQuote(q) {
+    quote = q ? q.slice(0, QUOTE_MAX) : '';
+    quoteBox.hidden = quick.hidden = !quote;
+    quoteBox.replaceChildren();
+    quick.replaceChildren();
+    if (!quote) { ta.placeholder = 'Ask about this page…'; return; }
+    quoteBox.append(h('span', { class: 'ask-quote-text' }, quote.length > 220 ? quote.slice(0, 220) + '…' : quote),
+      h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Remove the highlighted text', onclick: () => { setQuote(''); ta.focus(); } }, '✕'));
+    for (const [label, ask] of [['Explain this', 'Explain the highlighted text in plain terms.'], ['Give an example', 'Give a short concrete example of the highlighted idea.'], ['How is this tested?', 'How might the highlighted idea show up on the exam, and what mistake do people make with it?']])
+      quick.append(h('button', { class: 'btn small', type: 'button', onclick: () => submit(ask) }, label));
+    ta.placeholder = 'Ask about the highlighted text…';
+  }
+  function refreshWhere() {
+    const info = pageInfo();
+    where.textContent = 'On: ' + info.title;
+    const full = thread.length >= MAX_TURNS * 2;
+    ta.disabled = full;
+    if (full) ta.placeholder = 'This chat is long. Clear it to ask more.';
+  }
+
+  // ----- asking -----
+  async function submit(text) {
+    text = norm(text);
+    if (!text || ctl || !CAP.sample) return;
+    if (thread.length >= MAX_TURNS * 2) return;
+    const info = pageInfo();
+    const q = quote;
+    // the first question carries the instructions; any question asked on a new page, or about a highlight, carries that page's material
+    const needsContext = !thread.length || info.key !== lastPage || q;
+    let content = '';
+    if (!thread.length) content += instructions() + '\n\n';
+    if (needsContext) content += contextBlock(info, q) + '\n\n';
+    if (q) content += `HIGHLIGHTED BY THE STUDENT:\n"${q}"\n\n`;
+    content += `QUESTION: ${text}`;
+    lastPage = info.key;
+    thread.push({ role: 'user', content });
+    log.append(msgEl('user', text, q));
+    setQuote(''); ta.value = '';
+    const out = h('div', { class: 'ask-msg claude', 'aria-busy': 'true' }, h('p', { class: 'hint' }, 'Thinking…'));
+    log.append(out); log.scrollTop = log.scrollHeight;
+    ctl = new AbortController(); send.textContent = 'Stop'; send.type = 'button';
+    let answer = '';
+    const paint = t => { const stick = nearBottom(); out.innerHTML = mdLite(t); renderMath(out); if (stick) log.scrollTop = log.scrollHeight; };
+    try {
+      const res = await CAP.sample(thread.slice(), { signal: ctl.signal, cache: false, onText: ({ text: t }) => { answer = t; paint(t); } });
+      answer = res.text; paint(answer);
+      if (res.truncated) out.append(h('p', { class: 'hint' }, 'The answer was cut off. Ask it to continue.'));
+    } catch (e) {
+      if (e.text) { answer = e.text; paint(answer); }
+      const note = e.code === 'cancelled' ? 'Stopped.' :
+        (e.code === 'not_granted' || e.code === 'sampling_disabled') ? 'Asking Claude from this page is turned off for you.' :
+        e.code === 'rate_limited' ? 'Too many requests right now. Try again in a minute.' : 'That did not work. Try again in a moment.';
+      if (!answer) out.replaceChildren();
+      out.append(h('p', { class: 'hint' }, note));
+      if (e.code === 'not_granted' || e.code === 'sampling_disabled') { CAP.sample = null; disable(); }
+    } finally {
+      out.removeAttribute('aria-busy');
+      if (answer) thread.push({ role: 'assistant', content: answer });
+      else thread.pop(); // keep turns alternating: drop the unanswered question
+      ctl = null; send.textContent = 'Ask'; send.type = 'submit';
+      refreshWhere();
+    }
+  }
+  form.addEventListener('submit', e => { e.preventDefault(); submit(ta.value); });
+  send.addEventListener('click', e => { if (ctl) { e.preventDefault(); ctl.abort(); } });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(ta.value); } });
+  clearBtn.addEventListener('click', () => { if (ctl) ctl.abort(); thread = []; lastPage = null; log.replaceChildren(); setQuote(''); refreshWhere(); ta.focus(); });
+
+  // ----- open / close -----
+  function show(q) {
+    if (!enabled) return;
+    if (q !== undefined) setQuote(q);
+    open = true; panel.hidden = false; fab.hidden = true; fab.setAttribute('aria-expanded', 'true'); hidePill();
+    refreshWhere();
+    if (!log.childElementCount) log.append(h('p', { class: 'ask-empty' }, 'Ask anything about this page, or highlight text in the notes and choose “Ask about this”.'));
+    ta.focus();
+  }
+  function hide() {
+    open = false; panel.hidden = true; fab.hidden = !enabled; fab.setAttribute('aria-expanded', 'false');
+    if (enabled) fab.focus();
+  }
+  fab.addEventListener('click', () => show());
+  closeBtn.addEventListener('click', hide);
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); hide(); } });
+
+  // ----- highlight to ask -----
+  let selTimer = 0, selRange = null, selText = '';
+  function hidePill() { pill.hidden = true; selRange = null; selText = ''; }
+  function placePill() {
+    if (!selRange) return;
+    const rects = selRange.getClientRects(); const r = rects.length ? rects[rects.length - 1] : selRange.getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) { hidePill(); return; }
+    const w = pill.offsetWidth || 140, hgt = pill.offsetHeight || 36;
+    let top = r.bottom + 8; if (top + hgt > innerHeight - 8) top = r.top - hgt - 8;
+    pill.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px';
+    pill.style.top = clamp(top, 8, innerHeight - hgt - 8) + 'px';
+  }
+  function checkSelection() {
+    const sel = getSelection();
+    if (!enabled || !sel || sel.isCollapsed || !sel.rangeCount) { hidePill(); return; }
+    const range = sel.getRangeAt(0);
+    const node = range.commonAncestorContainer; const el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || !main.contains(el) || el.closest('input, textarea, select, .ask-panel')) { hidePill(); return; }
+    const text = norm(sel.toString());
+    if (text.length < 2) { hidePill(); return; }
+    selRange = range; selText = text; pill.hidden = false; placePill();
+  }
+  document.addEventListener('selectionchange', () => { clearTimeout(selTimer); selTimer = setTimeout(checkSelection, 180); });
+  addEventListener('scroll', () => { if (!pill.hidden) placePill(); }, { passive: true });
+  addEventListener('resize', () => { if (!pill.hidden) placePill(); });
+  pill.addEventListener('pointerdown', e => e.preventDefault()); // keep the selection when the pill is pressed
+  pill.addEventListener('click', () => { const t = selText; if (t) show(t); });
+
+  function enable() { enabled = true; document.body.classList.add('has-ask'); if (!open) fab.hidden = false; }
+  function disable() { enabled = false; document.body.classList.remove('has-ask'); fab.hidden = true; hidePill(); }
+  askHooks = { onRoute() { if (open) refreshWhere(); hidePill(); } };
+  return { enable };
+})();
+
 // ================= boot =================
 Store.init();
 (function boot() {
@@ -2177,7 +2367,7 @@ Store.init();
   route = r;
   render();
   if (window.claude && typeof window.claude.use === 'function') {
-    window.claude.use('sample').then(sm => { if (sm) { CAP.sample = sm; if (route.v === 'sec' && route.tab === 'practice') render({ keepScroll: true }); } }).catch(() => { });
+    window.claude.use('sample').then(sm => { if (sm) { CAP.sample = sm; Ask.enable(); if (route.v === 'sec' && route.tab === 'practice') render({ keepScroll: true }); } }).catch(() => { });
     window.claude.use('downloads').then(d => { if (d) { CAP.downloads = d; if (route.v === 'ref') render({ keepScroll: true }); } }).catch(() => { });
   }
 })();
