@@ -1,0 +1,11 @@
+{
+  "_about": "Copy this file to artifact.local.json (git ignores it) and fill it in. It names the artifact YOUR copy publishes to; see 'Make your own copy' in README.md.",
+  "slug": "",
+  "url": "",
+  "title": "CS 450 + Math 270 Companion",
+  "read": "owner",
+  "last_published": {
+    "version": "",
+    "commit": ""
+  }
+}

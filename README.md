@@ -1,7 +1,7 @@
 # CS 450 + Math 270 Companion (Fall 2026)
 
-Source for the study-companion artifact at https://claude.ai/artifact/92UsvXHGrxjG1nbHuBD2AX
-(slug `40fe0891-2a24-4313-af46-12911ab9c24c`, shared publicly).
+Source for the study-companion artifact. The original is at https://claude.ai/artifact/92UsvXHGrxjG1nbHuBD2AX.
+Want your own copy, with its own artifact? Fork this repo: see [Make your own copy](#make-your-own-copy).
 
 The repo was split from the live page on 12/4 and checked file by file: `npm run build` reproduces all 33 files of
 artifact version `1796434451-ac23` byte for byte (see `dist.sha256`).
@@ -30,6 +30,7 @@ connection for math to render.
 | `content/data/<course>/sections/*.json` | One file per chapter / week page |
 | `content/data/<course>/appendices/*.json` | Lab guide, conventions, Python, calculator, tables |
 | `content/sources/` | Markdown sources, figure scripts, `render.js`, `acronyms.yaml`, and the historical notes in `README.md`. Published as `src/` |
+| `artifact.example.json` | Template for `artifact.local.json` (git-ignored): which artifact this copy publishes to |
 | `tools/` | `build.js`, `render-section.js`, `merge.js`, `split.js`, `host.js`; `import/` is the one-time 12/4 import record |
 
 ## Everyday edits
@@ -67,17 +68,57 @@ To change one: edit its source (`fin.md`, `01-w1.md`…), render it with `parseF
 `npm run render` refuses these on purpose. Folding them back into `content/data` is a sensible clean-up now that the
 repo, not a download, is the working copy, but do it after the finals: it changes how the page boots.
 
+## Make your own copy
+
+Your copy gets its own artifact, so anything the page stores (such as a question log, if it ever gets one) stays
+separate from everyone else's.
+
+1. On GitHub, click **Fork**. A fork of a public repo is public, so don't commit anything personal to it.
+2. Clone your fork, then `npm install` and `npm run build`.
+3. Ask Claude (a session with the artifact tools) to publish `dist/` as a **new** artifact with `publish_files`: all
+   files, no slug. It starts private to you.
+4. `cp artifact.example.json artifact.local.json` and fill in the new artifact's slug, URL and version, plus the
+   commit you built from. Git ignores this file, so it never conflicts with updates and never points anyone else at
+   your artifact. It is also how Claude knows where to publish: never publish to an artifact that isn't the one named
+   there.
+
+## Getting updates (forks)
+
+Your fork doesn't update itself. Once, add the original as `upstream`:
+
+```bash
+git remote add upstream https://github.com/0nTheWall/fall-2026-companion.git
+```
+
+Then, whenever you want the latest (or click **Sync fork** on GitHub and `git pull`):
+
+```bash
+git add -A && git commit -m "work in progress"   # if you have changes
+git pull --no-rebase upstream main
+npm run build
+```
+
+Then publish to your artifact as below. Pulling changes only the repo; your artifact stays as it was until you
+republish.
+
+A conflict happens only where you and the original edited the same file. If it's `dist.sha256`, don't resolve it by
+hand: finish the merge with either version, run `npm run build`, and commit the file it writes.
+
 ## Publishing to the artifact
 
-Publishing needs the artifact tools, which a claude.ai chat has; check whether your Claude Code session has them. Steps:
+Publishing needs the artifact tools, which a claude.ai chat has; check whether your Claude Code session has them.
+Everything about the target comes from `artifact.local.json`; if it's missing, see
+[Make your own copy](#make-your-own-copy) (or, for the original, ask its owner for the slug). Steps:
 
 1. `npm run build`.
 2. Make sure nobody changed the artifact outside the repo: compare the artifact's `list_files` checksums with
-   `dist.sha256` from the commit you last published. If they differ, bring those changes into the repo first
-   (other chats were editing it directly as late as 12/4).
-3. Publish only the changed files from `dist/` with `publish_files` (patch mode), `base_version` = the current version,
-   `shared_live: "public"`, `artifact_title: "CS 450 + Math 270 Companion"`.
-4. Commit, and note the new version id in the commit message.
+   `git show <last_published.commit>:dist.sha256`. If they differ, bring those changes into the repo first
+   (other chats were editing the original directly as late as 12/4).
+3. Publish only the changed files from `dist/` with `publish_files` (patch mode): `slug` from the config,
+   `base_version` = the artifact's current version, and, if its `read` is not `owner`, `shared_live` = that value
+   (with `artifact_title` = its title when it's `public`).
+4. Commit, noting the new version id in the commit message, then update `last_published` in `artifact.local.json`
+   to that version and commit.
 
 The host wraps `index.html` in its own `<!doctype html>…<body>` skeleton plus `\n</body></html>`; `tools/host.js`
 handles that, and `dist.sha256` lists the checksums as served.

@@ -1,6 +1,7 @@
 # Working on the companion
 
-This repo is the source of truth for the "CS 450 + Math 270 Companion" artifact. Read `README.md` for the layout and
+This repo is the source of truth for a "CS 450 + Math 270 Companion" artifact: the original, or a fork's own copy.
+Which artifact this clone publishes to is in `artifact.local.json` (git-ignored; see below). Read `README.md` for the layout and
 the build; `content/sources/README.md` has the history of every page and what was checked against what.
 
 ## Content rules (from the owner)
@@ -22,9 +23,9 @@ the build; `content/sources/README.md` has the history of every page and what wa
 - **Math 270 Canvas:** https://bc.instructure.com/courses/2737084/modules (course 2737084): lessons, homework, solutions,
   the Final Exam Information page (`/pages/final-exam-information`).
 - Canvas needs a signed-in browser. A plain web fetch only gets the login page, so read it through Claude in Chrome (the
-  owner's signed-in Chrome), or ask the owner to download the file.
-- **CS 450 lab handouts:** the instructor's lab READMEs are in the owner's clone of the lab repo,
-  `~/CS450/cs450-fall26-labs` (upstream `torsten-grabs-bc/cs450-fall26-labs`): `lab0/`, `lab1/`, `lab2/README.md` and
+  user's signed-in Chrome), or ask the user to download the file.
+- **CS 450 lab handouts:** the instructor's lab READMEs are in the user's clone of the lab repo
+  (the original owner's is `~/CS450/cs450-fall26-labs`; upstream `torsten-grabs-bc/cs450-fall26-labs`): `lab0/`, `lab1/`, `lab2/README.md` and
   the `DEBUGGING.md` files. The meta calls the lab README the authoritative handout. Never put lab solutions in the page.
 
 ## Dates that matter
@@ -34,7 +35,9 @@ the build; `content/sources/README.md` has the history of every page and what wa
 
 ## Before publishing
 
-1. `npm run build` must succeed.
-2. Compare the artifact's current `list_files` checksums with `dist.sha256` from the last published commit. Other chats
-   may edit the artifact directly; import their changes before overwriting anything.
-3. Publish only changed files, then commit with the new version id.
+1. Read `artifact.local.json`. Publish only to the slug it names. If it's missing, stop and ask: in a fork, follow
+   "Make your own copy" in `README.md` to create the fork's own artifact; never publish to the original's.
+2. `npm run build` must succeed.
+3. Compare the artifact's current `list_files` checksums with `git show <last_published.commit>:dist.sha256`. Other
+   chats may edit the artifact directly; import their changes before overwriting anything.
+4. Publish only changed files, commit with the new version id, then update `last_published` in `artifact.local.json`.
