@@ -478,15 +478,20 @@ abbr[title]{text-decoration:underline dotted;text-decoration-color:color-mix(in 
 
 /* Ask Claude: a floating button, a pill beside highlighted text, and a side panel (a bottom sheet on phones). */
 .has-ask .main{padding-bottom:150px}
-.ask-fab,.ask-pill{position:fixed;z-index:42;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
-.ask-fab{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));min-height:46px;padding:0 18px 0 14px;border-radius:23px;font-size:15px}
-.ask-pill{min-height:36px;padding:0 12px 0 10px;border-radius:18px;font-size:13.5px;z-index:44}
-.ask-fab svg,.ask-pill svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-.ask-fab:hover,.ask-pill:hover{filter:brightness(1.07)}
+.ask-fab,.ask-pill{position:fixed;z-index:42;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--surface);cursor:pointer;opacity:.72;box-shadow:0 1px 3px rgba(20,22,26,.18);transition:opacity .15s,transform .15s}
+.ask-fab{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:38px;height:38px}
+.ask-pill{width:30px;height:30px;z-index:44;opacity:.85}
+.ask-fab::before,.ask-pill::before{content:"";position:absolute;inset:-6px;border-radius:50%} /* a 44px+ touch target around a small dot */
+.ask-fab .spark{width:19px;height:19px}.ask-pill .spark{width:16px;height:16px}
+.spark{fill:currentColor;flex:none}
+.ask-fab:hover,.ask-fab:focus-visible,.ask-pill:hover,.ask-pill:focus-visible{opacity:1;transform:scale(1.06)}
 .ask-fab[hidden],.ask-pill[hidden],.ask-panel[hidden],.ask-quote[hidden],.ask-quick[hidden]{display:none}
 .ask-panel{position:fixed;z-index:43;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:min(640px,calc(100dvh - var(--topbar) - 32px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--rule);border-radius:14px;box-shadow:0 2px 6px rgba(20,22,26,.08),0 18px 48px rgba(20,22,26,.18);overflow:hidden}
 .ask-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 12px 10px 16px;border-bottom:1px solid var(--rule-soft)}
-.ask-head h2{margin:0;font-size:18px;line-height:1.2}
+.ask-head h2{margin:0;font-size:18px;line-height:1.2;display:flex;align-items:center;gap:6px}
+.ask-head h2 .spark{width:17px;height:17px;color:var(--accent)}
+.ask-past{display:inline-block;margin-top:3px;font-size:13px}
+.ask-past[hidden]{display:none}
 .ask-where{margin:2px 0 0;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ask-tools{display:flex;gap:4px;flex:none}
 .ask-tools .btn{min-height:32px}
@@ -507,9 +512,33 @@ abbr[title]{text-decoration:underline dotted;text-decoration-color:color-mix(in 
 .ask-form{display:flex;gap:8px;align-items:flex-end;padding:10px 12px 6px}
 .ask-form textarea.inp{flex:1;min-height:44px;max-height:140px;font-size:16px;resize:none}
 .ask-form .btn{min-height:44px;padding:0 16px}
-.ask-note{margin:0;padding:0 14px 10px;font-size:13px;line-height:1.4;color:var(--muted)}
+.ask-note{padding:0 14px 10px;font-size:13px;line-height:1.4;color:var(--muted)}
+.ask-note p{margin:4px 0 0}
+.ask-logon{display:flex;align-items:center;gap:7px;color:var(--body);cursor:pointer;min-height:28px}
+.ask-logon input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 @media (max-width:600px){
   .ask-panel{left:0;right:0;bottom:0;width:100%;height:min(80dvh,640px);border-radius:14px 14px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
-  .ask-fab{padding:0 14px}
 }
 @media print{.ask-fab,.ask-pill,.ask-panel{display:none!important}}
+@media (prefers-reduced-motion:reduce){.ask-fab:hover,.ask-pill:hover,.ask-fab:focus-visible,.ask-pill:focus-visible{transform:none}}
+
+/* Question log: a chapter's Questions tab and the course-wide "Questions asked" page */
+.qa-intro{margin:4px 0 10px;color:var(--muted);font-size:15px}
+.qa-top{margin:0 0 18px}
+.qa-top .btnrow{align-items:center}
+.qa-top textarea{margin-top:10px;font-family:var(--f-mono);font-size:13px}
+.qa{padding:14px 0 12px;border-top:1px solid var(--rule-soft);max-width:72ch}
+.qa-meta{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.qa-prev{margin:0 0 6px;font-size:13.5px;color:var(--muted)}
+.qa-quote{margin:0 0 8px;padding:4px 0 4px 11px;border-left:3px solid var(--accent);color:var(--body);font-size:14.5px}
+.qa-q{margin:0 0 6px;font-size:17px;line-height:1.35;font-family:var(--f-body);font-weight:700}
+.qa-sum{color:var(--body)}.qa-sum p{margin:0}
+.qa-foot{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:8px}
+.qa-more{flex:1;min-width:0}
+.qa-more summary{cursor:pointer;color:var(--accent-ink);font-size:14px;font-weight:700;width:max-content;min-height:28px}
+.qa-answer{margin-top:6px;padding:10px 14px;border:1px dashed var(--rule);border-radius:10px;font-size:15px}
+.qa-answer p{margin:0 0 8px}.qa-answer p:last-child{margin:0}.qa-answer ul,.qa-answer ol{margin:0 0 8px;padding-left:20px}
+.qa-group{margin-top:26px}
+.qa-group h2{display:flex;align-items:baseline;gap:8px;font-size:21px;margin:0 0 4px}
+.qa-group h2 a{color:var(--ink);text-decoration:none}.qa-group h2 a:hover{text-decoration:underline}
+.qa-count{font-family:var(--f-body);font-size:13px;font-weight:700;color:var(--muted)}

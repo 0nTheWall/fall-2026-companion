@@ -225,7 +225,7 @@ function toolShell(kicker, title, note) {
 //     other signed-in viewers → their private data/users/<id>/<doc>
 //  2. this browser only (localStorage)
 const meaningful = o => Object.values(o || {}).some(v => v && (Array.isArray(v) ? v.length > 0 : typeof v === 'object' ? Object.keys(v).length > 0 : true));
-const DOCS = ['cards-ds', 'cards-st', 'practice-ds', 'practice-st', 'log', 'planner', 'gen-ds', 'gen-st'];
+const DOCS = ['cards-ds', 'cards-st', 'practice-ds', 'practice-st', 'log', 'planner', 'gen-ds', 'gen-st', 'qlog'];
 const Store = {
   mode: 'starting', // 'db' | 'local' | 'none'
   cache: {},
@@ -1205,7 +1205,7 @@ function parseHash(hs) {
   hs = (hs || '').replace(/^#/, '');
   if (!hs) return null;
   const [c, v, id, tab] = hs.split('.');
-  if (c === 'home' || !C[c]) return { c: 'home', v: ['log', 'search'].includes(v) ? v : 'home' };
+  if (c === 'home' || !C[c]) return { c: 'home', v: ['log', 'search', 'questions'].includes(v) ? v : 'home' };
   if (!v) return { c, v: 'overview' };
   return { c, v, id, tab };
 }
@@ -1413,7 +1413,9 @@ function refreshSide() {
       side.append(wrap);
     }
     const open = logDoc().items.filter(x => !x.done).length;
-    side.append(h('p', { class: 'navgroup' }, 'Everywhere'), navLink('#home.log', '', 'Mistake log', 'Both courses', open ? { n: open } : null, route.v === 'log'));
+    const qn = qlogCourse(null).length;
+    side.append(...[h('p', { class: 'navgroup' }, 'Everywhere'), navLink('#home.log', '', 'Mistake log', 'Both courses', open ? { n: open } : null, route.v === 'log'),
+      (qn || CAP.sample) ? navLink('#home.questions', '', 'Questions asked', 'Both courses', qn ? { n: qn } : null, route.v === 'questions') : null].filter(Boolean));
   } else {
     const course = C[cid];
     side.append(h('p', { class: 'navgroup' }, 'Weeks'));
@@ -1427,10 +1429,11 @@ function refreshSide() {
     }
     const all = course.sections.flatMap(s => s.cards); const cs = cardStats(all);
     const open = logDoc().items.filter(x => !x.done && x.course === cid).length;
-    side.append(h('p', { class: 'navgroup' }, 'Study'),
+    side.append(...[h('p', { class: 'navgroup' }, 'Study'),
       navLink(`#${cid}.review`, '', 'Flashcard review', `${cs.fresh} new · ${cs.learned} learned`, cs.due ? { n: cs.due, hot: true } : null, route.v === 'review'),
       navLink(`#${cid}.quiz`, '', 'Practice quiz', 'Mix problems across weeks', null, route.v === 'quiz'),
-      navLink(`#${cid}.log`, '', 'Mistake log', null, open ? { n: open } : null, route.v === 'log'));
+      navLink(`#${cid}.log`, '', 'Mistake log', null, open ? { n: open } : null, route.v === 'log'),
+      (qlogCourse(cid).length || CAP.sample) ? navLink(`#${cid}.questions`, '', 'Questions asked', 'Your Ask Claude log', qlogCourse(cid).length ? { n: qlogCourse(cid).length } : null, route.v === 'questions') : null].filter(Boolean));
     side.append(h('p', { class: 'navgroup' }, 'Reference'),
       navLink(`#${cid}.ref`, '', 'Reference sheet', course.meta.refNote || null, null, route.v === 'ref'),
       navLink(`#${cid}.tools`, '', 'Interactive tools', `${Object.values(TOOLS).filter(t => t.course === cid).length} tools`, null, route.v === 'tools' || route.v === 'tool'));
@@ -1458,7 +1461,7 @@ function render(opts = {}) {
   main.innerHTML = '';
   let page;
   try {
-    if (r.c === 'home') page = r.v === 'log' ? viewLog(null) : r.v === 'search' ? viewSearch() : viewHome();
+    if (r.c === 'home') page = r.v === 'log' ? viewLog(null) : r.v === 'questions' ? viewQuestions(null) : r.v === 'search' ? viewSearch() : viewHome();
     else if (r.v === 'sec' && SEC[r.id]) page = viewSection(SEC[r.id], r.tab || 'notes');
     else if (r.v === 'review') page = viewReview(r.c);
     else if (r.v === 'quiz') page = viewQuiz(r.c);
@@ -1467,6 +1470,7 @@ function render(opts = {}) {
     else if (r.v === 'tool' && TOOLS[r.id]) page = viewTool(r.c, r.id);
     else if (r.v === 'app' && SEC[r.id]) page = viewAppendix(SEC[r.id]);
     else if (r.v === 'log') page = viewLog(r.c);
+    else if (r.v === 'questions') page = viewQuestions(r.c);
     else if (r.v === 'search') page = viewSearch();
     else page = viewCourseHome(r.c);
   } catch (e) { console.error(e); page = h('div', { class: 'page' }, h('p', null, 'Something went wrong rendering this view: ' + e.message)); }
@@ -1623,14 +1627,15 @@ function viewSection(s, tab) {
   page.append(pageHeader([s.mark || ('Week ' + s.week), s.dates, s.book], s.title, s.subtitle ? escH(s.subtitle) : null, examChips(s)));
   const gen = (genDoc(cid).s[s.id] || []);
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
-  const mk = (id, label, n) => h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(tab === id), onclick: () => go({ c: cid, v: 'sec', id: s.id, tab: id }) }, label, n !== undefined ? h('span', { class: 'n' }, n) : null);
+  const mk = (id, label, n) => h('button', { class: 'tab', role: 'tab', type: 'button', 'data-tab': id, 'aria-selected': String(tab === id), onclick: () => go({ c: cid, v: 'sec', id: s.id, tab: id }) }, label, n !== undefined ? h('span', { class: 'n' }, n) : null);
   const cs = cardStats(s.cards);
   const hasVocab = !!(s.vocab && s.vocab.length);
-  tabs.append(...[mk('notes', 'Notes'), hasVocab ? mk('vocab', 'Vocabulary', s.vocab.length) : null, mk('cards', 'Flashcards', cs.due ? `${cs.due} due` : s.cards.length), mk('practice', 'Practice', (s.practice.length + gen.length))].filter(Boolean));
+  tabs.append(...[mk('notes', 'Notes'), hasVocab ? mk('vocab', 'Vocabulary', s.vocab.length) : null, mk('cards', 'Flashcards', cs.due ? `${cs.due} due` : s.cards.length), mk('practice', 'Practice', (s.practice.length + gen.length)), (qlogSec(s.id).length || CAP.sample || tab === 'questions') ? questionsTab(cid, s, tab === 'questions') : null].filter(Boolean));
   page.append(tabs);
   if (tab === 'cards') page.append(flashcardsPanel(s.cards, { scope: s.id, sectionMode: true }));
   else if (tab === 'practice') page.append(practicePanel(s));
   else if (tab === 'vocab' && hasVocab) page.append(vocabPanel(s));
+  else if (tab === 'questions') page.append(questionsPanel(s));
   else {
     if (s.overview) page.append(h('div', { class: 'overview' }, h('div', { class: 'call-label' }, 'In plain English'), h('div', { class: 'prose', html: s.overview })));
     page.append(h('article', { class: 'prose', html: s.body }));
@@ -2171,16 +2176,118 @@ function viewSearch() {
   return page;
 }
 
+// ================= question log: what was asked through Ask Claude, per chapter =================
+// One Store doc ('qlog'), so it lives where the rest of the progress does: the owner's progress/ (owner-only), a
+// viewer's private data/users/<id>/, or this browser. Entries: {id, sec, course, page, q, quote?, prev?, sum, a, ts}.
+const QLOG_MAX = 200;
+function qlogDoc() { const d = Store.get('qlog'); d.items = d.items || []; return d; }
+const qlogSec = sid => qlogDoc().items.filter(x => x.sec === sid);
+const qlogCourse = cid => qlogDoc().items.filter(x => !cid || x.course === cid);
+function qlogAdd(e) {
+  const d = qlogDoc();
+  d.items.push(Object.assign({ id: 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: Date.now() }, e));
+  if (d.items.length > QLOG_MAX) d.items = d.items.slice(-QLOG_MAX);
+  Store.save('qlog');
+}
+function qlogRemove(id) { const d = qlogDoc(); d.items = d.items.filter(x => x.id !== id); Store.save('qlog'); }
+function qlogSaveNote() {
+  return Store.mode === 'db' ? 'Saved to your account. Only you can see it.' : Store.mode === 'local' ? 'Saved in this browser only.' : 'Not being saved here.';
+}
+function qWhen(ts) { const d = new Date(ts); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+const secLabel = sec => (sec.mark || (sec.week ? 'W' + sec.week : '')) ? `${sec.mark || 'W' + sec.week} · ${sec.title}` : sec.title;
+function questionsTab(cid, s, selected) {
+  const n = qlogSec(s.id).length;
+  return h('button', { class: 'tab', role: 'tab', type: 'button', 'data-tab': 'questions', 'aria-selected': String(selected), onclick: () => go({ c: cid, v: 'sec', id: s.id, tab: 'questions' }) }, 'Questions', n ? h('span', { class: 'n' }, n) : null);
+}
+function syncQuestionsTab() { // add or recount the tab in place, so a new question never re-renders the notes
+  if (route.v !== 'sec' || !SEC[route.id]) return;
+  const tabs = $('.tabs', main); if (!tabs) return;
+  const s = SEC[route.id], old = $('[data-tab="questions"]', tabs);
+  if (!old && !qlogSec(s.id).length && !CAP.sample) return;
+  const t = questionsTab(route.c, s, route.tab === 'questions');
+  if (old) old.replaceWith(t); else tabs.append(t);
+}
+function qEntryEl(it, showPage) {
+  const del = h('button', { class: 'btn ghost small', type: 'button' }, 'Delete');
+  let armed = 0;
+  del.addEventListener('click', () => {
+    if (!armed) { del.textContent = 'Delete this question?'; del.classList.add('bad'); armed = setTimeout(() => { armed = 0; del.textContent = 'Delete'; del.classList.remove('bad'); }, 3000); return; }
+    clearTimeout(armed); qlogRemove(it.id); refreshSide(); render({ keepScroll: true });
+  });
+  const ans = h('div', { class: 'qa-answer' }); ans.innerHTML = mdLite(it.a || '');
+  return h('article', { class: 'qa' },
+    h('p', { class: 'qa-meta' }, qWhen(it.ts), showPage && it.page ? ' · ' + it.page : ''),
+    it.prev ? h('p', { class: 'qa-prev' }, 'Follow-up to: ' + it.prev) : null,
+    it.quote ? h('blockquote', { class: 'qa-quote' }, it.quote) : null,
+    h('h3', { class: 'qa-q' }, it.q),
+    it.sum ? h('div', { class: 'qa-sum', html: mdLite(it.sum) }) : null,
+    h('div', { class: 'qa-foot' }, it.a ? h('details', { class: 'qa-more' }, h('summary', null, 'Full answer'), ans) : h('span'), del));
+}
+function qlogMarkdown(items, title) {
+  const out = [`# Questions asked: ${title}`, ''];
+  for (const it of items) {
+    const sec = SEC[it.sec];
+    out.push(`## ${it.q}`, '', `*${qWhen(it.ts)} · ${sec ? sec.title : it.page || ''}*`, '');
+    if (it.prev) out.push(`Follow-up to: ${it.prev}`, '');
+    if (it.quote) out.push('> ' + it.quote.replace(/\n/g, '\n> '), '');
+    if (it.sum) out.push(`**Summary:** ${it.sum}`, '');
+    if (it.a) out.push(it.a, '');
+  }
+  return out.join('\n');
+}
+function qlogBar(items, title) {
+  const holder = h('div');
+  const copy = h('button', { class: 'btn small', type: 'button' }, 'Copy as Markdown');
+  copy.addEventListener('click', async () => {
+    const md = qlogMarkdown(items, title);
+    try { await navigator.clipboard.writeText(md); copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy as Markdown', 1600); }
+    catch (e) { const t = h('textarea', { class: 'inp', readonly: true, rows: 8, 'aria-label': 'Markdown to copy' }); t.value = md; holder.replaceChildren(t); t.select(); }
+  });
+  return h('div', { class: 'qa-top' },
+    h('div', { class: 'btnrow' }, CAP.sample ? h('button', { class: 'btn primary small', type: 'button', onclick: () => Ask.open() }, 'Ask a question') : null, items.length ? copy : null,
+      h('span', { class: 'hint' }, qlogSaveNote())), holder);
+}
+function questionsPanel(s) {
+  const items = qlogSec(s.id).slice().reverse();
+  const wrap = h('div', { class: 'qa-list' });
+  wrap.append(h('p', { class: 'qa-intro' }, 'What you asked Claude on this chapter, newest first, each with a one-line summary of the answer.'), qlogBar(items, s.title));
+  if (!items.length) wrap.append(h('div', { class: 'empty' }, CAP.sample ? 'No questions yet. Highlight something in the notes and press the sparkle button, or use the one in the corner.' : 'No questions yet. Asking Claude works when you open this page in Claude while signed in.'));
+  for (const it of items) wrap.append(qEntryEl(it, false));
+  return wrap;
+}
+function viewQuestions(cid) {
+  const page = h('div', { class: 'page' });
+  page.append(pageHeader([cid ? C[cid].meta.code : 'Both courses', 'Ask Claude'], 'Questions asked', 'Everything you asked Claude, grouped by chapter, with a one-line summary of each answer and the full answer underneath.'));
+  const items = qlogCourse(cid);
+  page.append(qlogBar(items.slice().reverse(), cid ? `${C[cid].meta.code}, ${COURSE_NAMES[cid]}` : 'both courses'));
+  if (!items.length) { page.append(h('div', { class: 'empty' }, 'Nothing asked yet. Questions you ask Claude on a chapter show up here and in that chapter\'s Questions tab.')); return page; }
+  const groups = [];
+  for (const c of cid ? [cid] : ['ds', 'st']) for (const sec of C[c].sections.concat(C[c].appendices)) {
+    const its = items.filter(x => x.sec === sec.id);
+    if (its.length) groups.push([sec, c, its]);
+  }
+  const other = items.filter(x => !x.sec || !SEC[x.sec]);
+  if (other.length) groups.push([null, cid, other]);
+  for (const [sec, c, its] of groups) {
+    const head = sec ? h('a', { href: sec.isAppendix ? `#${c}.app.${sec.id}` : `#${c}.sec.${sec.id}.questions` }, secLabel(sec)) : 'Other pages';
+    page.append(h('section', { class: 'qa-group' + (c ? ' c-' + c : '') }, h('h2', null, head, h('span', { class: 'qa-count' }, String(its.length))), its.slice().reverse().map(it => qEntryEl(it, !sec))));
+  }
+  return page;
+}
+
 // ================= ask Claude (chat box + highlight to ask) =================
-// Only shown when the viewer can ask Claude (CAP.sample). Nothing is saved: the thread lives in this tab until it is
-// cleared or the page reloads. Each question carries the page it was asked on, so answers stay grounded in the notes.
+// Only shown when the viewer can ask Claude (CAP.sample). The chat has no memory: the thread lives in this tab until it
+// is cleared or the page reloads. Each question carries the page it was asked on, so answers stay grounded in the
+// notes, and each answered question is added to the question log above (unless the viewer turns that off).
 const Ask = (() => {
   const MAX_TURNS = 10, QUOTE_MAX = 1500, EXCERPT = 14000;
-  let enabled = false, open = false, ctl = null, thread = [], quote = '', lastPage = null;
-  const chatIcon = () => { const svg = s('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }); svg.append(s('path', { d: 'M3.5 4.5h13v9h-7l-4 3v-3h-2z' })); return svg; };
+  let enabled = false, open = false, ctl = null, thread = [], quote = '', lastPage = null, lastQ = '';
+  const sparkle = () => { const svg = s('svg', { class: 'spark', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    svg.append(s('path', { d: 'M10 2.5c.5 4.6 2.4 6.5 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.5 6.5-2.4 7-7z' }), s('path', { d: 'M18.5 13.5c.25 2.3 1.2 3.25 3.5 3.5-2.3.25-3.25 1.2-3.5 3.5-.25-2.3-1.2-3.25-3.5-3.5 2.3-.25 3.25-1.2 3.5-3.5z' }));
+    return svg; };
 
-  const fab = h('button', { class: 'ask-fab', type: 'button', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'ask-panel' }, chatIcon(), h('span', null, 'Ask Claude'));
-  const pill = h('button', { class: 'ask-pill', type: 'button', hidden: true }, chatIcon(), h('span', null, 'Ask about this'));
+  const fab = h('button', { class: 'ask-fab', type: 'button', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'ask-panel', 'aria-label': 'Ask Claude', title: 'Ask Claude' }, sparkle());
+  const pill = h('button', { class: 'ask-pill', type: 'button', hidden: true, 'aria-label': 'Ask Claude about the highlighted text', title: 'Ask Claude about this' }, sparkle());
   const where = h('p', { class: 'ask-where' });
   const log = h('div', { class: 'ask-log', 'aria-live': 'polite' });
   const quoteBox = h('div', { class: 'ask-quote', hidden: true });
@@ -2190,10 +2297,15 @@ const Ask = (() => {
   const clearBtn = h('button', { class: 'btn ghost small', type: 'button' }, 'Clear');
   const closeBtn = h('button', { class: 'btn ghost small ask-x', type: 'button', 'aria-label': 'Close' }, '✕');
   const form = h('form', { class: 'ask-form' }, ta, send);
+  const logOn = h('input', { type: 'checkbox' }); logOn.checked = lsGet('sg:qlogon', true) !== false;
+  logOn.addEventListener('change', () => lsSet('sg:qlogon', logOn.checked));
+  const past = h('a', { class: 'ask-past', hidden: true });
+  past.addEventListener('click', () => { if (innerWidth <= 600) hide(); });
   const panel = h('aside', { class: 'ask-panel', id: 'ask-panel', hidden: true, 'aria-label': 'Ask Claude' },
-    h('div', { class: 'ask-head' }, h('div', null, h('h2', null, 'Ask Claude'), where), h('div', { class: 'ask-tools' }, clearBtn, closeBtn)),
+    h('div', { class: 'ask-head' }, h('div', null, h('h2', null, sparkle(), 'Ask Claude'), where, past), h('div', { class: 'ask-tools' }, clearBtn, closeBtn)),
     log, quoteBox, quick, form,
-    h('p', { class: 'ask-note' }, 'Nothing is saved: clearing or reloading forgets the chat. Uses your Claude usage. Answers can be wrong, so check them against the notes. For homework it explains the approach, not the answer.'));
+    h('div', { class: 'ask-note' }, h('label', { class: 'ask-logon' }, logOn, h('span', null, 'Save my questions to the chapter\u2019s log (only I can see it)')),
+      h('p', null, 'The chat itself forgets everything when cleared or reloaded. Uses your Claude usage. Answers can be wrong, so check them against the notes. For homework it explains the approach, not the answer.')));
   shellEl.append(fab, pill, panel);
 
   // ----- what page is this, and what material goes with the question -----
@@ -2231,7 +2343,8 @@ const Ask = (() => {
       `- Spell out every acronym the first time you use it, e.g. "two-phase commit (2PC)".\n` +
       `- Math 270 exams allow no calculator: for Math 270, show arithmetic that can be done by hand and leave exact forms such as 2Φ(−1.8) or e^{-2}.\n` +
       `- The courses forbid AI-written homework and lab answers. If a question is, or looks like, an assigned homework problem or lab task, explain the idea and the approach and point to the relevant part of the material, but do not work out its final answer or write its solution code.\n` +
-      `- Be direct: under 200 words unless the student asks for more. Markdown only: **bold**, lists, \`code\`, $...$ for inline math and $$...$$ for display math. No headings.`;
+      `- Be direct: under 200 words unless the student asks for more. Markdown only: **bold**, lists, \`code\`, $...$ for inline math and $$...$$ for display math. No headings.\n` +
+      `- End every answer with one last line that starts with SUMMARY: and gives a one-sentence gist of your answer. It is saved to the student's question log and hidden from the chat.`;
   }
 
   // ----- rendering -----
@@ -2240,6 +2353,20 @@ const Ask = (() => {
     const el = h('div', { class: 'ask-msg claude' }); el.innerHTML = mdLite(text); renderMath(el); return el;
   }
   const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  // answers end with a 'SUMMARY: ...' line for the log; the chat never shows it (nor a half-streamed 'SUMM')
+  const SUM_RE = /(?:^|\n)[ \t>*]*SUMMARY\**:\**[ \t]*([\s\S]*)$/;
+  const visible = t => { let v = String(t || ''); const m = v.match(SUM_RE); if (m) v = v.slice(0, m.index); return v.replace(/\n[ \t*]*S(?:U(?:M(?:M(?:A(?:R(?:Y)?)?)?)?)?)?\**$/, '').trimEnd(); };
+  function summaryOf(t) {
+    const m = String(t || '').match(SUM_RE);
+    let sm = m ? m[1].split('\n')[0].replace(/\*\*/g, '').trim() : '';
+    if (!sm) { const p = plainText(mdLite(visible(t))); sm = (p.match(/^.{20,240}?[.!?](?=\s|$)/) || [p.slice(0, 200)])[0].trim(); }
+    return sm.slice(0, 300);
+  }
+  const clipAnswer = v => v.length > 1500 ? v.slice(0, 1500).replace(/\s+\S*$/, '') + ' …' : v;
+  function logged() {
+    syncQuestionsTab(); refreshSide();
+    if ((route.v === 'sec' && route.tab === 'questions') || route.v === 'questions') softRerender();
+  }
   function setQuote(q) {
     quote = q ? q.slice(0, QUOTE_MAX) : '';
     quoteBox.hidden = quick.hidden = !quote;
@@ -2255,6 +2382,11 @@ const Ask = (() => {
   function refreshWhere() {
     const info = pageInfo();
     where.textContent = 'On: ' + info.title;
+    const sid = info.sec && !info.sec.isAppendix ? info.sec.id : null;
+    const n = sid ? qlogSec(sid).length : 0, cn = info.cid ? qlogCourse(info.cid).length : 0;
+    past.hidden = true;
+    if (n && route.tab !== 'questions') { past.href = `#${info.cid}.sec.${sid}.questions`; past.textContent = `${n} earlier question${n > 1 ? 's' : ''} on this chapter`; past.hidden = false; }
+    else if (!sid && cn && route.v !== 'questions') { past.href = `#${info.cid}.questions`; past.textContent = `${cn} question${cn > 1 ? 's' : ''} asked in ${C[info.cid].meta.code}`; past.hidden = false; }
     const full = thread.length >= MAX_TURNS * 2;
     ta.disabled = full;
     if (full) ta.placeholder = 'This chat is long. Clear it to ask more.';
@@ -2266,7 +2398,8 @@ const Ask = (() => {
     if (!text || ctl || !CAP.sample) return;
     if (thread.length >= MAX_TURNS * 2) return;
     const info = pageInfo();
-    const q = quote;
+    const q = quote, prev = thread.length ? lastQ : '';
+    lastQ = text;
     // the first question carries the instructions; any question asked on a new page, or about a highlight, carries that page's material
     const needsContext = !thread.length || info.key !== lastPage || q;
     let content = '';
@@ -2282,11 +2415,15 @@ const Ask = (() => {
     log.append(out); log.scrollTop = log.scrollHeight;
     ctl = new AbortController(); send.textContent = 'Stop'; send.type = 'button';
     let answer = '';
-    const paint = t => { const stick = nearBottom(); out.innerHTML = mdLite(t); renderMath(out); if (stick) log.scrollTop = log.scrollHeight; };
+    const paint = t => { const stick = nearBottom(); out.innerHTML = mdLite(visible(t)); renderMath(out); if (stick) log.scrollTop = log.scrollHeight; };
     try {
       const res = await CAP.sample(thread.slice(), { signal: ctl.signal, cache: false, onText: ({ text: t }) => { answer = t; paint(t); } });
       answer = res.text; paint(answer);
       if (res.truncated) out.append(h('p', { class: 'hint' }, 'The answer was cut off. Ask it to continue.'));
+      if (answer && logOn.checked) {
+        qlogAdd({ sec: info.sec ? info.sec.id : null, course: info.cid, page: info.title, q: text.slice(0, 500), quote: q ? q.slice(0, 600) : undefined, prev: prev ? prev.slice(0, 160) : undefined, sum: summaryOf(answer), a: clipAnswer(visible(answer)) });
+        logged();
+      }
     } catch (e) {
       if (e.text) { answer = e.text; paint(answer); }
       const note = e.code === 'cancelled' ? 'Stopped.' :
@@ -2306,7 +2443,7 @@ const Ask = (() => {
   form.addEventListener('submit', e => { e.preventDefault(); submit(ta.value); });
   send.addEventListener('click', e => { if (ctl) { e.preventDefault(); ctl.abort(); } });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(ta.value); } });
-  clearBtn.addEventListener('click', () => { if (ctl) ctl.abort(); thread = []; lastPage = null; log.replaceChildren(); setQuote(''); refreshWhere(); ta.focus(); });
+  clearBtn.addEventListener('click', () => { if (ctl) ctl.abort(); thread = []; lastPage = null; lastQ = ''; log.replaceChildren(); setQuote(''); refreshWhere(); ta.focus(); });
 
   // ----- open / close -----
   function show(q) {
@@ -2314,7 +2451,7 @@ const Ask = (() => {
     if (q !== undefined) setQuote(q);
     open = true; panel.hidden = false; fab.hidden = true; fab.setAttribute('aria-expanded', 'true'); hidePill();
     refreshWhere();
-    if (!log.childElementCount) log.append(h('p', { class: 'ask-empty' }, 'Ask anything about this page, or highlight text in the notes and choose “Ask about this”.'));
+    if (!log.childElementCount) log.append(h('p', { class: 'ask-empty' }, 'Ask anything about this page, or highlight text in the notes and press the sparkle button that appears next to it.'));
     ta.focus();
   }
   function hide() {
@@ -2356,7 +2493,7 @@ const Ask = (() => {
   function enable() { enabled = true; document.body.classList.add('has-ask'); if (!open) fab.hidden = false; }
   function disable() { enabled = false; document.body.classList.remove('has-ask'); fab.hidden = true; hidePill(); }
   askHooks = { onRoute() { if (open) refreshWhere(); hidePill(); } };
-  return { enable };
+  return { enable, open: show };
 })();
 
 // ================= boot =================
