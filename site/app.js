@@ -1182,9 +1182,22 @@ const DATA = JSON.parse(document.getElementById('guide-data').textContent); for 
 const C = DATA.courses;
 const COURSE_NAMES = { ds: 'Distributed Systems', st: 'Probability & Stats' };
 const SEC = {}; // id -> section
+// Headings with the same text ("The problem") were rendered with the same id, so the sidebar lit every one of them
+// at once and every link to them jumped to the first. Give repeats -2, -3, ... in the body and the topic list alike
+// (the topic list is the body's h2/h3 in order, so the nth repeat in one is the nth in the other).
+function uniqueHeadingIds(s) {
+  if (!s.body || !s.toc || !s.toc.length) return;
+  const seen = new Set(), n = {};
+  const next = id => { let k = id, i = n[id] || 1; while (seen.has(k)) k = `${id}-${++i}`; n[id] = i; seen.add(k); return k; };
+  const ids = [];
+  s.body = s.body.replace(/<h([23]) id="([^"]+)">/g, (m, l, id) => { const k = next(id); ids.push([id, k]); return `<h${l} id="${k}">`; });
+  const q = {};
+  for (const [id, k] of ids) (q[id] = q[id] || []).push(k);
+  s.toc = s.toc.map(t => q[t.id] && q[t.id].length ? Object.assign({}, t, { id: q[t.id].shift() }) : t);
+}
 for (const [cid, c] of Object.entries(C)) {
-  c.sections.forEach((s, i) => { s.idx = i; SEC[s.id] = s; });
-  c.appendices.forEach(a => { a.isAppendix = true; SEC[a.id] = a; });
+  c.sections.forEach((s, i) => { s.idx = i; SEC[s.id] = s; uniqueHeadingIds(s); });
+  c.appendices.forEach(a => { a.isAppendix = true; SEC[a.id] = a; uniqueHeadingIds(a); });
 }
 const CARD = {}, PROB = {};
 for (const c of Object.values(C)) for (const s of c.sections.concat(c.appendices)) {

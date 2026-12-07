@@ -203,6 +203,10 @@ function parseFile(src, cid) {
   out.vocab.sort((a, b) => (a.term.toLowerCase() < b.term.toLowerCase() ? -1 : a.term.toLowerCase() > b.term.toLowerCase() ? 1 : 0));
   // containers
   let html = renderRaw(body, out);
+  { // repeated heading text ("The problem") would repeat the id: give repeats -2, -3, ... (site/app.js does the same at boot)
+    const seen = new Set(), n = {};
+    html = html.replace(/<h([23]) id="([^"]+)">/g, (m, l, id) => { let k = id, i = n[id] || 1; while (seen.has(k)) k = `${id}-${++i}`; n[id] = i; seen.add(k); return `<h${l} id="${k}">`; });
+  }
   const rawBody = html;
   html = applyBody(html, dict);
   const toc = [...html.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)].map(m => ({ id: m[2], l: +m[1], h: m[3], t: plain(m[3]) }));
